@@ -77,6 +77,67 @@ class TruthMaintenanceEngine:
         just.valid = False
         return True
 
+    def projected_belief(self, node_id: str, visible_premises: set[str] | None) -> Belief:
+        """Read projection. Hidden premises are unavailable, not false.
+
+        Does not change propagate(), AND/OR evaluation, or SCC marking.
+        OUT is returned only for a fully visible justification of kind contradict.
+        """
+        if visible_premises is None:
+            return self.belief(node_id)
+        supporting: list[str] = []
+        contradict = False
+        unavailable = False
+        saw = False
+        for jid in self._by_conclusion.get(node_id, []):
+            just = self._justifications[jid]
+            if not just.valid:
+                continue
+            saw = True
+            if just.premises and not all(p in visible_premises for p in just.premises):
+                unavailable = True
+                continue
+            if not self._justification_holds(just):
+                continue
+            if just.kind == "contradict":
+                contradict = True
+            else:
+                supporting.append(jid)
+        if contradict:
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.OUT,
+                supporting_justification_ids=[],
+                reason_codes=["out", "contradict"],
+            )
+        if supporting:
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.IN,
+                supporting_justification_ids=supporting,
+                reason_codes=["in"],
+            )
+        if unavailable:
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.UNKNOWN,
+                supporting_justification_ids=[],
+                reason_codes=["unknown", "premise_unavailable"],
+            )
+        if saw:
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.UNKNOWN,
+                supporting_justification_ids=[],
+                reason_codes=["unknown", "insufficient_support"],
+            )
+        return Belief(
+            node_id=node_id,
+            status=BeliefStatus.UNKNOWN,
+            supporting_justification_ids=[],
+            reason_codes=["unknown", "insufficient_support"],
+        )
+
     def belief(self, node_id: str) -> Belief:
         status = self._belief.get(node_id, BeliefStatus.OUT)
         supporting = [

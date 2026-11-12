@@ -214,21 +214,22 @@ class TmsStore:
         if getattr(access, "is_node_admin", False):
             return self.get_belief(node_id)
         banks = {str(b) for b in (getattr(access, "banks", None) or [])}
-        premises: set[str] = set()
-        for jid in self.engine._by_conclusion.get(node_id, []):
-            premises.update(self.engine._justifications[jid].premises)
+        owner = node_banks(self.db, node_id)
+        if len(owner) != 1 or owner[0] not in banks:
+            # Unknown ownership (including Knowledge nodes) is not personal,
+            # and a foreign bank is not a refutation.
+            reason = "not_authorized" if owner and owner[0] not in banks else "ownership_unresolved"
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.UNKNOWN,
+                supporting_justification_ids=[],
+                reason_codes=["unknown", reason],
+            )
         visible: set[str] = set()
-        from cognitive_memory.evidence.object_store import EvidenceObjectStore
-
-        evs = EvidenceObjectStore(self.db)
-        with self.db.exclusive() as conn:
-            for premise in premises:
-                ev = evs.get(premise)
-                if ev and str(ev.get("bank_id") or "") in banks:
-                    visible.add(premise)
-                    continue
-                row = conn.execute("SELECT bank_id FROM claims WHERE id=?", (premise,)).fetchone()
-                if row and str(row["bank_id"] or "") in banks:
+        for jid in self.engine._by_conclusion.get(node_id, []):
+            for premise in self.engine._justifications[jid].premises:
+                premise_owner = node_banks(self.db, premise)
+                if len(premise_owner) == 1 and premise_owner[0] in banks:
                     visible.add(premise)
         return self.engine.projected_belief(node_id, visible)
 

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """P1.0: propagate authorization, revocation fence, late commit, concurrency.
 
-The invisible-premise case is locked as today's behavior. P1.2 may change it;
-do not treat OUT-from-invisibility as a desired result.
+The invisible-premise projection expectation was corrected in P1.2.
+Unavailable evidence is not a refutation. See test_tms_read_projection.py.
 """
 
 from __future__ import annotations
@@ -52,6 +52,20 @@ def _agent(db: Database, banks: list[str]) -> tuple[AccessContext, dict]:
 
 class ProjectionLockTests(unittest.TestCase):
     def test_invisible_premise_currently_projects_out(self) -> None:
+        """Same fixture as the P1.0 characterization of the projection bug.
+
+        Old expectation, locked before the fix: status OUT and reason
+        ``projected_visible_premises``. The read path dropped any AND
+        justification that contained a premise outside the caller's banks,
+        then treated "no remaining support" as the claim being false.
+
+        That expectation was wrong. ADR-CBCC-001: evidence the caller cannot
+        see is unavailable, not a proof that the claim does not hold. Callers
+        that treated this OUT as a refutation were reading a visibility
+        failure. The stored engine belief is unchanged: both premises are
+        true, so propagate still marks the claim IN. Only the principal-scoped
+        read changes, to UNKNOWN with ``premise_unavailable``.
+        """
         tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         db = Database(Path(tmp.name) / "memory.db")
         try:
@@ -64,10 +78,14 @@ class ProjectionLockTests(unittest.TestCase):
             engine.set_premise_truth("ev_hidden", TruthValue.TRUE)
             engine.add_justification(claim_id, ["ev_visible", "ev_hidden"], kind="support")
             engine.propagate([claim_id, "ev_visible", "ev_hidden"])
+            self.assertEqual(engine.belief(claim_id).status, BeliefStatus.IN)
             access, _grant = _agent(db, ["alpha"])
             projected = store.tms.projected_for_access(claim_id, access)
-            self.assertEqual(projected.status, BeliefStatus.OUT)
-            self.assertIn("projected_visible_premises", projected.reason_codes)
+            self.assertEqual(projected.status, BeliefStatus.UNKNOWN)
+            self.assertIn("premise_unavailable", projected.reason_codes)
+            self.assertNotIn("projected_visible_premises", projected.reason_codes)
+            self.assertNotIn("ev_hidden", projected.reason_codes)
+            self.assertEqual(projected.supporting_justification_ids, [])
         finally:
             db.close()
             tmp.cleanup()
