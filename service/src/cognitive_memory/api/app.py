@@ -1645,14 +1645,22 @@ def create_app(
             make_access_dep(permission="memory.write", resource="tms.propagate")
         ),
     ) -> dict[str, Any]:
-        _ = access
-        eng = _claim_store().tms.engine
-        result = eng.propagate(
-            list(body.seed_ids),
-            max_nodes=int(body.max_nodes),
-            max_depth=int(body.max_depth),
-        )
-        return {"ok": True, "result": result.model_dump(mode="json")}
+        from cognitive_memory.tms.authorize import TmsAuthzError
+
+        try:
+            return _claim_store().tms.propagate_for_access(
+                access,
+                list(body.seed_ids),
+                home_bank_id=body.home_bank_id,
+                authz_revision=body.authz_revision,
+                max_nodes=int(body.max_nodes),
+                max_depth=int(body.max_depth),
+            )
+        except TmsAuthzError as exc:
+            raise HTTPException(
+                status_code=exc.status,
+                detail={"code": exc.code},
+            ) from exc
 
     @app.get(f"{pref}/tms/belief/{{node_id}}")
     def tms_belief(

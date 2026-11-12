@@ -8,6 +8,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from cognitive_memory.storage.db import Database
+from cognitive_memory.tms.authorize import (
+    TmsAuthzError,
+    assert_propagate_allowed,
+    node_banks,
+    observed_premise_truth,
+    outside_home_bank,
+    read_blocked,
+)
 from cognitive_memory.tms.engine import TruthMaintenanceEngine
 from cognitive_memory.tms.models import Belief, BeliefStatus, Justification
 
@@ -35,6 +43,15 @@ class TmsStore:
                     self.engine._by_premise[premise].append(just.justification_id)
             for row in conn.execute("SELECT * FROM tms_beliefs"):
                 self.engine._belief[row["node_id"]] = BeliefStatus(row["status"])
+
+    def _drop_foreign_beliefs(self, prior: dict[str, BeliefStatus], home_bank_id: str | None) -> None:
+        for node_id in list(self.engine._belief):
+            if not outside_home_bank(self.db, node_id, home_bank_id):
+                continue
+            if node_id in prior:
+                self.engine._belief[node_id] = prior[node_id]
+            else:
+                self.engine._belief.pop(node_id, None)
 
     def persist_justification(self, just: Justification) -> None:
         now = _now()
@@ -103,9 +120,30 @@ class TmsStore:
             actor=actor,
         )
         self.persist_justification(just)
-        for p in premises:
-            self.engine.set_premise_truth(p, "true")
+        for premise in premises:
+            truth = observed_premise_truth(self.db, premise)
+            if truth is not None:
+                self.engine.set_premise_truth(premise, truth)
+        prior = dict(self.engine._belief)
         prop = self.engine.propagate([conclusion_id, *premises])
+        if not prop.ok:
+            self.engine._belief.clear()
+            self.engine._belief.update(prior)
+            bel = self.engine.belief(conclusion_id)
+            return {
+                "ok": False,
+                "detail": "budget_exceeded",
+                "justification": just.model_dump(mode="json"),
+                "belief": bel.model_dump(mode="json"),
+                "propagate": prop.model_dump(mode="json"),
+            }
+        homes = node_banks(self.db, conclusion_id)
+        home = homes[0] if len(homes) == 1 else None
+        self._drop_foreign_beliefs(prior, home)
+        prop.changed = [
+            ch for ch in prop.changed
+            if not outside_home_bank(self.db, ch["node_id"], home)
+        ]
         for ch in prop.changed:
             self.persist_belief(
                 ch["node_id"],
@@ -120,6 +158,79 @@ class TmsStore:
             "belief": bel.model_dump(mode="json"),
             "propagate": prop.model_dump(mode="json"),
         }
+
+    def propagate_for_access(
+        self,
+        access: Any,
+        seed_ids: list[str],
+        *,
+        home_bank_id: str,
+        authz_revision: str | None = None,
+        max_nodes: int | None = None,
+        max_depth: int | None = None,
+    ) -> dict[str, Any]:
+        """Recompute beliefs for one bank. Rejects stale grants before and at commit."""
+        seeds = [str(s) for s in seed_ids if str(s).strip()]
+        prior = dict(self.engine._belief)
+        bound = assert_propagate_allowed(
+            self.db,
+            access,
+            seeds,
+            home_bank_id=home_bank_id,
+            authz_revision=authz_revision,
+        )
+        prop = self.engine.propagate(seeds, max_nodes=max_nodes, max_depth=max_depth)
+        try:
+            with self.db.transaction():
+                assert_propagate_allowed(
+                    self.db,
+                    access,
+                    seeds,
+                    home_bank_id=home_bank_id,
+                    authz_revision=bound,
+                )
+                if not prop.ok:
+                    raise TmsAuthzError("budget_exceeded", status=409)
+        except Exception:
+            self.engine._belief.clear()
+            self.engine._belief.update(prior)
+            raise
+        self._drop_foreign_beliefs(prior, home_bank_id)
+        return {
+            "ok": True,
+            "authz_revision": bound,
+            "home_bank_id": home_bank_id,
+            "result": prop.model_dump(mode="json"),
+        }
+
+    def projected_for_access(self, node_id: str, access: Any) -> Belief:
+        blocked = read_blocked(self.db, access)
+        if blocked:
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.UNKNOWN,
+                reason_codes=[blocked],
+            )
+        if getattr(access, "is_node_admin", False):
+            return self.get_belief(node_id)
+        banks = {str(b) for b in (getattr(access, "banks", None) or [])}
+        premises: set[str] = set()
+        for jid in self.engine._by_conclusion.get(node_id, []):
+            premises.update(self.engine._justifications[jid].premises)
+        visible: set[str] = set()
+        from cognitive_memory.evidence.object_store import EvidenceObjectStore
+
+        evs = EvidenceObjectStore(self.db)
+        with self.db.exclusive() as conn:
+            for premise in premises:
+                ev = evs.get(premise)
+                if ev and str(ev.get("bank_id") or "") in banks:
+                    visible.add(premise)
+                    continue
+                row = conn.execute("SELECT bank_id FROM claims WHERE id=?", (premise,)).fetchone()
+                if row and str(row["bank_id"] or "") in banks:
+                    visible.add(premise)
+        return self.engine.projected_belief(node_id, visible)
 
     def get_belief(self, node_id: str) -> Belief:
         """Prefer persisted belief (cross-instance), else in-memory engine."""
@@ -153,10 +264,19 @@ class TmsStore:
             self.engine.retract_justification(jid)
             just = self.engine._justifications[jid]
             self.persist_justification(just)
+        prior = dict(self.engine._belief)
         prop = self.engine.propagate([node_id])
-        for ch in prop.changed:
-            self.persist_belief(ch["node_id"], BeliefStatus(ch["to"]), ["invalidate", reason])
         self.engine._belief[node_id] = BeliefStatus.OUT
+        if not prop.ok:
+            restored = dict(prior)
+            restored[node_id] = BeliefStatus.OUT
+            self.engine._belief.clear()
+            self.engine._belief.update(restored)
+        else:
+            for ch in prop.changed:
+                if ch["node_id"] == node_id:
+                    continue
+                self.persist_belief(ch["node_id"], BeliefStatus(ch["to"]), ["invalidate", reason])
         self.persist_belief(node_id, BeliefStatus.OUT, [reason, actor or "system"])
         return {
             "ok": True,

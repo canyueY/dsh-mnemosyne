@@ -510,6 +510,8 @@ class TmsJustificationIn(BaseModel):
 
 class TmsPropagateIn(BaseModel):
     seed_ids: list[str] = Field(default_factory=list)
+    home_bank_id: str = ""
+    authz_revision: str | None = None
     max_nodes: int = 64
     max_depth: int = 16
 
