@@ -849,20 +849,28 @@ class ClaimStore:
                 ),
             )
         self._life._status[claim_id] = ClaimLifecycle.VERIFIED
-        tms_pack = self.tms.add_and_persist(
-            claim_id,
-            list(evidence_refs),
-            kind="support",
-            reason="submit_verified",
-            actor=actor,
-        )
-        if not tms_pack.get("ok"):
-            # atomic_mutation rolls back the claim row. The in-memory lifecycle
-            # must follow that rollback, or a failed proof stays "verified" in process.
+
+        def _restore_prior_life() -> None:
+            # atomic_mutation rolls back the claim row on failure and on exception.
+            # The in-memory lifecycle has to follow, or a failed proof stays verified.
             if prior_life is None:
                 self._life._status.pop(claim_id, None)
             else:
                 self._life._status[claim_id] = prior_life
+
+        try:
+            tms_pack = self.tms.add_and_persist(
+                claim_id,
+                list(evidence_refs),
+                kind="support",
+                reason="submit_verified",
+                actor=actor,
+            )
+        except Exception:
+            _restore_prior_life()
+            raise
+        if not tms_pack.get("ok"):
+            _restore_prior_life()
             return {"ok":False,"detail":"budget_exceeded","tms":tms_pack}
         tid = self._record_trace(
             "claim.verify",

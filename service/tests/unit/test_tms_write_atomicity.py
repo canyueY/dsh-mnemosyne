@@ -134,6 +134,44 @@ class TmsWriteAtomicityTests(unittest.TestCase):
         source = self.store.tms.projected_for_access("ev_keep", self.access)
         self.assertNotEqual(source.status, BeliefStatus.IN)
 
+    def test_revoked_evidence_withholds_downstream_claims(self) -> None:
+        downstream = _claim(self.store, "夜航星会被记住", "alpha")
+        self.assertTrue(self.store.submit_verified(self.claim, evidence_refs=["ev_keep"], actor="u").get("ok"))
+        linked = self.store.tms.add_and_persist(downstream, [self.claim], kind="support", actor="u")
+        self.assertTrue(linked["ok"])
+        self.assertEqual(_belief_status(self.db, downstream), "in")
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE evidences SET validation_state='revoked' WHERE id=?",
+                ("ev_keep",),
+            )
+        self.store.tms.engine.max_nodes = 0
+        pack = self.store.tms.invalidate_node("ev_keep", reason="revoked", actor="u")
+        self.assertFalse(pack["ok"])
+        self.assertEqual(_evidence_state(self.db, "ev_keep"), "revoked")
+        self.assertEqual(_belief_status(self.db, downstream), "in")
+        for node_id in (self.claim, downstream):
+            read = self.store.tms.projected_for_access(node_id, self.access)
+            self.assertNotEqual(read.status, BeliefStatus.IN)
+            self.assertIn("evaluation_incomplete", read.reason_codes)
+
+    def test_closure_budget_does_not_certify_in(self) -> None:
+        self.assertTrue(self.store.submit_verified(self.claim, evidence_refs=["ev_keep"], actor="u").get("ok"))
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE evidences SET validation_state='revoked' WHERE id=?",
+                ("ev_keep",),
+            )
+        read = self.store.tms.projected_for_access(self.claim, self.access)
+        self.assertNotEqual(read.status, BeliefStatus.IN)
+        self.store.tms._support_certification = lambda *_args, **_kwargs: "incomplete"  # type: ignore[method-assign]
+        again = self.store.tms._withhold_stale_verified_fact(
+            self.claim,
+            self.store.tms.engine.belief(self.claim),
+        )
+        self.assertEqual(again.status, BeliefStatus.UNKNOWN)
+        self.assertIn("evaluation_incomplete", again.reason_codes)
+
     def test_alternate_support_remains_after_one_source_fails_to_recompute(self) -> None:
         seed_evidence(self.db, "ev_other", bank="alpha")
         self.assertTrue(self.store.submit_verified(self.claim, evidence_refs=["ev_keep"], actor="u").get("ok"))
@@ -174,3 +212,37 @@ class TmsWriteAtomicityTests(unittest.TestCase):
         self.assertEqual(_count(self.db, "tms_justifications"), 0)
         read = self.store.tms.projected_for_access(self.claim, self.access)
         self.assertNotEqual(read.status, BeliefStatus.IN)
+
+    def test_downstream_alternate_support_stays_in(self) -> None:
+        downstream = _claim(self.store, "夜航星会被记住", "alpha")
+        seed_evidence(self.db, "ev_other", bank="alpha")
+        self.assertTrue(self.store.submit_verified(self.claim, evidence_refs=["ev_keep"], actor="u").get("ok"))
+        self.assertTrue(self.store.tms.add_and_persist(downstream, [self.claim], kind="support", actor="u")["ok"])
+        self.assertTrue(self.store.tms.add_and_persist(downstream, ["ev_other"], kind="support", actor="u")["ok"])
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE evidences SET validation_state='revoked' WHERE id=?",
+                ("ev_keep",),
+            )
+        self.store.tms.engine.max_nodes = 0
+        self.assertFalse(self.store.tms.invalidate_node("ev_keep", reason="revoked", actor="u")["ok"])
+        read = self.store.tms.projected_for_access(downstream, self.access)
+        self.assertEqual(read.status, BeliefStatus.IN)
+
+    def test_submit_verified_persist_exception_restores_memory_lifecycle(self) -> None:
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                CREATE TRIGGER tms_beliefs_fail BEFORE INSERT ON tms_beliefs
+                BEGIN
+                  SELECT RAISE(ROLLBACK, 'persist failed');
+                END
+                """
+            )
+        with self.assertRaises(sqlite3.Error):
+            self.store.submit_verified(self.claim, evidence_refs=["ev_keep"], actor="u")
+        claim = self.store.get(self.claim, follow_redirect=False)
+        self.assertEqual(claim["lifecycle"], "proposed")
+        remembered = self.store._life._status.get(self.claim)
+        self.assertNotEqual(getattr(remembered, "value", remembered), "verified")
+        self.assertEqual(_count(self.db, "tms_justifications"), 0)

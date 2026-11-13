@@ -25,6 +25,10 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# Read-time certification budget. Exhaustion withholds IN; it does not persist OUT.
+_FACT_CLOSURE_BUDGET = 64
+
+
 class TmsStore:
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -97,37 +101,70 @@ class TmsStore:
             for node_id, status, reasons in beliefs:
                 self.persist_belief(node_id, status, reasons)
 
+    def _support_certification(self, node_id: str, budget: list[int], stack: set[str]) -> str:
+        """Whether this node's support can still certify a current fact.
+
+        Returns holds, blocked, or incomplete. A false source anywhere in the
+        support closure blocks that path. Running out of budget cannot certify IN.
+        """
+        if budget[0] <= 0:
+            return "incomplete"
+        budget[0] -= 1
+        if node_id in stack:
+            return "incomplete"
+        stack.add(node_id)
+        try:
+            if observed_premise_truth(self.db, node_id) is TruthValue.FALSE:
+                return "blocked"
+            supports = [
+                self.engine._justifications[jid]
+                for jid in self.engine._by_conclusion.get(node_id, [])
+                if self.engine._justifications[jid].valid
+                and self.engine._justifications[jid].kind != "contradict"
+            ]
+            if not supports:
+                if self.engine._premise_holds(node_id) is TruthValue.FALSE:
+                    return "blocked"
+                return "holds"
+            held = False
+            blocked = False
+            incomplete = False
+            for just in supports:
+                if not just.premises:
+                    held = True
+                    continue
+                path = "holds"
+                for premise in just.premises:
+                    state = self._support_certification(premise, budget, stack)
+                    if state != "holds":
+                        path = state
+                        break
+                if path == "holds" and self.engine._justification_holds(just):
+                    held = True
+                elif path == "incomplete":
+                    incomplete = True
+                elif path == "blocked":
+                    blocked = True
+            if held:
+                return "holds"
+            if incomplete:
+                return "incomplete"
+            if blocked:
+                return "blocked"
+            return "holds"
+        finally:
+            stack.remove(node_id)
+
     def _withhold_stale_verified_fact(self, node_id: str, belief: Belief) -> Belief:
         """A stored IN is not a current verified fact when its support rests on a false source.
 
-        This does not write a new terminal OUT. Successful derivations are unchanged.
+        The check walks the support closure, not only the direct premises.
+        It does not write a new terminal OUT. Successful derivations are unchanged.
         """
         if belief.status is not BeliefStatus.IN:
             return belief
-        if observed_premise_truth(self.db, node_id) is TruthValue.FALSE:
-            return Belief(
-                node_id=node_id,
-                status=BeliefStatus.UNKNOWN,
-                supporting_justification_ids=[],
-                reason_codes=["unknown", "evaluation_incomplete"],
-            )
-        usable: list[str] = []
-        blocked = False
-        for jid in self.engine._by_conclusion.get(node_id, []):
-            just = self.engine._justifications[jid]
-            if not just.valid or just.kind == "contradict":
-                continue
-            source_false = False
-            for premise in just.premises:
-                if observed_premise_truth(self.db, premise) is TruthValue.FALSE:
-                    source_false = True
-                    break
-            if source_false:
-                blocked = True
-                continue
-            if self.engine._justification_holds(just):
-                usable.append(jid)
-        if usable or not blocked:
+        state = self._support_certification(node_id, [_FACT_CLOSURE_BUDGET], set())
+        if state == "holds":
             return belief
         return Belief(
             node_id=node_id,
