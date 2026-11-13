@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -404,72 +405,241 @@ class EvidenceObjectStore:
             "verified_allowed": False if not ok else True,
         }
 
+    def _revalidation_marker(self, claims: Any, conn: sqlite3.Connection, claim_id: str, actor: str) -> None:
+        claims.transition(claim_id, "supported", reason="evidence_revalidation_required", actor=actor)
+        conn.execute("UPDATE claims SET verification_status='revalidate_required' WHERE id=?", (claim_id,))
+        conn.execute("UPDATE verification_records SET status='revalidate_required' WHERE claim_id=?", (claim_id,))
+
+    def _assess_outcome(
+        self,
+        evidence_id: str,
+        *,
+        requested: str,
+        evaluation: str,
+        revalidation_required: bool,
+        tms: list[dict[str, Any]],
+        knowledge_revalidation: str,
+    ) -> dict[str, Any]:
+        """Build the caller result from the row that is actually stored."""
+        try:
+            current = self.get(evidence_id)
+        except Exception as exc:
+            return {
+                "ok": False,
+                "detail": "commit_unconfirmed",
+                "operation_status": "commit_unknown",
+                "evidence_committed": None,
+                "evaluation_status": "unknown",
+                "revalidation_required": True,
+                "propagation_completed": False,
+                "knowledge_revalidation": knowledge_revalidation,
+                "verify": {"method": "GET", "resource": "evidences.get", "evidence_id": evidence_id},
+                "error": type(exc).__name__,
+                "tms": tms,
+            }
+        committed = current is not None and current["validation_state"] == requested
+        if not committed:
+            return {
+                "ok": False,
+                "detail": "state_mismatch" if current is not None else "not_found",
+                "operation_status": "rolled_back" if current is not None else "commit_unknown",
+                "evidence_committed": False if current is not None else None,
+                "evaluation_status": "not_applicable",
+                "revalidation_required": False,
+                "propagation_completed": False,
+                "knowledge_revalidation": knowledge_revalidation,
+                "evidence": current,
+                "verify": {"method": "GET", "resource": "evidences.get", "evidence_id": evidence_id},
+                "tms": tms,
+            }
+        propagation_completed = evaluation in {"completed", "not_applicable"} and knowledge_revalidation != "failed"
+        return {
+            "ok": propagation_completed,
+            "detail": None if propagation_completed else "evaluation_incomplete",
+            "operation_status": "committed" if propagation_completed else "committed_evaluation_pending",
+            "evidence_committed": True,
+            "evaluation_status": evaluation,
+            "revalidation_required": revalidation_required or not propagation_completed,
+            "propagation_completed": propagation_completed,
+            "knowledge_revalidation": knowledge_revalidation,
+            "evidence": current,
+            "tms": tms,
+        }
+
+    def _assess_failure(self, evidence_id: str, requested: str, exc: BaseException) -> dict[str, Any]:
+        try:
+            current = self.get(evidence_id)
+        except Exception:
+            return {
+                "ok": False,
+                "detail": "commit_unconfirmed",
+                "operation_status": "commit_unknown",
+                "evidence_committed": None,
+                "evaluation_status": "unknown",
+                "revalidation_required": True,
+                "propagation_completed": False,
+                "verify": {"method": "GET", "resource": "evidences.get", "evidence_id": evidence_id},
+                "error": type(exc).__name__,
+            }
+        if current is not None and current["validation_state"] == requested:
+            return {
+                "ok": False,
+                "detail": "committed_evaluation_unconfirmed",
+                "operation_status": "committed_evaluation_pending",
+                "evidence_committed": True,
+                "evaluation_status": "unknown",
+                "revalidation_required": True,
+                "propagation_completed": False,
+                "evidence": current,
+                "verify": {"method": "GET", "resource": "evidences.get", "evidence_id": evidence_id},
+                "error": type(exc).__name__,
+            }
+        locked = isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc).lower()
+        return {
+            "ok": False,
+            "detail": "database_locked" if locked else "rolled_back",
+            "operation_status": "rolled_back",
+            "evidence_committed": False,
+            "evaluation_status": "not_applicable",
+            "revalidation_required": False,
+            "propagation_completed": False,
+            "evidence": current,
+            "error": type(exc).__name__,
+        }
+
     def assess(self, evidence_id: str, *, state: str, actor: str,
                provenance_chain: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-        """Explicit reviewer decision. Revocation is durable and invalidates dependencies."""
+        """Record a reviewer decision. Evidence durability and TMS completion are separate."""
         from cognitive_memory.tracing.service import JudgmentTraceService
         if state not in {"valid", "revoked", "invalidated", "unverified"}:
-            return {"ok":False, "detail":"invalid_evidence_state"}
-        with self.db.transaction() as conn:
-            ev = self.get(evidence_id)
-            if not ev:
-                return {"ok":False, "detail":"not_found"}
-            chain = provenance_chain if provenance_chain is not None else ev["chain"]
-            if state == "valid":
-                if not ev["source_ref"] or not chain:
-                    return {"ok":False, "detail":"source_and_chain_required"}
-                if ev["source_type"] == "observation" and conn.execute(
-                    "SELECT 1 FROM observations WHERE id=?", (ev["source_ref"],)
-                ).fetchone() is None:
-                    return {"ok":False, "detail":"source_missing"}
-            conn.execute(
-                "UPDATE evidences SET validation_state=?, provenance_status=?, chain_json=?, updated_at=? WHERE id=?",
-                (state, "complete" if state == "valid" else ev["provenance_status"],
-                 json.dumps(chain, ensure_ascii=False), _now(), evidence_id),
-            )
-            JudgmentTraceService(self.db).record(
-                "evidence.assess", input_refs=[evidence_id, actor],
-                reason_codes=[ev["validation_state"], state], governance_critical=True,
-            )
-            if state in {"revoked", "invalidated", "unverified"}:
-                from cognitive_memory.claims.store import ClaimStore
-                claims = ClaimStore(self.db)
-                affected_refs = {evidence_id}
-                descendants = conn.execute("SELECT id,metadata_json FROM evidences WHERE bank_id=?", (ev["bank_id"],)).fetchall()
-                changed = True
-                while changed:
-                    changed = False
-                    for child in descendants:
-                        parents = json.loads(child["metadata_json"] or "{}").get("parent_evidence_ids", [])
-                        if isinstance(parents, list) and child["id"] not in affected_refs and affected_refs.intersection(p for p in parents if isinstance(p, str)):
-                            affected_refs.add(child["id"])
-                            conn.execute("UPDATE evidences SET validation_state='unverified',updated_at=? WHERE id=?", (_now(), child["id"]))
-                            changed = True
-                for ref in affected_refs:
-                    claims.tms.invalidate_node(ref, reason=state, actor=actor)
-                placeholders = ",".join("?" for _ in affected_refs)
-                affected = conn.execute(
-                    f"SELECT DISTINCT claim_id FROM claim_evidence WHERE evidence_ref IN ({placeholders})", tuple(affected_refs)
-                ).fetchall()
-                # Also include submitted refs even if the caller did not attach a link.
-                for row in conn.execute("SELECT claim_id,evidence_refs_json FROM verification_records"):
-                    if affected_refs.intersection(json.loads(row[1])):
-                        if row[0] not in {r[0] for r in affected}:
-                            affected.append((row[0],))
-                for row in affected:
-                    claim = claims.get(row[0], follow_redirect=False)
-                    if claim and claim["lifecycle"] == "verified":
+            return {
+                "ok": False,
+                "detail": "invalid_evidence_state",
+                "operation_status": "rejected",
+                "evidence_committed": False,
+                "evaluation_status": "not_applicable",
+                "revalidation_required": False,
+                "propagation_completed": False,
+            }
+        kn_claim_ids: list[str] = []
+        tms_packs: list[dict[str, Any]] = []
+        evaluation = "not_applicable"
+        revalidation_required = False
+        try:
+            with self.db.transaction() as conn:
+                ev = self.get(evidence_id)
+                if not ev:
+                    return {
+                        "ok": False,
+                        "detail": "not_found",
+                        "operation_status": "rejected",
+                        "evidence_committed": False,
+                        "evaluation_status": "not_applicable",
+                        "revalidation_required": False,
+                        "propagation_completed": False,
+                    }
+                chain = provenance_chain if provenance_chain is not None else ev["chain"]
+                if state == "valid":
+                    if not ev["source_ref"] or not chain:
+                        return {
+                            "ok": False,
+                            "detail": "source_and_chain_required",
+                            "operation_status": "rejected",
+                            "evidence_committed": False,
+                            "evaluation_status": "not_applicable",
+                            "revalidation_required": False,
+                            "propagation_completed": False,
+                        }
+                    if ev["source_type"] == "observation" and conn.execute(
+                        "SELECT 1 FROM observations WHERE id=?", (ev["source_ref"],)
+                    ).fetchone() is None:
+                        return {
+                            "ok": False,
+                            "detail": "source_missing",
+                            "operation_status": "rejected",
+                            "evidence_committed": False,
+                            "evaluation_status": "not_applicable",
+                            "revalidation_required": False,
+                            "propagation_completed": False,
+                        }
+                conn.execute(
+                    "UPDATE evidences SET validation_state=?, provenance_status=?, chain_json=?, updated_at=? WHERE id=?",
+                    (state, "complete" if state == "valid" else ev["provenance_status"],
+                     json.dumps(chain, ensure_ascii=False), _now(), evidence_id),
+                )
+                JudgmentTraceService(self.db).record(
+                    "evidence.assess", input_refs=[evidence_id, actor],
+                    reason_codes=[ev["validation_state"], state], governance_critical=True,
+                )
+                if state in {"revoked", "invalidated", "unverified"}:
+                    from cognitive_memory.claims.store import ClaimStore
+                    claims = ClaimStore(self.db)
+                    affected_refs = {evidence_id}
+                    descendants = conn.execute("SELECT id,metadata_json FROM evidences WHERE bank_id=?", (ev["bank_id"],)).fetchall()
+                    changed = True
+                    while changed:
+                        changed = False
+                        for child in descendants:
+                            parents = json.loads(child["metadata_json"] or "{}").get("parent_evidence_ids", [])
+                            if isinstance(parents, list) and child["id"] not in affected_refs and affected_refs.intersection(p for p in parents if isinstance(p, str)):
+                                affected_refs.add(child["id"])
+                                conn.execute("UPDATE evidences SET validation_state='unverified',updated_at=? WHERE id=?", (_now(), child["id"]))
+                                changed = True
+                    evaluation = "completed"
+                    for ref in affected_refs:
+                        pack = claims.tms.invalidate_node(ref, reason=state, actor=actor)
+                        tms_packs.append(pack)
+                        if not pack.get("ok"):
+                            evaluation = "incomplete"
+                    placeholders = ",".join("?" for _ in affected_refs)
+                    affected = conn.execute(
+                        f"SELECT DISTINCT claim_id FROM claim_evidence WHERE evidence_ref IN ({placeholders})", tuple(affected_refs)
+                    ).fetchall()
+                    for row in conn.execute("SELECT claim_id,evidence_refs_json FROM verification_records"):
+                        if affected_refs.intersection(json.loads(row[1])):
+                            if row[0] not in {r[0] for r in affected}:
+                                affected.append((row[0],))
+                    for row in affected:
+                        kn_claim_ids.append(row[0])
+                        claim = claims.get(row[0], follow_redirect=False)
+                        if not (claim and claim["lifecycle"] == "verified"):
+                            continue
+                        if evaluation != "completed":
+                            revalidation_required = True
+                            self._revalidation_marker(claims, conn, row[0], actor)
+                            continue
                         alternatives = [r["evidence_ref"] for r in claims.list_evidence(row[0])
                                         if r["role"] == "support" and r["evidence_ref"] not in affected_refs]
                         from cognitive_memory.verification.assessment import assess_evidence
                         assessment = assess_evidence(self.db, claim, alternatives)
                         if assessment["ok"]:
-                            claims.submit_verified(row[0], evidence_refs=alternatives, actor=actor)
+                            verified = claims.submit_verified(row[0], evidence_refs=alternatives, actor=actor)
+                            if not verified.get("ok"):
+                                evaluation = "incomplete"
+                                revalidation_required = True
+                                self._revalidation_marker(claims, conn, row[0], actor)
                         else:
-                            claims.transition(row[0], "supported", reason="evidence_revalidation_required", actor=actor)
-                            conn.execute("UPDATE claims SET verification_status='revalidate_required' WHERE id=?", (row[0],))
-                            conn.execute("UPDATE verification_records SET status='revalidate_required' WHERE claim_id=?", (row[0],))
-        return {"ok":True, "evidence":self.get(evidence_id)}
+                            revalidation_required = True
+                            self._revalidation_marker(claims, conn, row[0], actor)
+        except Exception as exc:
+            return self._assess_failure(evidence_id, state, exc)
+        knowledge_revalidation = "not_applicable"
+        if kn_claim_ids:
+            try:
+                from cognitive_memory.knowledge.store import KnowledgeStore
+
+                KnowledgeStore(self.db).revalidate_for_claims(kn_claim_ids, reason=f"evidence_{state}")
+                knowledge_revalidation = "completed"
+            except Exception:
+                knowledge_revalidation = "failed"
+        return self._assess_outcome(
+            evidence_id,
+            requested=state,
+            evaluation=evaluation,
+            revalidation_required=revalidation_required,
+            tms=tms_packs,
+            knowledge_revalidation=knowledge_revalidation,
+        )
 
     def _row_to_dict(self, row: Any) -> dict[str, Any]:
         def _j(raw: Any, default: Any) -> Any:
