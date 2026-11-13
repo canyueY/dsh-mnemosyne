@@ -752,6 +752,7 @@ class ClaimStore:
         expected_version: int | None = None,
     ) -> dict[str, Any]:
         """Sole path to Verified: engine re-check + persist record + lifecycle."""
+        prior_life = self._life._status.get(claim_id)
         claim = self.get(claim_id, follow_redirect=False)
         if not claim:
             return {"ok": False, "detail": "claim_not_found"}
@@ -856,6 +857,12 @@ class ClaimStore:
             actor=actor,
         )
         if not tms_pack.get("ok"):
+            # atomic_mutation rolls back the claim row. The in-memory lifecycle
+            # must follow that rollback, or a failed proof stays "verified" in process.
+            if prior_life is None:
+                self._life._status.pop(claim_id, None)
+            else:
+                self._life._status[claim_id] = prior_life
             return {"ok":False,"detail":"budget_exceeded","tms":tms_pack}
         tid = self._record_trace(
             "claim.verify",

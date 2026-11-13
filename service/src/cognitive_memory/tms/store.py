@@ -7,6 +7,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any
 
+from cognitive_memory.judgment.truth_value import TruthValue
 from cognitive_memory.storage.db import Database
 from cognitive_memory.tms.authorize import (
     TmsAuthzError,
@@ -52,6 +53,88 @@ class TmsStore:
                 self.engine._belief[node_id] = prior[node_id]
             else:
                 self.engine._belief.pop(node_id, None)
+
+    def _engine_snapshot(self) -> dict[str, Any]:
+        return {
+            "belief": dict(self.engine._belief),
+            "premise": dict(self.engine._premise_truth),
+            "valid": {jid: just.valid for jid, just in self.engine._justifications.items()},
+        }
+
+    def _restore_engine(self, snap: dict[str, Any], *, drop_ids: tuple[str, ...] = ()) -> None:
+        self.engine._belief.clear()
+        self.engine._belief.update(snap["belief"])
+        self.engine._premise_truth.clear()
+        self.engine._premise_truth.update(snap["premise"])
+        for jid, valid in snap["valid"].items():
+            just = self.engine._justifications.get(jid)
+            if just is not None:
+                just.valid = valid
+        for jid in drop_ids:
+            self._forget_justification(jid)
+
+    def _forget_justification(self, justification_id: str) -> None:
+        just = self.engine._justifications.pop(justification_id, None)
+        if just is None:
+            return
+        conclusions = self.engine._by_conclusion.get(just.conclusion_id, [])
+        if justification_id in conclusions:
+            conclusions.remove(justification_id)
+        for premise in just.premises:
+            premises = self.engine._by_premise.get(premise, [])
+            if justification_id in premises:
+                premises.remove(justification_id)
+
+    def _commit_together(
+        self,
+        justifications: list[Justification],
+        beliefs: list[tuple[str, BeliefStatus, list[str]]],
+    ) -> None:
+        """One transaction. A failure rolls back every justification and belief in the batch."""
+        with self.db.transaction():
+            for just in justifications:
+                self.persist_justification(just)
+            for node_id, status, reasons in beliefs:
+                self.persist_belief(node_id, status, reasons)
+
+    def _withhold_stale_verified_fact(self, node_id: str, belief: Belief) -> Belief:
+        """A stored IN is not a current verified fact when its support rests on a false source.
+
+        This does not write a new terminal OUT. Successful derivations are unchanged.
+        """
+        if belief.status is not BeliefStatus.IN:
+            return belief
+        if observed_premise_truth(self.db, node_id) is TruthValue.FALSE:
+            return Belief(
+                node_id=node_id,
+                status=BeliefStatus.UNKNOWN,
+                supporting_justification_ids=[],
+                reason_codes=["unknown", "evaluation_incomplete"],
+            )
+        usable: list[str] = []
+        blocked = False
+        for jid in self.engine._by_conclusion.get(node_id, []):
+            just = self.engine._justifications[jid]
+            if not just.valid or just.kind == "contradict":
+                continue
+            source_false = False
+            for premise in just.premises:
+                if observed_premise_truth(self.db, premise) is TruthValue.FALSE:
+                    source_false = True
+                    break
+            if source_false:
+                blocked = True
+                continue
+            if self.engine._justification_holds(just):
+                usable.append(jid)
+        if usable or not blocked:
+            return belief
+        return Belief(
+            node_id=node_id,
+            status=BeliefStatus.UNKNOWN,
+            supporting_justification_ids=[],
+            reason_codes=["unknown", "evaluation_incomplete"],
+        )
 
     def persist_justification(self, just: Justification) -> None:
         now = _now()
@@ -112,6 +195,8 @@ class TmsStore:
         reason: str = "",
         actor: str = "",
     ) -> dict[str, Any]:
+        snap = self._engine_snapshot()
+        persisting = False
         just = self.engine.add_justification(
             conclusion_id,
             premises,
@@ -119,39 +204,50 @@ class TmsStore:
             reason=reason,
             actor=actor,
         )
-        self.persist_justification(just)
-        for premise in premises:
-            truth = observed_premise_truth(self.db, premise)
-            if truth is not None:
-                self.engine.set_premise_truth(premise, truth)
-        prior = dict(self.engine._belief)
-        prop = self.engine.propagate([conclusion_id, *premises])
-        if not prop.ok:
-            self.engine._belief.clear()
-            self.engine._belief.update(prior)
+        try:
+            for premise in premises:
+                truth = observed_premise_truth(self.db, premise)
+                if truth is not None:
+                    self.engine.set_premise_truth(premise, truth)
+            prior = dict(self.engine._belief)
+            prop = self.engine.propagate([conclusion_id, *premises])
+            if not prop.ok:
+                self._restore_engine(snap, drop_ids=(just.justification_id,))
+                bel = self.engine.belief(conclusion_id)
+                return {
+                    "ok": False,
+                    "detail": "budget_exceeded",
+                    "justification": just.model_dump(mode="json"),
+                    "belief": bel.model_dump(mode="json"),
+                    "propagate": prop.model_dump(mode="json"),
+                }
+            homes = node_banks(self.db, conclusion_id)
+            home = homes[0] if len(homes) == 1 else None
+            self._drop_foreign_beliefs(prior, home)
+            prop.changed = [
+                ch for ch in prop.changed
+                if not outside_home_bank(self.db, ch["node_id"], home)
+            ]
+            writes: list[tuple[str, BeliefStatus, list[str]]] = [
+                (ch["node_id"], BeliefStatus(ch["to"]), ["propagate"])
+                for ch in prop.changed
+            ]
             bel = self.engine.belief(conclusion_id)
+            writes.append((conclusion_id, bel.status, list(bel.reason_codes)))
+            persisting = True
+            self._commit_together([just], writes)
+        except Exception as exc:
+            self._restore_engine(snap, drop_ids=(just.justification_id,))
+            if persisting:
+                raise
+            failed = self.engine.belief(conclusion_id)
             return {
                 "ok": False,
-                "detail": "budget_exceeded",
+                "detail": "recompute_failed",
+                "error": type(exc).__name__,
                 "justification": just.model_dump(mode="json"),
-                "belief": bel.model_dump(mode="json"),
-                "propagate": prop.model_dump(mode="json"),
+                "belief": failed.model_dump(mode="json"),
             }
-        homes = node_banks(self.db, conclusion_id)
-        home = homes[0] if len(homes) == 1 else None
-        self._drop_foreign_beliefs(prior, home)
-        prop.changed = [
-            ch for ch in prop.changed
-            if not outside_home_bank(self.db, ch["node_id"], home)
-        ]
-        for ch in prop.changed:
-            self.persist_belief(
-                ch["node_id"],
-                BeliefStatus(ch["to"]),
-                reason_codes=["propagate"],
-            )
-        bel = self.engine.belief(conclusion_id)
-        self.persist_belief(conclusion_id, bel.status, bel.reason_codes)
         return {
             "ok": prop.ok,
             "justification": just.model_dump(mode="json"),
@@ -212,7 +308,7 @@ class TmsStore:
                 reason_codes=[blocked],
             )
         if getattr(access, "is_node_admin", False):
-            return self.get_belief(node_id)
+            return self._withhold_stale_verified_fact(node_id, self.get_belief(node_id))
         banks = {str(b) for b in (getattr(access, "banks", None) or [])}
         owner = node_banks(self.db, node_id)
         if len(owner) != 1 or owner[0] not in banks:
@@ -231,7 +327,10 @@ class TmsStore:
                 premise_owner = node_banks(self.db, premise)
                 if len(premise_owner) == 1 and premise_owner[0] in banks:
                     visible.add(premise)
-        return self.engine.projected_belief(node_id, visible)
+        return self._withhold_stale_verified_fact(
+            node_id,
+            self.engine.projected_belief(node_id, visible),
+        )
 
     def get_belief(self, node_id: str) -> Belief:
         """Prefer persisted belief (cross-instance), else in-memory engine."""
@@ -259,26 +358,46 @@ class TmsStore:
         reason: str = "invalidated",
         actor: str = "",
     ) -> dict[str, Any]:
-        self.engine.set_premise_truth(node_id, "false")
-        # retract support justifications concluding this node
-        for jid in list(self.engine._by_conclusion.get(node_id, [])):
-            self.engine.retract_justification(jid)
-            just = self.engine._justifications[jid]
-            self.persist_justification(just)
-        prior = dict(self.engine._belief)
-        prop = self.engine.propagate([node_id])
-        self.engine._belief[node_id] = BeliefStatus.OUT
-        if not prop.ok:
-            restored = dict(prior)
-            restored[node_id] = BeliefStatus.OUT
-            self.engine._belief.clear()
-            self.engine._belief.update(restored)
-        else:
+        snap = self._engine_snapshot()
+        persisting = False
+        retracted: list[Justification] = []
+        try:
+            self.engine.set_premise_truth(node_id, "false")
+            for jid in list(self.engine._by_conclusion.get(node_id, [])):
+                if self.engine.retract_justification(jid):
+                    retracted.append(self.engine._justifications[jid])
+            prop = self.engine.propagate([node_id])
+            if not prop.ok:
+                self._restore_engine(snap)
+                shown = self._withhold_stale_verified_fact(node_id, self.engine.belief(node_id))
+                return {
+                    "ok": False,
+                    "detail": "budget_exceeded",
+                    "node_id": node_id,
+                    "belief": shown.model_dump(mode="json"),
+                    "propagate": prop.model_dump(mode="json"),
+                }
+            self.engine._belief[node_id] = BeliefStatus.OUT
+            writes: list[tuple[str, BeliefStatus, list[str]]] = []
             for ch in prop.changed:
                 if ch["node_id"] == node_id:
                     continue
-                self.persist_belief(ch["node_id"], BeliefStatus(ch["to"]), ["invalidate", reason])
-        self.persist_belief(node_id, BeliefStatus.OUT, [reason, actor or "system"])
+                writes.append((ch["node_id"], BeliefStatus(ch["to"]), ["invalidate", reason]))
+            writes.append((node_id, BeliefStatus.OUT, [reason, actor or "system"]))
+            persisting = True
+            self._commit_together(retracted, writes)
+        except Exception as exc:
+            self._restore_engine(snap)
+            if persisting:
+                raise
+            shown = self._withhold_stale_verified_fact(node_id, self.engine.belief(node_id))
+            return {
+                "ok": False,
+                "detail": "recompute_failed",
+                "error": type(exc).__name__,
+                "node_id": node_id,
+                "belief": shown.model_dump(mode="json"),
+            }
         return {
             "ok": True,
             "node_id": node_id,
