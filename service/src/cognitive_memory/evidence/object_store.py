@@ -622,6 +622,10 @@ class EvidenceObjectStore:
                             revalidation_required = True
                             self._revalidation_marker(claims, conn, row[0], actor)
         except Exception as exc:
+            from cognitive_memory.storage.write_profile import WriteProfileError
+
+            if isinstance(exc, WriteProfileError):
+                raise
             return self._assess_failure(evidence_id, state, exc)
         knowledge_revalidation = "not_applicable"
         if kn_claim_ids:

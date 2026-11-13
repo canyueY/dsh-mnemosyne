@@ -93,7 +93,9 @@ def build_context(
     from cognitive_memory.identity import ensure_default_principals
     from cognitive_memory.memory.banks import ensure_default_banks
 
-    if not read_only:
+    from cognitive_memory.storage.write_profile import profile_restricted
+
+    if not read_only and not profile_restricted():
         ensure_default_capabilities(db)
         ensure_default_principals(db)
         ensure_default_banks(db)

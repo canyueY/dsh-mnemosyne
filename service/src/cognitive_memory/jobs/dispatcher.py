@@ -66,6 +66,10 @@ class BackgroundRuntime:
             from cognitive_memory.storage.startup_mode import StartupReadOnlyError
 
             raise StartupReadOnlyError("dispatcher_forbidden")
+        from cognitive_memory.storage.write_profile import profile_restricted, WriteProfileError
+
+        if profile_restricted():
+            raise WriteProfileError("dispatcher_forbidden", capability="dispatcher.start")
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()

@@ -14,6 +14,16 @@ from .migrations import apply_migrations, MIGRATIONS
 from .startup_mode import StartupReadOnlyError
 
 
+class _GuardedConnection(sqlite3.Connection):
+    """Every explicit commit passes the active write profile."""
+
+    def commit(self) -> None:
+        from cognitive_memory.storage.write_profile import assert_business_write
+
+        assert_business_write()
+        super().commit()
+
+
 class Database:
     def __init__(self, path: Path, *, startup_read_only: bool = False):
         self.path = Path(path)
@@ -40,7 +50,11 @@ class Database:
                     self._conn.execute("PRAGMA foreign_keys=ON")
                     self._conn.execute("PRAGMA temp_store=MEMORY")
                 else:
-                    self._conn = sqlite3.connect(self.path, check_same_thread=False)
+                    self._conn = sqlite3.connect(
+                        self.path,
+                        check_same_thread=False,
+                        factory=_GuardedConnection,
+                    )
                     self._conn.row_factory = sqlite3.Row
                     self._conn.execute("PRAGMA journal_mode=WAL")
                     self._conn.execute("PRAGMA foreign_keys=ON")
@@ -76,7 +90,9 @@ class Database:
             if self._initialized:
                 return []
             conn = self.connect()
-            if self.startup_read_only:
+            from cognitive_memory.storage.write_profile import profile_restricted
+
+            if self.startup_read_only or profile_restricted():
                 self._check_schema_readonly(conn)
                 self._initialized = True
                 return []
@@ -117,6 +133,9 @@ class Database:
     def transaction(self) -> Iterator[sqlite3.Connection]:
         if self.startup_read_only:
             raise StartupReadOnlyError("write_forbidden")
+        from cognitive_memory.storage.write_profile import assert_business_write
+
+        assert_business_write()
         with self._lock:
             conn = self.connect()
             nested = conn.in_transaction

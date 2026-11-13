@@ -134,6 +134,15 @@ def create_app(
             content={"code": "startup_read_only", "message": exc.code},
         )
 
+    from cognitive_memory.storage.write_profile import WriteProfileError
+
+    @app.exception_handler(WriteProfileError)
+    async def _write_profile(_req: Request, exc: WriteProfileError):
+        return JSONResponse(
+            status_code=403,
+            content={"code": exc.code, "capability": exc.capability},
+        )
+
     @app.exception_handler(NotFoundError)
     async def _nf(_req: Request, exc: NotFoundError):
         return JSONResponse(status_code=404, content={"code": exc.code, "message": str(exc)})
@@ -148,6 +157,9 @@ def create_app(
     def health(_: None = Depends(require_token)) -> dict[str, Any]:
         body = service.health()
         body["startup_read_only"] = bool(getattr(app.state, "startup_read_only", False))
+        from cognitive_memory.storage.write_profile import profile_name
+
+        body["write_profile"] = profile_name()
         runtime = getattr(app.state, "runtime", None)
         thread = getattr(runtime, "_thread", None)
         body["dispatcher_started"] = bool(thread is not None and thread.is_alive())

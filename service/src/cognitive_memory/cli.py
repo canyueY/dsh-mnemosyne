@@ -104,6 +104,13 @@ def _node_running(data_root: Path) -> dict:
 
 
 def cmd_restore(args: argparse.Namespace) -> int:
+    from cognitive_memory.storage.write_profile import WriteProfileError, refuse_raw_overwrite
+
+    try:
+        refuse_raw_overwrite("cli.restore")
+    except WriteProfileError as exc:
+        print(json.dumps({"ok": False, "code": exc.code, "capability": exc.capability}), file=sys.stderr)
+        return 2
     from cognitive_memory.storage.paths import ensure_layout
 
     src = Path(args.backup).resolve()
@@ -213,6 +220,13 @@ def cmd_migrate_amem(args: argparse.Namespace) -> int:
         print(json.dumps({"ok": report.failed == 0, **report.to_dict()}, ensure_ascii=False))
         return 0 if report.failed == 0 else 1
 
+    from cognitive_memory.storage.write_profile import WriteProfileError, refuse_raw_overwrite
+
+    try:
+        refuse_raw_overwrite("cli.migrate_amem")
+    except WriteProfileError as exc:
+        print(json.dumps({"ok": False, "code": exc.code, "capability": exc.capability}), file=sys.stderr)
+        return 2
     ctx = build_context(data_dir=args.data_dir or None, token=args.token or "cli-migrate")
     try:
         engine = MemoryMigrationEngine.from_service(ctx.service, config=cfg)

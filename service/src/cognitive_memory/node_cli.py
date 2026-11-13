@@ -217,6 +217,14 @@ def cmd_memory_bank(args: argparse.Namespace) -> int:
         out["ok"] = True
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0
+    if action in {"init", "migrate-legacy"}:
+        from cognitive_memory.storage.write_profile import WriteProfileError, refuse_raw_overwrite
+
+        try:
+            refuse_raw_overwrite(f"node.memory_bank.{action}")
+        except WriteProfileError as exc:
+            print(json.dumps({"ok": False, "code": exc.code, "capability": exc.capability}, ensure_ascii=False))
+            return 2
     if action == "init":
         paths = ensure_layout(target)
         print(

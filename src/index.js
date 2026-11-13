@@ -138,6 +138,7 @@ export async function apply(ctx, config = null) {
     token: cfg.token || process.env.DSH_MEMORY_TOKEN,
     startupReadOnly: cfg.startup_read_only === true,
     expectedCommit: cfg.service_commit || '',
+    writeProfile: cfg.write_profile || '',
   });
 
   let client = null;

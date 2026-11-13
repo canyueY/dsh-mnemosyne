@@ -24,15 +24,29 @@ def main(argv: list[str] | None = None) -> int:
     startup_read_only = bool(args.startup_read_only) or str(
         os.environ.get("DSH_MEMORY_STARTUP_READ_ONLY", "")
     ).strip().lower() in {"1", "true", "yes", "on"}
-    if startup_read_only and args.mcp:
-        print("startup_read_only refuses mcp", file=sys.stderr)
-        return 2
 
     # 确保 src 可导入（未 pip install -e 时）
     here = os.path.dirname(os.path.abspath(__file__))
     src_root = os.path.abspath(os.path.join(here, ".."))
     if src_root not in sys.path:
         sys.path.insert(0, src_root)
+
+    from cognitive_memory.storage.write_profile import WriteProfileError, profile_name
+
+    try:
+        selected_profile = profile_name()
+    except WriteProfileError as exc:
+        print(exc.code, file=sys.stderr)
+        return 2
+    if startup_read_only and selected_profile == "restricted":
+        print("startup_read_only and restricted write profile are separate modes", file=sys.stderr)
+        return 2
+    if startup_read_only and args.mcp:
+        print("startup_read_only refuses mcp", file=sys.stderr)
+        return 2
+    if selected_profile == "restricted" and args.mcp:
+        print("restricted write profile refuses mcp", file=sys.stderr)
+        return 2
 
     from cognitive_memory.bootstrap import build_context, write_service_json
 
@@ -48,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if startup_read_only:
         print("startup_read_only dispatcher_not_started", flush=True)
+    elif selected_profile == "restricted":
+        print("restricted_write_profile dispatcher_not_started", flush=True)
     elif not args.no_dispatcher:
         ctx.runtime.start()
 

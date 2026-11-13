@@ -19,6 +19,7 @@ from cognitive_memory.identity.grant_cache import DEFAULT_GRANT_CACHE, invalidat
 from cognitive_memory.identity.models import PrincipalKind, PrincipalUpsert
 from cognitive_memory.identity.store import get_principal, upsert_principal
 from cognitive_memory.storage.ids import new_id
+from cognitive_memory.storage.write_profile import writes
 
 
 class AgentAccessError(PermissionError):
@@ -50,14 +51,17 @@ def hash_token(token: str) -> str:
 
 def ensure_grant_tables(db: Any) -> None:
     """迁移 008 已建表；此处幂等兜底（测试/旧库）。"""
-    if getattr(db, "startup_read_only", False):
+    from cognitive_memory.storage.write_profile import profile_restricted
+
+    if getattr(db, "startup_read_only", False) or profile_restricted():
         with db.exclusive() as conn:
             found = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if "agent_grants" not in found or "agent_audit" not in found:
+        if "agent_grants" in found and "agent_audit" in found:
+            return
+        if getattr(db, "startup_read_only", False):
             from cognitive_memory.storage.startup_mode import StartupReadOnlyError
 
             raise StartupReadOnlyError("grant_tables_missing")
-        return
     with db.transaction() as conn:
         conn.execute(
             """
@@ -177,6 +181,7 @@ def _row_to_grant(row: Any) -> AgentGrant:
     )
 
 
+@writes("identity.agent.register")
 def register_agent(
     db: Any,
     *,
@@ -197,6 +202,7 @@ def register_agent(
     return {"registered": True, "authorized": False, "principal": p.model_dump()}
 
 
+@writes("identity.grant.issue")
 def issue_grant(
     db: Any,
     agent_id: str,
@@ -333,6 +339,7 @@ def list_grants(db: Any, *, limit: int = 200, agent_id: str | None = None) -> li
     return [_row_to_grant(r).to_dict() for r in rows]
 
 
+@writes("identity.grant.revoke")
 def revoke_grant(db: Any, agent_id: str, *, reason: str = "") -> dict[str, Any]:
     ensure_grant_tables(db)
     grant = get_active_grant(db, agent_id)
@@ -473,6 +480,7 @@ def require_agent_access(
     return grant
 
 
+@writes("identity.audit.append")
 def audit(
     db: Any,
     *,

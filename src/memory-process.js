@@ -180,6 +180,7 @@ export class MemoryProcessHost {
     this.token = opts.token || process.env.DSH_MEMORY_TOKEN || '';
     this.startupReadOnly = opts.startupReadOnly === true;
     this.expectedCommit = opts.expectedCommit || '';
+    this.writeProfile = opts.writeProfile || '';
     this.exitCode = null;
     this.child = null;
     this.baseUrl = '';
@@ -230,6 +231,8 @@ export class MemoryProcessHost {
         process.env.PYTHONPATH || '',
       ].filter(Boolean).join(path.delimiter),
     };
+    if (this.writeProfile) env.DSH_MEMORY_WRITE_PROFILE = this.writeProfile;
+    else delete env.DSH_MEMORY_WRITE_PROFILE;
 
     this.child = spawn(command.python, command.args, {
       env,

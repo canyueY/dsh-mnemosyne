@@ -1,0 +1,10 @@
+{
+  "profile": "restricted",
+  "version": 1,
+  "allow": [
+    "identity.agent.register",
+    "identity.grant.issue",
+    "identity.grant.revoke",
+    "identity.audit.append"
+  ]
+}
