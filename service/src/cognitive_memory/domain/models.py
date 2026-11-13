@@ -369,6 +369,12 @@ class FaultPipelineIn(BaseModel):
     run_regression: bool = True
 
 
+class FaultCaseIn(BaseModel):
+    invariant_code: str
+    subject_refs: list[str] = Field(default_factory=list)
+    detail: dict[str, Any] = Field(default_factory=dict)
+
+
 class ClaimVerifyIn(BaseModel):
     evidence_refs: list[str] = Field(default_factory=list)
     actor: str = ""
