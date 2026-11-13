@@ -2477,40 +2477,82 @@ def create_app(
     def events_stream(
         request: Request,
         limit: int = 50,
-        _: None = Depends(require_token),
+        after: str | None = None,
+        access: AccessContext = Depends(
+            make_access_dep(permission="memory.read", resource="events.stream")
+        ),
     ):
-        """SSE 最小面：推送最近 outbox/events（一次性快照 + keep-alive 注释）。"""
+        """One-shot SSE snapshot ordered by (recorded_at, event_id).
+
+        Not a Workspace subscription. The events table has no bank column,
+        so agents are denied rather than shown another bank's payload.
+        """
+        _ = request
+        if not access.is_node_admin:
+            raise HTTPException(status_code=403, detail={"code": "node_admin_required"})
         import json as _json
         import time as _time
 
+        bounded = max(1, min(200, int(limit)))
+        try:
+            with service.db.exclusive() as conn:
+                if after:
+                    cursor = conn.execute(
+                        "SELECT recorded_at FROM events WHERE event_id=?",
+                        (after,),
+                    ).fetchone()
+                    if cursor is None:
+                        raise HTTPException(
+                            status_code=404,
+                            detail={"code": "event_cursor_unknown"},
+                        )
+                    cursor_time = str(cursor["recorded_at"])
+                    rows = conn.execute(
+                        """
+                        SELECT event_id, event_type, payload_json, occurred_at, recorded_at
+                        FROM events
+                        WHERE recorded_at > ?
+                           OR (recorded_at = ? AND event_id > ?)
+                        ORDER BY recorded_at ASC, event_id ASC
+                        LIMIT ?
+                        """,
+                        (cursor_time, cursor_time, after, bounded),
+                    ).fetchall()
+                else:
+                    rows = conn.execute(
+                        """
+                        SELECT event_id, event_type, payload_json, occurred_at, recorded_at
+                        FROM events
+                        ORDER BY recorded_at ASC, event_id ASC
+                        LIMIT ?
+                        """,
+                        (bounded,),
+                    ).fetchall()
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(
+                status_code=500,
+                detail={"code": "event_query_failed", "message": type(exc).__name__},
+            ) from exc
+
         def _gen():
-            conn = service.db.connect()
-            try:
-                rows = conn.execute(
-                    """
-                    SELECT e.event_id, e.event_type, e.payload_json, e.created_at
-                    FROM events e
-                    ORDER BY e.created_at DESC
-                    LIMIT ?
-                    """,
-                    (max(1, min(200, int(limit))),),
-                ).fetchall()
-            except Exception:
-                rows = []
-            for r in reversed(list(rows)):
+            for row in rows:
                 try:
-                    payload = _json.loads(r["payload_json"] or "{}")
+                    payload = _json.loads(row["payload_json"] or "{}")
                 except Exception:
                     payload = {}
+                recorded = row["recorded_at"]
                 envelope = {
-                    "event_id": r["event_id"],
-                    "event_type": r["event_type"],
+                    "event_id": row["event_id"],
+                    "event_type": row["event_type"],
                     "payload": payload,
-                    "created_at": r["created_at"],
+                    "created_at": recorded,
+                    "recorded_at": recorded,
+                    "occurred_at": row["occurred_at"],
                 }
                 yield f"event: memory\ndata: {_json.dumps(envelope, ensure_ascii=False)}\n\n"
             yield ": keepalive\n\n"
-            # short hold so clients see stream semantics without hanging tests forever
             _time.sleep(0.05)
             yield "event: done\ndata: {\"ok\": true}\n\n"
 
