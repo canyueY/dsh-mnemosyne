@@ -60,6 +60,10 @@ class BackgroundRuntime:
         self._shallow_checked = 0.0
 
     def start(self) -> None:
+        if getattr(self.db, "startup_read_only", False):
+            from cognitive_memory.storage.startup_mode import StartupReadOnlyError
+
+            raise StartupReadOnlyError("dispatcher_forbidden")
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()

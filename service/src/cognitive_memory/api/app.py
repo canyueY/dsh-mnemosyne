@@ -11,6 +11,7 @@ from typing import Any, Callable
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from cognitive_memory.governance.access import AccessContext, make_access_dep, resolve_access
+from cognitive_memory.storage.startup_mode import StartupReadOnlyError, rejection_for_request
 
 from cognitive_memory.core.service import ConflictError, MemoryService, NotFoundError
 from cognitive_memory.cognition.loop_models import CognitiveTask, LearningProposal, ProfileHypothesis, TaskFeedback, ValidationSuite
@@ -91,10 +92,12 @@ def create_app(
     *,
     access_token: str,
     api_prefix: str = "/api/v1",
+    startup_read_only: bool = False,
 ) -> FastAPI:
     app = FastAPI(title="DSH Cognitive Memory", version="0.1.0")
     app.state.service = service
     app.state.access_token = access_token
+    app.state.startup_read_only = bool(startup_read_only)
 
     def require_token(
         authorization: str | None = Header(default=None),
@@ -111,11 +114,25 @@ def create_app(
 
     @app.middleware("http")
     async def add_request_id(request: Request, call_next: Callable):
+        if getattr(app.state, "startup_read_only", False):
+            reason = rejection_for_request(request.method, request.url.path, request.query_params)
+            if reason:
+                return JSONResponse(
+                    status_code=403,
+                    content={"code": "startup_read_only", "message": reason},
+                )
         rid = request.headers.get("x-request-id") or uuid.uuid4().hex
         request.state.request_id = rid
         response: Response = await call_next(request)
         response.headers["X-Request-Id"] = rid
         return response
+
+    @app.exception_handler(StartupReadOnlyError)
+    async def _read_only(_req: Request, exc: StartupReadOnlyError):
+        return JSONResponse(
+            status_code=403,
+            content={"code": "startup_read_only", "message": exc.code},
+        )
 
     @app.exception_handler(NotFoundError)
     async def _nf(_req: Request, exc: NotFoundError):
@@ -129,7 +146,12 @@ def create_app(
 
     @app.get(f"{pref}/health")
     def health(_: None = Depends(require_token)) -> dict[str, Any]:
-        return service.health()
+        body = service.health()
+        body["startup_read_only"] = bool(getattr(app.state, "startup_read_only", False))
+        runtime = getattr(app.state, "runtime", None)
+        thread = getattr(runtime, "_thread", None)
+        body["dispatcher_started"] = bool(thread is not None and thread.is_alive())
+        return body
 
     # 启动握手可无 token 探测进程存活（仅返回 ok，不含业务数据）
     @app.get("/healthz")

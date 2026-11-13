@@ -19,7 +19,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token", default=os.environ.get("DSH_MEMORY_TOKEN", ""))
     parser.add_argument("--mcp", action="store_true", help="同时在本进程跑 MCP stdio（调试用）")
     parser.add_argument("--no-dispatcher", action="store_true")
+    parser.add_argument("--startup-read-only", action="store_true")
     args = parser.parse_args(argv)
+    startup_read_only = bool(args.startup_read_only) or str(
+        os.environ.get("DSH_MEMORY_STARTUP_READ_ONLY", "")
+    ).strip().lower() in {"1", "true", "yes", "on"}
+    if startup_read_only and args.mcp:
+        print("startup_read_only refuses mcp", file=sys.stderr)
+        return 2
 
     # 确保 src 可导入（未 pip install -e 时）
     here = os.path.dirname(os.path.abspath(__file__))
@@ -34,11 +41,14 @@ def main(argv: list[str] | None = None) -> int:
         host=args.host,
         port=args.port,
         token=args.token or None,
+        startup_read_only=startup_read_only,
     )
     # 把 token 写回环境，方便同进程 MCP / 子工具
     os.environ["DSH_MEMORY_TOKEN"] = ctx.access_token
 
-    if not args.no_dispatcher:
+    if startup_read_only:
+        print("startup_read_only dispatcher_not_started", flush=True)
+    elif not args.no_dispatcher:
         ctx.runtime.start()
 
     config = uvicorn.Config(

@@ -68,6 +68,39 @@ function defaultServiceRoot() {
   return resolveServiceRoot(undefined);
 }
 
+/**
+ * Build the Python command. Safe mode requires an explicit service root and
+ * never falls back to the checkout beside this file.
+ */
+export function buildServiceCommand({
+  serviceRoot,
+  dataDir,
+  token,
+  python,
+  startupReadOnly = false,
+}) {
+  if (startupReadOnly && !serviceRoot) {
+    throw new Error('startup_read_only requires explicit serviceRoot');
+  }
+  const root = startupReadOnly
+    ? path.resolve(serviceRoot)
+    : resolveServiceRoot(serviceRoot || undefined);
+  const mainPy = [
+    path.join(root, 'src', 'mnemosyne', 'main.py'),
+    path.join(root, 'src', 'cognitive_memory', 'main.py'),
+  ].find((candidate) => fs.existsSync(candidate));
+  if (!mainPy) throw new Error('mnemosyne Python entrypoint not found');
+  const args = [
+    mainPy,
+    '--host', '127.0.0.1',
+    '--port', '0',
+    '--data-dir', dataDir,
+    '--token', token,
+  ];
+  if (startupReadOnly) args.push('--startup-read-only', '--no-dispatcher');
+  return { serviceRoot: root, mainPy, args, python };
+}
+
 export { resolveServiceRoot, isServiceRoot };
 
 function defaultDataDir() {
@@ -99,6 +132,7 @@ export class MemoryProcessHost {
     this.dataDir = opts.dataDir || defaultDataDir();
     this.python = opts.python || pythonBin();
     this.token = opts.token || process.env.DSH_MEMORY_TOKEN || '';
+    this.startupReadOnly = opts.startupReadOnly === true;
     this.child = null;
     this.baseUrl = '';
     this.ready = false;
@@ -115,11 +149,17 @@ export class MemoryProcessHost {
   async start({ timeoutMs = 20000 } = {}) {
     if (this.child && !this.child.killed) return this.info();
 
-    this.serviceRoot = resolveServiceRoot(this._serviceRootOpt || undefined);
-
     if (!this.token) {
       this.token = Buffer.from(cryptoGetRandom()).toString('base64url');
     }
+    const command = buildServiceCommand({
+      serviceRoot: this._serviceRootOpt,
+      dataDir: this.dataDir,
+      token: this.token,
+      python: this.python,
+      startupReadOnly: this.startupReadOnly,
+    });
+    this.serviceRoot = command.serviceRoot;
     fs.mkdirSync(path.join(this.dataDir, 'runtime'), { recursive: true });
     // A previous DSH process may leave service.json pointing at a dead port.
     try { fs.rmSync(this.serviceJsonPath(), { force: true }); } catch { /* ignore */ }
@@ -136,12 +176,7 @@ export class MemoryProcessHost {
       ].filter(Boolean).join(path.delimiter),
     };
 
-    const mainPy = [
-      path.join(this.serviceRoot, 'src', 'mnemosyne', 'main.py'),
-      path.join(this.serviceRoot, 'src', 'cognitive_memory', 'main.py'),
-    ].find((p) => fs.existsSync(p));
-    if (!mainPy) throw new Error('mnemosyne Python entrypoint not found');
-    this.child = spawn(this.python, [mainPy, '--host', '127.0.0.1', '--port', '0', '--data-dir', this.dataDir, '--token', this.token], {
+    this.child = spawn(command.python, command.args, {
       env,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,

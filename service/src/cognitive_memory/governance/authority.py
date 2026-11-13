@@ -63,6 +63,14 @@ def _now() -> str:
 
 
 def ensure_authority_row(db: Any, *, default: AuthorityState = DEFAULT_STATE) -> dict[str, Any]:
+    if getattr(db, "startup_read_only", False):
+        with db.exclusive() as conn:
+            row = conn.execute("SELECT * FROM authority_state WHERE id='default'").fetchone()
+        if row is None:
+            from cognitive_memory.storage.startup_mode import StartupReadOnlyError
+
+            raise StartupReadOnlyError("authority_missing")
+        return _row(row)
     with db.transaction() as conn:
         row = conn.execute(
             "SELECT * FROM authority_state WHERE id='default'"

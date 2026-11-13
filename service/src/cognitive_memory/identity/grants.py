@@ -50,6 +50,14 @@ def hash_token(token: str) -> str:
 
 def ensure_grant_tables(db: Any) -> None:
     """迁移 008 已建表；此处幂等兜底（测试/旧库）。"""
+    if getattr(db, "startup_read_only", False):
+        with db.exclusive() as conn:
+            found = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "agent_grants" not in found or "agent_audit" not in found:
+            from cognitive_memory.storage.startup_mode import StartupReadOnlyError
+
+            raise StartupReadOnlyError("grant_tables_missing")
+        return
     with db.transaction() as conn:
         conn.execute(
             """
