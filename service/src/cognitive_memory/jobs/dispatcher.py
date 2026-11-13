@@ -58,6 +58,8 @@ class BackgroundRuntime:
         self._worker_id = f"dispatcher_{id(self) & 0xFFFF:x}"
         self._lease: dict[str, Any] | None = None
         self._shallow_checked = 0.0
+        self._shallow_paused = False
+        self._shallow_error = ""
 
     def start(self) -> None:
         if getattr(self.db, "startup_read_only", False):
@@ -81,12 +83,36 @@ class BackgroundRuntime:
                 self.dispatch_outbox_once()
                 self.run_tasks_once()
                 if time.monotonic() - self._shallow_checked >= 60:
-                    from cognitive_memory.memory.shallow import maintain
-                    maintain(self.service)
+                    self.run_shallow_once()
                     self._shallow_checked = time.monotonic()
             except Exception as exc:  # noqa: BLE001
                 print(f"[dispatcher] loop error: {exc}", flush=True)
             self._stop.wait(self.poll_interval)
+
+    def _shallow_limit(self) -> int:
+        raw = str(__import__("os").environ.get("DSH_MEMORY_SHALLOW_LIMIT", "100")).strip()
+        try:
+            return max(0, int(raw))
+        except ValueError:
+            return 100
+
+    def run_shallow_once(self) -> dict[str, Any]:
+        """One shallow batch. A failure pauses further batches until the process restarts."""
+        enabled = str(__import__("os").environ.get("DSH_MEMORY_SHALLOW", "1")).strip().lower()
+        if enabled in {"0", "false", "off", "no"}:
+            return {"ok": True, "skipped": "disabled"}
+        if self._shallow_paused:
+            return {"ok": False, "skipped": "paused", "error": self._shallow_error}
+        from cognitive_memory.memory.shallow import maintain
+
+        try:
+            result = maintain(self.service, limit=self._shallow_limit())
+        except Exception as exc:  # noqa: BLE001
+            self._shallow_paused = True
+            self._shallow_error = type(exc).__name__
+            print(f"[dispatcher] shallow paused: {exc}", flush=True)
+            return {"ok": False, "paused": True, "error": self._shallow_error}
+        return {"ok": True, "result": result}
 
     def dispatch_outbox_once(self, limit: int = 32) -> int:
         now = _now()

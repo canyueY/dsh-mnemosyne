@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,19 +73,64 @@ function defaultServiceRoot() {
  * Build the Python command. Safe mode requires an explicit service root and
  * never falls back to the checkout beside this file.
  */
+export function assertServiceCommit(serviceRoot, expectedCommit) {
+  const expected = String(expectedCommit || '').trim();
+  if (!expected) return '';
+  let head = '';
+  try {
+    head = execFileSync('git', ['-C', serviceRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  } catch {
+    throw new Error('service_commit_unreadable');
+  }
+  const matches = head === expected || (expected.length >= 7 && head.startsWith(expected));
+  if (!matches) throw new Error(`service_commit_mismatch:${head}`);
+  return head;
+}
+
+export function readRunningEndpoint(dataDir) {
+  const file = path.join(dataDir, 'runtime', 'service.json');
+  if (!fs.existsSync(file)) return null;
+  try {
+    const meta = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!meta.port) return null;
+    return { host: meta.host || '127.0.0.1', port: Number(meta.port) };
+  } catch {
+    return null;
+  }
+}
+
+export function probePort(host, port, timeoutMs = 300) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port: Number(port) });
+    const done = (open) => {
+      socket.destroy();
+      resolve(open);
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => done(true));
+    socket.once('timeout', () => done(false));
+    socket.once('error', () => done(false));
+  });
+}
+
 export function buildServiceCommand({
   serviceRoot,
   dataDir,
   token,
   python,
   startupReadOnly = false,
+  expectedCommit = '',
 }) {
   if (startupReadOnly && !serviceRoot) {
     throw new Error('startup_read_only requires explicit serviceRoot');
   }
+  if (startupReadOnly && !String(expectedCommit || '').trim()) {
+    throw new Error('startup_read_only requires service_commit');
+  }
   const root = startupReadOnly
     ? path.resolve(serviceRoot)
     : resolveServiceRoot(serviceRoot || undefined);
+  const commit = assertServiceCommit(root, expectedCommit);
   const mainPy = [
     path.join(root, 'src', 'mnemosyne', 'main.py'),
     path.join(root, 'src', 'cognitive_memory', 'main.py'),
@@ -98,7 +144,7 @@ export function buildServiceCommand({
     '--token', token,
   ];
   if (startupReadOnly) args.push('--startup-read-only', '--no-dispatcher');
-  return { serviceRoot: root, mainPy, args, python };
+  return { serviceRoot: root, mainPy, args, python, commit };
 }
 
 export { resolveServiceRoot, isServiceRoot };
@@ -133,6 +179,8 @@ export class MemoryProcessHost {
     this.python = opts.python || pythonBin();
     this.token = opts.token || process.env.DSH_MEMORY_TOKEN || '';
     this.startupReadOnly = opts.startupReadOnly === true;
+    this.expectedCommit = opts.expectedCommit || '';
+    this.exitCode = null;
     this.child = null;
     this.baseUrl = '';
     this.ready = false;
@@ -152,12 +200,19 @@ export class MemoryProcessHost {
     if (!this.token) {
       this.token = Buffer.from(cryptoGetRandom()).toString('base64url');
     }
+    const running = readRunningEndpoint(this.dataDir);
+    if (running && await probePort(running.host, running.port)) {
+      const err = new Error(`service_already_running ${running.host}:${running.port}`);
+      err.code = 'service_already_running';
+      throw err;
+    }
     const command = buildServiceCommand({
       serviceRoot: this._serviceRootOpt,
       dataDir: this.dataDir,
       token: this.token,
       python: this.python,
       startupReadOnly: this.startupReadOnly,
+      expectedCommit: this.expectedCommit,
     });
     this.serviceRoot = command.serviceRoot;
     fs.mkdirSync(path.join(this.dataDir, 'runtime'), { recursive: true });
@@ -194,7 +249,8 @@ export class MemoryProcessHost {
         this.ready = true;
       }
     });
-    this.child.on('exit', () => {
+    this.child.on('exit', (code) => {
+      this.exitCode = code;
       this.ready = false;
       this.child = null;
     });

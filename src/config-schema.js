@@ -14,6 +14,7 @@ export const CONFIG_DEFAULTS = Object.freeze({
   token: '',
   auto_capture: true,
   startup_read_only: false,
+  service_commit: '',
 });
 
 /** Field metadata for describe() when schemastery is unavailable. */
@@ -26,6 +27,7 @@ export const CONFIG_FIELD_SCHEMA = Object.freeze({
   token: { type: 'string', default: '', secret: true, role: 'secret' },
   auto_capture: { type: 'boolean', default: true, secret: false },
   startup_read_only: { type: 'boolean', default: false, secret: false },
+  service_commit: { type: 'string', default: '', secret: false },
 });
 
 /**
@@ -42,6 +44,7 @@ export function buildConfig(Schema) {
     token: Schema.string().role('secret').default('').volatile(),
     auto_capture: Schema.boolean().default(true).volatile(),
     startup_read_only: Schema.boolean().default(false).volatile(),
+    service_commit: Schema.string().default('').volatile(),
   });
 }
 

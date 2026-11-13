@@ -412,6 +412,21 @@ def authenticate_agent(db: Any, agent_id: str, token: str) -> AgentGrant:
     return grant
 
 
+def _audit_detail(code: str, permission: str, bank: str | None) -> dict[str, Any]:
+    """Decision metadata only. Object bodies and foreign ids are not copied here."""
+    return {"code": code, "permission": permission, "bank": bank}
+
+
+def _persist_access_audit(db: Any, **kwargs: Any) -> None:
+    """Write the audit after the decision is fixed. Read-only mode skips the write."""
+    if getattr(db, "startup_read_only", False):
+        return
+    try:
+        audit(db, **kwargs)
+    except Exception:
+        return
+
+
 def require_agent_access(
     db: Any,
     agent_id: str,
@@ -436,15 +451,17 @@ def require_agent_access(
             )
     except AgentAccessError as exc:
         if audit_deny:
-            audit(
+            _persist_access_audit(
                 db,
                 agent_id=agent_id or "",
                 action="access",
                 decision="deny",
                 resource=resource or permission,
-                detail={"code": exc.code, "permission": permission, "bank": bank},
+                detail=_audit_detail(exc.code, permission, bank),
             )
         raise
+    if getattr(db, "startup_read_only", False):
+        return grant
     audit(
         db,
         agent_id=agent_id,

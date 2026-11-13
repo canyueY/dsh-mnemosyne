@@ -137,6 +137,7 @@ export async function apply(ctx, config = null) {
     python: cfg.python,
     token: cfg.token || process.env.DSH_MEMORY_TOKEN,
     startupReadOnly: cfg.startup_read_only === true,
+    expectedCommit: cfg.service_commit || '',
   });
 
   let client = null;

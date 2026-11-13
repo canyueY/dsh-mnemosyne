@@ -85,6 +85,49 @@ def create_shallow(service, conn, obs, now):
     return mid
 
 
+def preview(service, now=None, limit=100):
+    """Describe the next shallow batch without writing memories, claims, or events."""
+    p = policy()
+    now = clock(now)
+    would = []
+    skipped = 0
+    missing = 0
+    with service.db.exclusive() as conn:
+        rows = conn.execute(
+            """SELECT m.* FROM memories m WHERE m.status='candidate' AND json_valid(m.metadata_json)
+          AND json_type(m.metadata_json,'$.shallow_memory')='object'
+          AND COALESCE(json_extract(m.metadata_json,'$.shallow_memory.formal_long_term'),0)=0
+          ORDER BY json_extract(m.metadata_json,'$.shallow_memory.last_extracted_at'), m.id LIMIT ?""",
+            (limit,),
+        ).fetchall()
+        for row in rows:
+            mem = service._row_memory(row)
+            state = dict(mem.metadata["shallow_memory"])
+            stage = stage_at(state["captured_at"], now, p)
+            elapsed = (now - clock(state["last_extracted_at"])).total_seconds()
+            if stage == state["stage"] and elapsed < p["extraction_interval_hours"] * 3600:
+                skipped += 1
+                continue
+            source = conn.execute("SELECT id FROM observations WHERE id=?", (mem.source_ids[0],)).fetchone()
+            if not source:
+                missing += 1
+                continue
+            would.append({
+                "id": mem.id,
+                "from_stage": state["stage"],
+                "to_stage": stage,
+                "next_status": "superseded" if stage == "archived" else str(mem.status.value if hasattr(mem.status, "value") else mem.status),
+                "promote_possible": stage in {"prompt", "impression"},
+            })
+    return {
+        "checked": len(rows),
+        "would_update": len(would),
+        "skipped_interval": skipped,
+        "missing_source": missing,
+        "items": would,
+    }
+
+
 def maintain(service, now=None, limit=100):
     p = policy(); now = clock(now); count = 0
     with service.db.transaction() as conn:
