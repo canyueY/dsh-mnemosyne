@@ -1376,6 +1376,11 @@ INSERT OR IGNORE INTO capability_gates(id, frozen, autonomy_level, note, updated
  ('evolution_safety_gate', 1, 'none', 'self-evolution safety gate', '1970-01-01T00:00:00Z');
 """))
 
+MIGRATIONS.append((
+    "034_tms_home_bank_grant_revision",
+    "-- schema and backfill are applied by cognitive_memory.storage.m1d_schema.apply_m1d\nSELECT 1;",
+))
+
 ROLLBACK_SQL = {
     "027_metacognition_v1": """
 DROP TABLE IF EXISTS meta_audit;
@@ -1453,6 +1458,23 @@ def apply_migrations(conn: sqlite3.Connection) -> list[str]:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for mid, sql in MIGRATIONS:
         if mid in applied:
+            continue
+        if mid == "034_tms_home_bank_grant_revision":
+            from cognitive_memory.storage.m1d_schema import apply_m1d
+
+            try:
+                if not conn.in_transaction:
+                    conn.execute("BEGIN IMMEDIATE")
+                apply_m1d(conn)
+                conn.execute(
+                    "INSERT OR IGNORE INTO schema_migrations(id, applied_at) VALUES (?, ?)",
+                    (mid, now),
+                )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+            done.append(mid)
             continue
         try:
             conn.executescript(

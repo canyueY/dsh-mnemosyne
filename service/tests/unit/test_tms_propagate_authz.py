@@ -161,10 +161,10 @@ class PropagateAuthzTests(unittest.TestCase):
             self.access,
             [self.alpha],
             home_bank_id="alpha",
-            authz_revision=self.grant["updated_at"],
+            authz_revision=str(self.grant["revision"]),
         )
         self.assertTrue(result["ok"])
-        self.assertEqual(result["authz_revision"], self.grant["updated_at"])
+        self.assertEqual(result["authz_revision"], str(self.grant["revision"]))
         self.assertEqual(self.store.tms.engine.belief(self.alpha).status, BeliefStatus.IN)
 
     def test_revoked_grant_cannot_propagate_or_read_in(self) -> None:
@@ -184,11 +184,11 @@ class PropagateAuthzTests(unittest.TestCase):
         self.assertEqual(read.reason_codes, ["authz_revoked"])
 
     def test_stale_revision_is_rejected(self) -> None:
-        stale = self.grant["updated_at"]
+        stale = str(self.grant["revision"])
         with self.db.transaction() as conn:
             conn.execute(
-                "UPDATE agent_grants SET updated_at=? WHERE id=?",
-                (stale + "-next", self.grant["id"]),
+                "UPDATE agent_grants SET revision=revision+1 WHERE id=?",
+                (self.grant["id"],),
             )
         before = dict(self.store.tms.engine._belief)
         with self.assertRaises(TmsAuthzError) as caught:

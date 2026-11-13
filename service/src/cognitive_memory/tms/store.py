@@ -173,9 +173,56 @@ class TmsStore:
             reason_codes=["unknown", "evaluation_incomplete"],
         )
 
+    def _source_home(self, node_id: str) -> str | None:
+        banks = node_banks(self.db, node_id)
+        if len(banks) == 1:
+            return banks[0]
+        return None
+
     def persist_justification(self, just: Justification) -> None:
         now = _now()
+        home = self._source_home(just.conclusion_id)
         with self.db.transaction() as conn:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(tms_justifications)")}
+            if "home_bank_id" in columns:
+                current = conn.execute(
+                    "SELECT home_bank_id FROM tms_justifications WHERE id=?",
+                    (just.justification_id,),
+                ).fetchone()
+                current_home = str(current["home_bank_id"] or "") if current and current["home_bank_id"] else ""
+                if current_home and home and current_home != home:
+                    raise TmsAuthzError("justification_home_conflict")
+                if current_home and not home:
+                    home = current_home
+                conn.execute(
+                    """
+                    INSERT INTO tms_justifications(
+                      id, conclusion_id, premises_json, kind, valid, reason, actor,
+                      policy_version, metadata_json, created_at, updated_at, home_bank_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                      valid=excluded.valid,
+                      reason=excluded.reason,
+                      updated_at=excluded.updated_at,
+                      metadata_json=excluded.metadata_json,
+                      home_bank_id=COALESCE(tms_justifications.home_bank_id, excluded.home_bank_id)
+                    """,
+                    (
+                        just.justification_id,
+                        just.conclusion_id,
+                        json.dumps(list(just.premises), ensure_ascii=False),
+                        just.kind,
+                        1 if just.valid else 0,
+                        just.reason,
+                        just.actor,
+                        just.policy_version,
+                        json.dumps(just.metadata or {}, ensure_ascii=False),
+                        now,
+                        now,
+                        home,
+                    ),
+                )
+                return
             conn.execute(
                 """
                 INSERT INTO tms_justifications(
@@ -205,7 +252,42 @@ class TmsStore:
 
     def persist_belief(self, node_id: str, status: BeliefStatus, reason_codes: list[str] | None = None) -> None:
         now = _now()
+        home = self._source_home(node_id)
         with self.db.transaction() as conn:
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(tms_beliefs)")}
+            if "home_bank_id" in columns:
+                current = conn.execute(
+                    "SELECT home_bank_id FROM tms_beliefs WHERE node_id=?",
+                    (node_id,),
+                ).fetchone()
+                current_home = str(current["home_bank_id"] or "") if current and current["home_bank_id"] else ""
+                if current_home and home and current_home != home:
+                    raise TmsAuthzError("belief_home_conflict")
+                if current_home and not home:
+                    home = current_home
+                instance = "tbi_" + node_id.replace(":", "_").replace("/", "_")
+                conn.execute(
+                    """
+                    INSERT INTO tms_beliefs(
+                      node_id, status, reason_codes_json, updated_at, home_bank_id, belief_instance_id
+                    ) VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(node_id) DO UPDATE SET
+                      status=excluded.status,
+                      reason_codes_json=excluded.reason_codes_json,
+                      updated_at=excluded.updated_at,
+                      home_bank_id=COALESCE(tms_beliefs.home_bank_id, excluded.home_bank_id),
+                      belief_instance_id=COALESCE(tms_beliefs.belief_instance_id, excluded.belief_instance_id)
+                    """,
+                    (
+                        node_id,
+                        status.value,
+                        json.dumps(list(reason_codes or []), ensure_ascii=False),
+                        now,
+                        home,
+                        instance,
+                    ),
+                )
+                return
             conn.execute(
                 """
                 INSERT INTO tms_beliefs(node_id, status, reason_codes_json, updated_at)

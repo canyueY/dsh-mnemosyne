@@ -132,11 +132,22 @@ def assert_propagate_allowed(
             raise TmsAuthzError("not_authorized")
         if home not in set(grant.banks):
             raise TmsAuthzError("bank_forbidden")
-        if authz_revision is not None and authz_revision != grant.updated_at:
+        current = int(getattr(grant, "revision", 0) or 0)
+        if current < 1:
+            raise TmsAuthzError("authz_revision_invalid", status=409)
+        if authz_revision is None:
+            bound = str(current)
+        else:
+            presented = str(authz_revision).strip()
+            # A timestamp is not a revision. Mismatch is rejected, not coerced.
+            if presented != str(current):
+                raise TmsAuthzError("authz_stale", status=409)
+            bound = presented
+    elif str(authz_revision or "").strip():
+        presented = str(authz_revision).strip()
+        if not presented.isdigit() or presented.startswith("0"):
             raise TmsAuthzError("authz_stale", status=409)
-        bound = grant.updated_at
-    elif authz_revision is not None:
-        bound = authz_revision
+        bound = presented
 
     for seed in seed_ids:
         banks = node_banks(db, seed)

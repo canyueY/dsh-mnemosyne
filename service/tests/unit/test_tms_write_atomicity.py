@@ -246,3 +246,27 @@ class TmsWriteAtomicityTests(unittest.TestCase):
         remembered = self.store._life._status.get(self.claim)
         self.assertNotEqual(getattr(remembered, "value", remembered), "verified")
         self.assertEqual(_count(self.db, "tms_justifications"), 0)
+
+    def test_support_closure_withholds_when_budget_is_spent(self) -> None:
+        from cognitive_memory.tms.store import _FACT_CLOSURE_BUDGET
+
+        leaf = "n0"
+        self.store.tms.engine._belief[leaf] = BeliefStatus.IN
+        previous = leaf
+        for index in range(1, _FACT_CLOSURE_BUDGET + 1):
+            node = f"n{index}"
+            self.store.tms.engine.add_justification(node, [previous], kind="support")
+            self.store.tms.engine._belief[node] = BeliefStatus.IN
+            previous = node
+        within = self.store.tms._support_certification(
+            f"n{_FACT_CLOSURE_BUDGET - 1}", [_FACT_CLOSURE_BUDGET], set()
+        )
+        beyond = self.store.tms._support_certification(previous, [_FACT_CLOSURE_BUDGET], set())
+        shown = self.store.tms._withhold_stale_verified_fact(
+            previous, self.store.tms.engine.belief(previous)
+        )
+        self.assertEqual(within, "holds")
+        self.assertEqual(beyond, "incomplete")
+        self.assertEqual(shown.status, BeliefStatus.UNKNOWN)
+        self.assertIn("evaluation_incomplete", shown.reason_codes)
+        self.assertNotEqual(self.store.tms.engine.belief(previous).status, BeliefStatus.UNKNOWN)
