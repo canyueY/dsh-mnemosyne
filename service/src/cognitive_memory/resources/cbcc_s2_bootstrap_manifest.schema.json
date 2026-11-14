@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "request_id",
+    "target_environment",
+    "expected_database_fingerprint",
+    "expected_migration_ids",
+    "expected_code_commit",
+    "bank_id",
+    "bank_name",
+    "purpose",
+    "owner_principal_id",
+    "allowed_test_permissions",
+    "test_data",
+    "expires_at",
+    "approval"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "cbcc_s2_test_bank_bootstrap"},
+    "request_id": {"type": "string", "minLength": 8},
+    "target_environment": {"const": "disposable"},
+    "expected_database_fingerprint": {"type": "string"},
+    "expected_migration_ids": {"type": "array", "items": {"type": "string"}},
+    "expected_code_commit": {"type": "string"},
+    "bank_id": {"type": "string"},
+    "bank_name": {"type": "string"},
+    "purpose": {"const": "cbcc_s2_isolation_test"},
+    "owner_principal_id": {"type": "string"},
+    "allowed_test_permissions": {"const": ["memory.read"]},
+    "test_data": {
+      "type": "object",
+      "required": ["synthetic_only", "source", "payload_sha256", "evidence_count"],
+      "properties": {
+        "synthetic_only": {"const": true},
+        "source": {"const": "synthetic_cbcc_s2_fixture"},
+        "payload_sha256": {"type": "string"},
+        "evidence_count": {"const": 1}
+      }
+    },
+    "expires_at": {"type": "string"},
+    "approval": {
+      "type": "object",
+      "required": ["required", "approval_reference"],
+      "properties": {
+        "required": {"const": true},
+        "approval_reference": {"type": "string", "minLength": 4}
+      }
+    }
+  }
+}
