@@ -871,6 +871,32 @@ def evaluate_claim(
             (claim_id, home_bank_id),
         ).fetchone()
         previous_belief = str(previous["status"]) if previous is not None else None
+        if (
+            reason == "event"
+            and crash_at is None
+            and int(budget_leaves) > 0
+            and previous is not None
+            and deps
+            and all(
+                dep["last_evaluated_revision"] is not None
+                and int(dep["last_evaluated_revision"]) == int(dep["source_revision"])
+                and _access_ok(conn, dep)
+                for dep in deps
+            )
+        ):
+            mapped = {"in": "IN", "out": "OUT", "unknown": "UNKNOWN"}.get(previous_belief, "UNKNOWN")
+            response = {
+                "evaluation_id": None,
+                "evaluation_status": "COMPLETED",
+                "current_belief": mapped,
+                "revalidation_required": False,
+                "reason": reason,
+            }
+            conn.execute(
+                "INSERT INTO idempotency_keys(key, scope, response_json, created_at) VALUES (?, ?, ?, ?)",
+                (idempotency_key, scope, json.dumps(response), _now()),
+            )
+            return response
         if _bank_lifecycle(conn, home_bank_id) == "suspended":
             return _finish_without_belief(
                 conn, scope, idempotency_key, home_bank_id, claim_id, trigger_event_id,
