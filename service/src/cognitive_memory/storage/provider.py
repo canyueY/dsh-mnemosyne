@@ -75,7 +75,7 @@ class SqliteStorageProvider:
     def backup_db(self, dest: Path) -> dict[str, Any]:
         dest = Path(dest)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        src = sqlite3.connect(self.db_path)
+        src = sqlite3.connect(self.db_path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             dst = sqlite3.connect(dest)
             try:

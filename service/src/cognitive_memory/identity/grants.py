@@ -377,46 +377,30 @@ def revoke_grant(db: Any, agent_id: str, *, reason: str = "") -> dict[str, Any]:
 
 
 def authenticate_agent(db: Any, agent_id: str, token: str) -> AgentGrant:
+    """Authorize from the current database row. A cached snapshot cannot outlive a revoke."""
     token_h = hash_token(token) if token else ""
-    cached = DEFAULT_GRANT_CACHE.get(agent_id)
-    if cached and cached.get("token_hash") and token_h:
-        if secrets.compare_digest(str(cached["token_hash"]), token_h) and not cached.get(
-            "revoked_at"
-        ):
-            # Re-hydrate AgentGrant from cache snapshot (still verify token).
-            grant = AgentGrant(
-                id=str(cached["id"]),
-                agent_id=agent_id,
-                permissions=list(cached.get("permissions") or []),
-                banks=list(cached.get("banks") or []),
-                token_hash=str(cached["token_hash"]),
-                expires_at=cached.get("expires_at"),
-                revoked_at=cached.get("revoked_at"),
-                revoke_reason=str(cached.get("revoke_reason") or ""),
-                consent=dict(cached.get("consent") or {}),
-                created_at=str(cached.get("created_at") or ""),
-                updated_at=str(cached.get("updated_at") or ""),
-                revision=int(cached.get("revision") or 0),
-            )
-            if grant.is_active():
-                return grant
-            invalidate_grant_cache(agent_id)
-
     grant = get_active_grant(db, agent_id)
-    if not grant:
-        # 区分：从未授权 vs 已撤销/过期
-        rows = list_grants(db, agent_id=agent_id, limit=1)
-        if not rows:
-            raise AgentAccessError("no grant", code="no_grant")
-        if rows[0].get("revoked_at"):
-            raise AgentAccessError("grant revoked", code="revoked")
-        raise AgentAccessError("grant expired", code="expired")
-    if not token or not secrets.compare_digest(grant.token_hash, hash_token(token)):
-        raise AgentAccessError("invalid agent token", code="bad_token")
-    snap = grant.to_dict(include_hash=True)
-    snap["consent"] = dict(grant.consent)
-    DEFAULT_GRANT_CACHE.put(agent_id, snap)
-    return grant
+    cached = DEFAULT_GRANT_CACHE.get(agent_id)
+    if cached and (
+        grant is None
+        or str(cached.get("id") or "") != grant.id
+        or int(cached.get("revision") or 0) != int(grant.revision)
+        or cached.get("revoked_at")
+    ):
+        invalidate_grant_cache(agent_id)
+    if grant is not None:
+        if not token_h or not secrets.compare_digest(grant.token_hash, token_h):
+            raise AgentAccessError("invalid agent token", code="bad_token")
+        snap = grant.to_dict(include_hash=True)
+        snap["consent"] = dict(grant.consent)
+        DEFAULT_GRANT_CACHE.put(agent_id, snap)
+        return grant
+    rows = list_grants(db, agent_id=agent_id, limit=1)
+    if not rows:
+        raise AgentAccessError("no grant", code="no_grant")
+    if rows[0].get("revoked_at"):
+        raise AgentAccessError("grant revoked", code="revoked")
+    raise AgentAccessError("grant expired", code="expired")
 
 
 def _audit_detail(code: str, permission: str, bank: str | None) -> dict[str, Any]:

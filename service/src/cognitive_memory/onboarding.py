@@ -158,6 +158,12 @@ def verify(data_dir):
 
 
 def install(plan, *, confirm=False):
+    from cognitive_memory.storage.write_profile import WriteProfileError, refuse_raw_overwrite
+
+    try:
+        refuse_raw_overwrite("onboarding.install")
+    except WriteProfileError as exc:
+        return {"ok": False, "detail": exc.code}
     if not confirm:
         return {"ok":False,"detail":"approval_required"}
     unsigned={k:v for k,v in plan.items() if k!="plan_hash"}
@@ -210,6 +216,12 @@ def install(plan, *, confirm=False):
 
 
 def rollback(data_dir,receipt_id,*,confirm=False):
+    from cognitive_memory.storage.write_profile import WriteProfileError, refuse_raw_overwrite
+
+    try:
+        refuse_raw_overwrite("onboarding.rollback")
+    except WriteProfileError as exc:
+        return {"ok": False, "detail": exc.code}
     if not confirm:
         return {"ok":False,"detail":"approval_required"}
     if len(receipt_id)!=32 or any(c not in "0123456789abcdef" for c in receipt_id):

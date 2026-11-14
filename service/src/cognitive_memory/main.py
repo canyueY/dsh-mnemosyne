@@ -20,6 +20,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mcp", action="store_true", help="同时在本进程跑 MCP stdio（调试用）")
     parser.add_argument("--no-dispatcher", action="store_true")
     parser.add_argument("--startup-read-only", action="store_true")
+    parser.add_argument("--startup-intent", default=os.environ.get("DSH_MEMORY_STARTUP_INTENT", ""))
+    parser.add_argument("--expect-commit", default=os.environ.get("DSH_MEMORY_EXPECT_COMMIT", ""))
     args = parser.parse_args(argv)
     startup_read_only = bool(args.startup_read_only) or str(
         os.environ.get("DSH_MEMORY_STARTUP_READ_ONLY", "")
@@ -31,8 +33,28 @@ def main(argv: list[str] | None = None) -> int:
     if src_root not in sys.path:
         sys.path.insert(0, src_root)
 
-    from cognitive_memory.storage.write_profile import WriteProfileError, profile_name
+    from cognitive_memory.storage.write_profile import (
+        WriteProfileError,
+        arm_restricted_startup,
+        profile_name,
+    )
 
+    intent = str(args.startup_intent or "").strip().lower()
+    startup_receipt: dict[str, str] = {}
+    if intent == "restricted":
+        try:
+            startup_receipt = arm_restricted_startup(
+                data_dir=args.data_dir,
+                expect_commit=args.expect_commit,
+                repo=__import__("pathlib").Path(here).resolve().parents[2],
+                mcp=bool(args.mcp),
+            )
+        except WriteProfileError as exc:
+            print(exc.code, file=sys.stderr)
+            return 2
+    elif intent:
+        print("startup_intent_unknown", file=sys.stderr)
+        return 2
     try:
         selected_profile = profile_name()
     except WriteProfileError as exc:
@@ -59,6 +81,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     # 把 token 写回环境，方便同进程 MCP / 子工具
     os.environ["DSH_MEMORY_TOKEN"] = ctx.access_token
+    ctx.app.state.startup_intent = intent
+    ctx.app.state.expect_commit = startup_receipt.get("commit", "")
+    ctx.app.state.whitelist_version = startup_receipt.get("whitelist_version", "")
+    ctx.app.state.whitelist_sha256 = startup_receipt.get("whitelist_sha256", "")
 
     if startup_read_only:
         print("startup_read_only dispatcher_not_started", flush=True)

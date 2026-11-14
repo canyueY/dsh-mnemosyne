@@ -119,6 +119,12 @@ def copy_memory_bank(
     overwrite: bool = False,
 ) -> dict:
     """把旧 data_dir 整树复制到新 Memory Bank（不删除源）。"""
+    from cognitive_memory.storage.write_profile import WriteProfileError, refuse_raw_overwrite
+
+    try:
+        refuse_raw_overwrite("storage.copy_memory_bank")
+    except WriteProfileError:
+        return {"ok": False, "error": "write_not_allowlisted"}
     src = source.expanduser().resolve()
     dst = target.expanduser().resolve()
     if src == dst:

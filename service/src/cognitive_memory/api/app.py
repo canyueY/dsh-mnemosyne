@@ -160,6 +160,9 @@ def create_app(
         from cognitive_memory.storage.write_profile import profile_name
 
         body["write_profile"] = profile_name()
+        body["startup_intent"] = str(getattr(app.state, "startup_intent", "") or "")
+        body["expect_commit"] = str(getattr(app.state, "expect_commit", "") or "")
+        body["whitelist_version"] = str(getattr(app.state, "whitelist_version", "") or "")
         runtime = getattr(app.state, "runtime", None)
         thread = getattr(runtime, "_thread", None)
         body["dispatcher_started"] = bool(thread is not None and thread.is_alive())

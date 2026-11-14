@@ -120,6 +120,7 @@ export function buildServiceCommand({
   python,
   startupReadOnly = false,
   expectedCommit = '',
+  startupIntent = '',
 }) {
   if (startupReadOnly && !serviceRoot) {
     throw new Error('startup_read_only requires explicit serviceRoot');
@@ -144,6 +145,9 @@ export function buildServiceCommand({
     '--token', token,
   ];
   if (startupReadOnly) args.push('--startup-read-only', '--no-dispatcher');
+  if (startupIntent === 'restricted') {
+    args.push('--startup-intent', 'restricted', '--expect-commit', String(expectedCommit), '--no-dispatcher');
+  }
   return { serviceRoot: root, mainPy, args, python, commit };
 }
 
@@ -207,6 +211,10 @@ export class MemoryProcessHost {
       err.code = 'service_already_running';
       throw err;
     }
+    const profile = this.writeProfile || process.env.DSH_MEMORY_WRITE_PROFILE || '';
+    if (profile === 'restricted' && (!this.expectedCommit || !this._serviceRootOpt)) {
+      throw new Error('restricted_start_incomplete');
+    }
     const command = buildServiceCommand({
       serviceRoot: this._serviceRootOpt,
       dataDir: this.dataDir,
@@ -214,6 +222,7 @@ export class MemoryProcessHost {
       python: this.python,
       startupReadOnly: this.startupReadOnly,
       expectedCommit: this.expectedCommit,
+      startupIntent: profile === 'restricted' ? 'restricted' : '',
     });
     this.serviceRoot = command.serviceRoot;
     fs.mkdirSync(path.join(this.dataDir, 'runtime'), { recursive: true });
@@ -231,8 +240,20 @@ export class MemoryProcessHost {
         process.env.PYTHONPATH || '',
       ].filter(Boolean).join(path.delimiter),
     };
-    if (this.writeProfile) env.DSH_MEMORY_WRITE_PROFILE = this.writeProfile;
-    else delete env.DSH_MEMORY_WRITE_PROFILE;
+    if (profile === 'restricted') {
+      if (!this.expectedCommit || !this._serviceRootOpt) {
+        throw new Error('restricted_start_incomplete');
+      }
+      env.DSH_MEMORY_WRITE_PROFILE = 'restricted';
+      env.DSH_MEMORY_STARTUP_INTENT = 'restricted';
+      env.DSH_MEMORY_EXPECT_COMMIT = this.expectedCommit;
+      env.DSH_MEMORY_SHALLOW = '0';
+    } else if ((process.env.DSH_MEMORY_WRITE_PROFILE || '') === 'restricted') {
+      throw new Error('inherited_restricted_profile_requires_explicit_pet_config');
+    } else {
+      delete env.DSH_MEMORY_WRITE_PROFILE;
+      delete env.DSH_MEMORY_STARTUP_INTENT;
+    }
 
     this.child = spawn(command.python, command.args, {
       env,

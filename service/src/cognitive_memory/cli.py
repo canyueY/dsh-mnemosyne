@@ -31,7 +31,7 @@ def cmd_backup(args: argparse.Namespace) -> int:
     pack = out_root / f"mnemosyne-backup-{stamp}"
     pack.mkdir(parents=True, exist_ok=True)
     dest_db = pack / "memory.db"
-    src = sqlite3.connect(db)
+    src = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
     try:
         dst = sqlite3.connect(dest_db)
         try:

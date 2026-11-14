@@ -59,6 +59,14 @@ class Database:
                     self._conn.execute("PRAGMA journal_mode=WAL")
                     self._conn.execute("PRAGMA foreign_keys=ON")
                     self._conn.execute("PRAGMA temp_store=MEMORY")
+                    self._conn.execute("PRAGMA busy_timeout=5000")
+                    from cognitive_memory.storage.write_profile import profile_restricted
+
+                    if profile_restricted():
+                        # Hold the file lock after commit so another connection cannot write.
+                        self._conn.execute("PRAGMA locking_mode=EXCLUSIVE")
+                        self._conn.execute("BEGIN IMMEDIATE")
+                        sqlite3.Connection.commit(self._conn)
             return self._conn
 
     def _check_schema_readonly(self, conn: sqlite3.Connection) -> None:
@@ -119,6 +127,8 @@ class Database:
         with self._lock:
             if self._conn is not None:
                 try:
+                    if self._conn.in_transaction:
+                        self._conn.rollback()
                     self._conn.close()
                 finally:
                     self._conn = None

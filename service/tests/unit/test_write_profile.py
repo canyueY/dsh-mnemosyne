@@ -29,6 +29,8 @@ class RestrictedWriteProfileTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.ctx.db.close()
         self.env.stop()
+        from cognitive_memory.storage.write_profile import reset_profile_latch_for_tests
+        reset_profile_latch_for_tests()
         self.tmp.cleanup()
 
     def test_profile_file_is_the_only_allowlist(self) -> None:
