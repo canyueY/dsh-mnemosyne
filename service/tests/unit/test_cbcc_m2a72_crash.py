@@ -131,6 +131,54 @@ class ProcessKillTests(unittest.TestCase):
         ).fetchone()["n"], 0)
         self.assertEqual(db.connect().execute("PRAGMA integrity_check").fetchone()[0], "ok")
 
+    def test_remaining_os_checkpoints(self) -> None:
+        for stage, beliefs in (
+            ("after_receive", 0),
+            ("before_inbox", 0),
+            ("after_inbox_before_commit", 0),
+            ("before_eval", 0),
+            ("after_belief_before_commit", 0),
+            ("idle", 0),
+        ):
+            data = self._kill_at(stage)
+            db = self._open(data)
+            self.assertEqual(db.connect().execute("PRAGMA integrity_check").fetchone()[0], "ok", stage)
+            self.assertEqual(self._beliefs(db), beliefs, stage)
+            if stage == "after_inbox_before_commit":
+                inbox = db.connect().execute("SELECT COUNT(*) AS n FROM federation_inbox").fetchone()["n"]
+                self.assertEqual(inbox, 0, stage)
+            process_bank(db, "bank-b")
+            self.assertEqual(self._beliefs(db), 1, stage)
+            self.assertEqual(db.connect().execute(
+                "SELECT COUNT(*) AS n FROM tms_beliefs WHERE status='out'"
+            ).fetchone()["n"], 0, stage)
+
+        data = self._kill_at("after_outbox_before_commit")
+        db = self._open(data)
+        self.assertEqual(self._beliefs(db), 1)
+        self.assertEqual(db.connect().execute(
+            "SELECT COUNT(*) AS n FROM events WHERE event_type='tms.belief.recomputed'"
+        ).fetchone()["n"], 0)
+        first = flush_notifications(db, "bank-b")
+        second = flush_notifications(db, "bank-b")
+        self.assertEqual(first["sent"], ["clm-b"])
+        self.assertEqual(second["sent"], [])
+        self.assertEqual(self._beliefs(db), 1)
+
+        data = self._kill_at("after_commit_unconfirmed")
+        db = self._open(data)
+        self.assertEqual(db.connect().execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        self.assertEqual(self._beliefs(db), 1)
+        self.assertEqual(db.connect().execute(
+            "SELECT COUNT(*) AS n FROM events WHERE event_type='tms.belief.recomputed'"
+        ).fetchone()["n"], 1)
+        self.assertEqual(flush_notifications(db, "bank-b")["sent"], [])
+        process_bank(db, "bank-b")
+        self.assertEqual(self._beliefs(db), 1)
+        self.assertEqual(db.connect().execute(
+            "SELECT COUNT(*) AS n FROM tms_beliefs WHERE home_bank_id='src'"
+        ).fetchone()["n"], 0)
+
 
 def sys_executable() -> str:
     return os.environ.get(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 
 for key in list(os.environ):
     if key.startswith("DSH_MEMORY"):
@@ -66,6 +67,11 @@ def main() -> None:
         source_bank_id="src", source_object_ref="evd", source_object_type="evidence",
         dependency_group_id="g1", idempotency_key="crash-1",
     )
+    if stage == "idle":
+        from pathlib import Path
+        Path(os.environ["M2A72_MARKER"]).write_text("idle", encoding="utf-8")
+        time.sleep(120)
+        return
     process_bank(db, "bank-b", crash_at=stage)
 
 
