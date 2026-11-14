@@ -532,7 +532,9 @@ def process_bank(
             continue
         if crash_at == "before_inbox":
             raise FederationError("crash:before_inbox")
-        touched = _apply_event(db, consumer_bank_id, event["event_id"], payload)
+        touched = _apply_event(
+            db, consumer_bank_id, event["event_id"], payload, event_type=str(event["event_type"]),
+        )
         applied.append(event["event_id"])
         claims.update(touched)
         if crash_at == "after_apply":
@@ -594,14 +596,29 @@ def _inbox(db: Any, event_id: str, consumer_bank_id: str, result: str) -> None:
         )
 
 
-def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[str, Any]) -> set[str]:
+def _apply_event(
+    db: Any,
+    consumer_bank_id: str,
+    event_id: str,
+    payload: dict[str, Any],
+    event_type: str = "",
+) -> set[str]:
     source_bank = str(payload.get("source_bank_id") or "")
     source_ref = str(payload.get("source_object_ref") or "")
     event_revision = int(payload.get("source_revision") or 0)
     bank_event = str(payload.get("source_object_type") or "") == "strategy" and source_ref == source_bank
+    created_only = event_type == "tms.dependency.created"
     touched: set[str] = set()
     with db.transaction() as conn:
-        if bank_event:
+        if created_only:
+            rows = conn.execute(
+                """
+                SELECT * FROM cross_bank_dependency
+                WHERE consumer_bank_id=? AND dependency_id=?
+                """,
+                (consumer_bank_id, str(payload.get("dependency_id") or "")),
+            ).fetchall()
+        elif bank_event:
             rows = conn.execute(
                 """
                 SELECT * FROM cross_bank_dependency
@@ -616,14 +633,6 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
                 WHERE consumer_bank_id=? AND source_bank_id=? AND source_object_ref=?
                 """,
                 (consumer_bank_id, source_bank, source_ref),
-            ).fetchall()
-        if not rows and payload.get("dependency_id"):
-            rows = conn.execute(
-                """
-                SELECT * FROM cross_bank_dependency
-                WHERE consumer_bank_id=? AND dependency_id=?
-                """,
-                (consumer_bank_id, payload.get("dependency_id")),
             ).fetchall()
         for dep in rows:
             current = int(dep["source_revision"] or 0)
@@ -659,6 +668,12 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
                     repair = {"gap": True, "saw_sequence": sequence, "adopted_revision": head_revision}
             if _bank_lifecycle(conn, str(dep["source_bank_id"])) == "suspended":
                 status = "ACCESS_UNAVAILABLE"
+            if (
+                not repair
+                and str(dep["dependency_status"]) == status
+                and int(dep["source_revision"] or 0) == int(head_revision)
+            ):
+                continue
             adopted_sequence = int(head["event_sequence"] or 0) if head is not None and "event_sequence" in head.keys() else sequence
             if cursor is not None and adopted_sequence < int(cursor["last_sequence"]):
                 adopted_sequence = int(cursor["last_sequence"])
