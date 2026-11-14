@@ -67,6 +67,9 @@ class GrantCacheRevokeTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.db = Database(Path(self.tmp.name) / "memory.db")
         self.db.ensure_schema()
+        from cognitive_memory.memory.banks import ensure_default_banks
+
+        ensure_default_banks(self.db)
         DEFAULT_GRANT_CACHE.invalidate()
 
     def tearDown(self) -> None:

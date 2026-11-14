@@ -123,6 +123,14 @@ class SourceCoverageContractTests(unittest.TestCase):
     def test_ac03(self) -> None:
         """principal 仅 project-a → 写/读 project-b 被拒且无内容泄漏。"""
         register_agent(self.ctx.db, agent_id="agent:e01-a")
+        with self.ctx.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO memory_banks(id, name, description, metadata_json, created_at, updated_at)
+                VALUES ('project-a', 'project-a', '', '{}', 't', 't')
+                ON CONFLICT(id) DO NOTHING
+                """
+            )
         g = issue_grant(
             self.ctx.db,
             "agent:e01-a",

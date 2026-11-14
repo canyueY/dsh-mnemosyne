@@ -68,7 +68,12 @@ class AgentGrantsTests(unittest.TestCase):
 
     def test_revoke_and_audit(self) -> None:
         register_agent(self.db, agent_id="agent:c")
-        g = issue_grant(self.db, "agent:c", permissions=["memory.read", "memory.write"])
+        g = issue_grant(
+            self.db,
+            "agent:c",
+            permissions=["memory.read", "memory.write"],
+            banks=["personal"],
+        )
         tok = g["agent_token"]
         require_agent_access(self.db, "agent:c", tok, permission="memory.write")
         rev = revoke_grant(self.db, "agent:c", reason="user_request")

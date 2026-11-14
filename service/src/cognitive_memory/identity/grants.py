@@ -49,6 +49,54 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+# Permissions a node administrator may place on a grant. Identity capabilities are not included.
+GRANTABLE_PERMISSIONS = frozenset({"memory.read", "memory.write", "memory.delete", "memory.admin"})
+
+
+def _normalize_permissions(permissions: list[str] | None) -> list[str]:
+    if permissions is None:
+        return ["memory.read"]
+    if not isinstance(permissions, list) or not permissions:
+        raise AgentAccessError("permission rejected", code="permission_rejected")
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in permissions:
+        if not isinstance(item, str):
+            raise AgentAccessError("permission rejected", code="permission_rejected")
+        text = item.strip()
+        if not text or text in seen or text not in GRANTABLE_PERMISSIONS:
+            raise AgentAccessError("permission rejected", code="permission_rejected")
+        seen.add(text)
+        out.append(text)
+    return out
+
+
+def _require_banks(conn: Any, banks: list[str] | None) -> list[str]:
+    """Reject missing, blank, duplicate and unknown banks. One code, no existence detail."""
+    if not isinstance(banks, list) or not banks:
+        raise AgentAccessError("bank rejected", code="bank_rejected")
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in banks:
+        if not isinstance(item, str):
+            raise AgentAccessError("bank rejected", code="bank_rejected")
+        text = item.strip()
+        if not text or text in seen:
+            raise AgentAccessError("bank rejected", code="bank_rejected")
+        seen.add(text)
+        out.append(text)
+    found = {
+        str(row[0])
+        for row in conn.execute(
+            f"SELECT id FROM memory_banks WHERE id IN ({','.join('?' for _ in out)})",
+            tuple(out),
+        )
+    }
+    if found != set(out):
+        raise AgentAccessError("bank rejected", code="bank_rejected")
+    return out
+
+
 def ensure_grant_tables(db: Any) -> None:
     """迁移 008 已建表；此处幂等兜底（测试/旧库）。"""
     from cognitive_memory.storage.write_profile import profile_restricted
@@ -197,8 +245,9 @@ def register_agent(
         display_name=display_name or (agent_id or "agent"),
         metadata=dict(metadata or {}),
     )
-    p = upsert_principal(db, body)
-    audit(db, agent_id=p.id, action="register", decision="ok", resource="identity")
+    with db.transaction():
+        p = upsert_principal(db, body)
+        audit(db, agent_id=p.id, action="register", decision="ok", resource="identity")
     return {"registered": True, "authorized": False, "principal": p.model_dump()}
 
 
@@ -226,32 +275,32 @@ def issue_grant(
     if expires_in_sec is not None and int(expires_in_sec) > 0:
         expires_at = (now + timedelta(seconds=int(expires_in_sec))).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    perms = [str(x) for x in (permissions or ["memory.read"]) if str(x).strip()]
-    bks = [str(x) for x in (banks or ["personal"]) if str(x).strip()]
-
-    # 新发 grant：先撤销旧 active grants 的 token（同 agent 只保留一条 active）
-    active = get_active_grant(db, agent_id)
-    token_plain: str | None = None
-    if rotate_token or not active:
-        token_plain = secrets.token_urlsafe(32)
-        token_h = hash_token(token_plain)
-    else:
-        token_h = active.token_hash
-
-    if active and not active.revoked_at:
-        with db.transaction() as conn:
-            conn.execute(
-                """
-                UPDATE agent_grants
-                SET revoked_at=?, revoke_reason=?, updated_at=?, revision=revision+1
-                WHERE id=? AND revoked_at IS NULL
-                """,
-                (now_s, "superseded", now_s, active.id),
-            )
-        invalidate_grant_cache(agent_id)
-
+    perms = _normalize_permissions(permissions)
+    token_plain = secrets.token_urlsafe(32)
+    token_h = hash_token(token_plain)
     gid = new_id("agr")
     with db.transaction() as conn:
+        bks = _require_banks(conn, banks)
+        if not rotate_token:
+            current = conn.execute(
+                """
+                SELECT token_hash FROM agent_grants
+                WHERE agent_id=? AND revoked_at IS NULL
+                ORDER BY created_at DESC LIMIT 1
+                """,
+                (agent_id,),
+            ).fetchone()
+            if current and current[0]:
+                token_h = str(current[0])
+                token_plain = None
+        conn.execute(
+            """
+            UPDATE agent_grants
+            SET revoked_at=?, revoke_reason=?, updated_at=?, revision=revision+1
+            WHERE agent_id=? AND revoked_at IS NULL
+            """,
+            (now_s, "superseded", now_s, agent_id),
+        )
         conn.execute(
             """
             INSERT INTO agent_grants(
@@ -272,16 +321,16 @@ def issue_grant(
                 now_s,
             ),
         )
+        audit(
+            db,
+            agent_id=agent_id,
+            action="issue_grant",
+            decision="ok",
+            resource="grant",
+            detail={"grant_id": gid, "permissions": perms, "banks": bks, "expires_at": expires_at},
+        )
     invalidate_grant_cache(agent_id)
     grant = get_grant_by_id(db, gid)
-    audit(
-        db,
-        agent_id=agent_id,
-        action="issue_grant",
-        decision="ok",
-        resource="grant",
-        detail={"grant_id": gid, "permissions": perms, "banks": bks, "expires_at": expires_at},
-    )
     out: dict[str, Any] = {
         "ok": True,
         "grant": grant.to_dict() if grant else None,
@@ -356,16 +405,15 @@ def revoke_grant(db: Any, agent_id: str, *, reason: str = "") -> dict[str, Any]:
             """,
             (now_s, reason or "revoked", now_s, agent_id),
         )
-    # P8: revoke must drop cached grant immediately (no TTL wait).
+        audit(
+            db,
+            agent_id=agent_id,
+            action="revoke",
+            decision="ok",
+            resource="grant",
+            detail={"reason": reason, "grant_id": grant.id},
+        )
     dropped = invalidate_grant_cache(agent_id)
-    audit(
-        db,
-        agent_id=agent_id,
-        action="revoke",
-        decision="ok",
-        resource="grant",
-        detail={"reason": reason, "grant_id": grant.id, "cache_dropped": dropped},
-    )
     return {
         "ok": True,
         "agent_id": agent_id,

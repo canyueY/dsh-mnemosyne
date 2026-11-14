@@ -86,6 +86,14 @@ class SessionRecoveryE2ETests(unittest.TestCase):
 
     def test_cross_bank_checkpoint_denied(self) -> None:
         register_agent(self.ctx.db, agent_id="agent:bank-a")
+        with self.ctx.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO memory_banks(id, name, description, metadata_json, created_at, updated_at)
+                VALUES ('bank_a', 'bank_a', '', '{}', 't', 't')
+                ON CONFLICT(id) DO NOTHING
+                """
+            )
         g = issue_grant(
             self.ctx.db,
             "agent:bank-a",

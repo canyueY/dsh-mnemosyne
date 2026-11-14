@@ -30,6 +30,16 @@ def _claim(store: ClaimStore, text: str, bank: str) -> str:
 
 
 def _agent(db: Database, banks: list[str]) -> tuple[AccessContext, dict]:
+    with db.transaction() as conn:
+        for bank in banks:
+            conn.execute(
+                """
+                INSERT INTO memory_banks(id, name, description, metadata_json, created_at, updated_at)
+                VALUES (?, ?, '', '{}', 't', 't')
+                ON CONFLICT(id) DO NOTHING
+                """,
+                (bank, bank),
+            )
     registered = register_agent(db)
     agent_id = registered["principal"]["id"]
     issued = issue_grant(

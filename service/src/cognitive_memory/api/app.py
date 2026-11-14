@@ -529,24 +529,27 @@ def create_app(
             return issue_grant(
                 service.db,
                 agent_id,
-                permissions=list(body.get("permissions") or ["memory.read"]),
-                banks=list(body.get("banks") or ["personal"]),
+                permissions=body.get("permissions", None),
+                banks=body.get("banks", None),
                 expires_in_sec=body.get("expires_in_sec", 86400 * 30),
                 consent=dict(body.get("consent") or {"user_consent": True}),
                 rotate_token=bool(body.get("rotate_token", True)),
             )
         except AgentAccessError as exc:
-            raise HTTPException(
-                status_code=400, detail={"code": exc.code, "message": str(exc)}
-            ) from exc
+            detail: dict[str, str] = {"code": exc.code}
+            if exc.code not in {"bank_rejected", "permission_rejected"}:
+                detail["message"] = str(exc)
+            raise HTTPException(status_code=400, detail=detail) from exc
 
     @app.get(f"{pref}/agents/grants")
     def agents_list_grants(
-        limit: int = 200, _: None = Depends(require_token)
+        limit: int = 200,
+        agent_id: str | None = None,
+        _: None = Depends(require_token),
     ) -> dict[str, Any]:
         from cognitive_memory.identity import list_grants
 
-        items = list_grants(service.db, limit=limit)
+        items = list_grants(service.db, limit=limit, agent_id=agent_id or None)
         return {"items": items, "count": len(items)}
 
     @app.post(f"{pref}/agents/{{agent_id}}/revoke")
