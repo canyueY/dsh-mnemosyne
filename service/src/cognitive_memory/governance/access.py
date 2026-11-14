@@ -123,6 +123,12 @@ def resolve_access(
                 status_code=401,
                 detail={"code": "unauthorized", "message": "invalid token"},
             )
+        from cognitive_memory.identity.grants import _reject_if_access_blocked, AgentAccessError
+
+        try:
+            _reject_if_access_blocked(service.db, "node:admin")
+        except AgentAccessError as exc:
+            raise HTTPException(status_code=403, detail={"code": exc.code, "message": "access blocked"}) from exc
         ctx = AccessContext(kind="node", actor_id="node:admin")
 
     if require_capability_id:

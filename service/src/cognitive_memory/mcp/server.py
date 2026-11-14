@@ -11,6 +11,7 @@ import sys
 from typing import Any
 
 from cognitive_memory.core.service import ConflictError, MemoryService, NotFoundError
+from cognitive_memory.identity.grants import AgentAccessError, require_agent_access
 from cognitive_memory.domain.models import (
     ContextBuildIn,
     FeedbackIn,
@@ -167,7 +168,27 @@ TOOLS = [
 ]
 
 
+_READS = {"memory_search", "memory_get", "memory_context", "memory_health", "memory_task_status", "memory_import_preview"}
+
+
+def _authorize(service: MemoryService, name: str, args: dict[str, Any]) -> None:
+    agent_id = str(args.get("agent_id") or "").strip()
+    token = str(args.get("agent_token") or "").strip()
+    if not agent_id or not token:
+        raise AgentAccessError("no grant", code="no_grant")
+    permission = "memory.read" if name in _READS else "memory.write"
+    require_agent_access(
+        service.db,
+        agent_id,
+        token,
+        permission=permission,
+        bank=str(args.get("bank_id") or "") or None,
+        resource=f"mcp.{name}",
+    )
+
+
 def _dispatch(service: MemoryService, name: str, args: dict[str, Any]) -> Any:
+    _authorize(service, name, args)
     if name == "memory_search":
         types = None
         if args.get("types"):
@@ -300,6 +321,8 @@ def run_mcp_stdio(service: MemoryService) -> None:
             else:
                 raise LookupError(f"method not found: {method}")
             resp = {"jsonrpc": "2.0", "id": rid, "result": result}
+        except AgentAccessError as exc:
+            resp = {"jsonrpc": "2.0", "id": rid, "error": {"code": -32001, "message": exc.code}}
         except PermissionError as exc:
             resp = {"jsonrpc": "2.0", "id": rid, "error": {"code": -32600, "message": str(exc)}}
         except LookupError as exc:
