@@ -302,6 +302,33 @@ def run(banks: int, deps: int) -> dict:
     source_beliefs = db.connect().execute(
         "SELECT COUNT(*) AS n FROM tms_beliefs WHERE home_bank_id='src'"
     ).fetchone()["n"]
+    integrity = None
+    if os.environ.get("M2A74_INTEGRITY") == "1":
+        checked = db.connect()
+        integrity = {
+            "integrity_check": checked.execute("PRAGMA integrity_check").fetchone()[0],
+            "quick_check": checked.execute("PRAGMA quick_check").fetchone()[0],
+            "out_beliefs": int(checked.execute(
+                "SELECT COUNT(*) AS n FROM tms_beliefs WHERE status='out'"
+            ).fetchone()["n"]),
+            "duplicate_beliefs": int(checked.execute(
+                "SELECT COUNT(*) AS n FROM (SELECT node_id FROM tms_beliefs GROUP BY node_id HAVING COUNT(*)>1)"
+            ).fetchone()["n"]),
+            "duplicate_idempotency": int(checked.execute(
+                "SELECT COUNT(*) AS n FROM (SELECT key FROM idempotency_keys GROUP BY key HAVING COUNT(*)>1)"
+            ).fetchone()["n"]),
+            "home_mismatch": int(checked.execute(
+                """
+                SELECT COUNT(*) AS n FROM tms_beliefs b
+                JOIN claims c ON c.id=b.node_id
+                WHERE b.home_bank_id IS NOT c.bank_id
+                """
+            ).fetchone()["n"]),
+            "evidence_rows": int(checked.execute("SELECT COUNT(*) AS n FROM evidences").fetchone()["n"]),
+            "banks_with_beliefs": int(checked.execute(
+                "SELECT COUNT(DISTINCT home_bank_id) AS n FROM tms_beliefs"
+            ).fetchone()["n"]),
+        }
     report = {
         "banks": banks,
         "dependencies": deps,
@@ -332,6 +359,7 @@ def run(banks: int, deps: int) -> dict:
         "storage": storage,
         "beliefs": {str(row["status"]): int(row["n"]) for row in beliefs},
         "source_bank_beliefs": int(source_beliefs),
+        "integrity": integrity,
     }
     db.close()
     tmp.cleanup()
