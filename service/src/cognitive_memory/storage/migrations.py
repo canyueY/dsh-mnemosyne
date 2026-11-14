@@ -1485,6 +1485,13 @@ CREATE TABLE IF NOT EXISTS federation_cursor (
 """,
 ))
 
+MIGRATIONS.append((
+    "037_events_recorded_index",
+    """
+CREATE INDEX IF NOT EXISTS idx_events_recorded ON events(recorded_at, event_id);
+""",
+))
+
 ROLLBACK_SQL = {
     "027_metacognition_v1": """
 DROP TABLE IF EXISTS meta_audit;
@@ -1550,6 +1557,10 @@ DELETE FROM schema_migrations WHERE id='035_cross_bank_dependency';
 DROP TABLE IF EXISTS federation_cursor;
 DROP TABLE IF EXISTS execution_job;
 DELETE FROM schema_migrations WHERE id='036_execution_context_and_cursor';
+""",
+    "037_events_recorded_index": """
+DROP INDEX IF EXISTS idx_events_recorded;
+DELETE FROM schema_migrations WHERE id='037_events_recorded_index';
 """,
 }
 

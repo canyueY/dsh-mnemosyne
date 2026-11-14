@@ -581,7 +581,7 @@ def process_bank(
         return {"applied": [], "evaluations": [{"evaluation_status": "BLOCKED", "failure_reason": "bank_suspended"}]}
     events = conn.execute(
         """
-        SELECT event_id, event_type, payload_json FROM events
+        SELECT event_id, event_type, payload_json FROM events NOT INDEXED
         WHERE event_type IN (
           'tms.dependency.created', 'tms.dependency.changed', 'tms.dependency.invalidated',
           'tms.belief.recomputed', 'tms.belief.recompute_requested'
