@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -85,6 +86,8 @@ def _public_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "event_sequence",
         "schema_version",
         "correlation_id",
+        "state_reason",
+        "expired_at",
     }
     return {key: payload[key] for key in allowed if key in payload}
 
@@ -325,6 +328,8 @@ def publish_source(
     belief: str = "available",
     event_sequence: int | None = None,
     correlation_id: str | None = None,
+    state_reason: str = "",
+    expired_at: str = "",
 ) -> dict[str, Any]:
     """Record a source version and an outbox event. Does not touch consumer beliefs."""
     _refuse_production(db)
@@ -358,7 +363,7 @@ def publish_source(
             (sequence, source_bank_id, source_object_ref, int(revision)),
         )
         event_type = "tms.dependency.invalidated" if lifecycle in {"revoked", "expired", "retired"} else "tms.dependency.changed"
-        eid = _emit(conn, event_type, {
+        payload = {
             "source_bank_id": source_bank_id,
             "source_object_ref": source_object_ref,
             "source_object_type": source_object_type,
@@ -368,7 +373,14 @@ def publish_source(
             "event_sequence": sequence,
             "schema_version": 1,
             "correlation_id": correlation_id or "",
-        })
+        }
+        if state_reason:
+            if len(state_reason) > 64:
+                raise FederationError("payload_secret")
+            payload["state_reason"] = state_reason
+        if expired_at:
+            payload["expired_at"] = expired_at
+        eid = _emit(conn, event_type, payload)
     after = _belief_fingerprint(db)
     if before != after:
         raise FederationError("source_wrote_belief")
@@ -383,6 +395,46 @@ def _belief_fingerprint(db: Any) -> list[tuple[str, str, str]]:
             "SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id"
         ).fetchall()
     ]
+
+
+def _bank_lifecycle(conn: sqlite3.Connection, bank_id: str) -> str:
+    row = conn.execute("SELECT metadata_json FROM memory_banks WHERE id=?", (bank_id,)).fetchone()
+    if row is None:
+        return "missing"
+    meta = _loads(row["metadata_json"], {})
+    return str(meta.get("bank_lifecycle") or "active")
+
+
+def set_bank_lifecycle(db: Any, bank_id: str, lifecycle: str, *, reason: str = "") -> dict[str, Any]:
+    """Suspend or restore a bank. This does not rewrite beliefs or revive grants."""
+    _refuse_production(db)
+    if lifecycle not in {"active", "suspended"}:
+        raise FederationError("lifecycle_rejected")
+    if len(reason) > 64:
+        raise FederationError("payload_secret")
+    before = _belief_fingerprint(db)
+    with db.transaction() as conn:
+        row = conn.execute("SELECT metadata_json FROM memory_banks WHERE id=?", (bank_id,)).fetchone()
+        if row is None:
+            raise FederationError("bank_missing")
+        meta = _loads(row["metadata_json"], {})
+        meta["bank_lifecycle"] = lifecycle
+        meta["bank_lifecycle_reason"] = reason
+        conn.execute(
+            "UPDATE memory_banks SET metadata_json=?, updated_at=? WHERE id=?",
+            (json.dumps(meta, ensure_ascii=False, sort_keys=True), _now(), bank_id),
+        )
+        _emit(conn, "tms.dependency.changed", {
+            "source_bank_id": bank_id,
+            "source_object_ref": bank_id,
+            "source_object_type": "strategy",
+            "source_revision": 1 if lifecycle == "suspended" else 2,
+            "lifecycle": "unknown" if lifecycle == "suspended" else "active",
+            "state_reason": reason or lifecycle,
+        })
+    if _belief_fingerprint(db) != before:
+        raise FederationError("source_wrote_belief")
+    return {"bank_id": bank_id, "bank_lifecycle": lifecycle}
 
 
 def _status_for(head: sqlite3.Row | None, access_ok: bool, revision_gap: bool) -> str:
@@ -440,9 +492,15 @@ def process_bank(
     execution_id: str | None = None,
     execution_agent_id: str | None = None,
     execution_grant_revision: int | None = None,
+    crash_at: str | None = None,
+    collect_timing: bool = False,
 ) -> dict[str, Any]:
     _refuse_production(db)
+    if crash_at == "before_receive":
+        raise FederationError("crash:before_receive")
     conn = db.connect()
+    if _bank_lifecycle(conn, consumer_bank_id) == "suspended":
+        return {"applied": [], "evaluations": [{"evaluation_status": "BLOCKED", "failure_reason": "bank_suspended"}]}
     events = conn.execute(
         """
         SELECT event_id, event_type, payload_json FROM events
@@ -459,6 +517,8 @@ def process_bank(
         """,
         (consumer_bank_id,),
     ).fetchall()
+    if crash_at == "after_receive":
+        raise FederationError("crash:after_receive")
     applied: list[str] = []
     claims: set[str] = set()
     for event in events:
@@ -470,11 +530,26 @@ def process_bank(
         if target and target != consumer_bank_id:
             _inbox(db, event["event_id"], consumer_bank_id, "other_consumer")
             continue
+        if crash_at == "before_inbox":
+            raise FederationError("crash:before_inbox")
         touched = _apply_event(db, consumer_bank_id, event["event_id"], payload)
         applied.append(event["event_id"])
         claims.update(touched)
+        if crash_at == "after_apply":
+            raise FederationError("crash:after_apply")
+    pending = conn.execute(
+        """
+        SELECT DISTINCT consumer_instance_id FROM cross_bank_dependency
+        WHERE consumer_bank_id=?
+          AND (last_evaluated_revision IS NULL OR last_evaluated_revision != source_revision)
+        """,
+        (consumer_bank_id,),
+    ).fetchall()
+    claims.update(str(row["consumer_instance_id"]) for row in pending)
     results = []
+    durations: list[float] = []
     for claim_id in sorted(claims):
+        started = time.perf_counter()
         try:
             results.append(evaluate_claim(
                 db,
@@ -489,10 +564,13 @@ def process_bank(
                 execution_id=execution_id,
                 execution_agent_id=execution_agent_id,
                 execution_grant_revision=execution_grant_revision,
+                crash_at=crash_at,
             ))
         except FederationError as exc:
             results.append(_record_failure(db, consumer_bank_id, claim_id, exc.code))
-    return {"applied": applied, "evaluations": results}
+        if collect_timing:
+            durations.append(time.perf_counter() - started)
+    return {"applied": applied, "evaluations": results, "durations": durations}
 
 
 def process_banks(db: Any, banks: list[str], **kwargs: Any) -> dict[str, Any]:
@@ -520,15 +598,25 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
     source_bank = str(payload.get("source_bank_id") or "")
     source_ref = str(payload.get("source_object_ref") or "")
     event_revision = int(payload.get("source_revision") or 0)
+    bank_event = str(payload.get("source_object_type") or "") == "strategy" and source_ref == source_bank
     touched: set[str] = set()
     with db.transaction() as conn:
-        rows = conn.execute(
-            """
-            SELECT * FROM cross_bank_dependency
-            WHERE consumer_bank_id=? AND source_bank_id=? AND source_object_ref=?
-            """,
-            (consumer_bank_id, source_bank, source_ref),
-        ).fetchall()
+        if bank_event:
+            rows = conn.execute(
+                """
+                SELECT * FROM cross_bank_dependency
+                WHERE consumer_bank_id=? AND source_bank_id=?
+                """,
+                (consumer_bank_id, source_bank),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM cross_bank_dependency
+                WHERE consumer_bank_id=? AND source_bank_id=? AND source_object_ref=?
+                """,
+                (consumer_bank_id, source_bank, source_ref),
+            ).fetchall()
         if not rows and payload.get("dependency_id"):
             rows = conn.execute(
                 """
@@ -539,7 +627,7 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
             ).fetchall()
         for dep in rows:
             current = int(dep["source_revision"] or 0)
-            if event_revision and event_revision < current:
+            if not bank_event and event_revision and event_revision < current:
                 continue
             head = conn.execute(
                 """
@@ -569,6 +657,8 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
                     status = _status_for(head, _access_ok(conn, dep), False)
                     head_revision = int(head["revision"])
                     repair = {"gap": True, "saw_sequence": sequence, "adopted_revision": head_revision}
+            if _bank_lifecycle(conn, str(dep["source_bank_id"])) == "suspended":
+                status = "ACCESS_UNAVAILABLE"
             adopted_sequence = int(head["event_sequence"] or 0) if head is not None and "event_sequence" in head.keys() else sequence
             if cursor is not None and adopted_sequence < int(cursor["last_sequence"]):
                 adopted_sequence = int(cursor["last_sequence"])
@@ -632,10 +722,13 @@ def evaluate_claim(
     execution_id: str | None = None,
     execution_agent_id: str | None = None,
     execution_grant_revision: int | None = None,
+    crash_at: str | None = None,
 ) -> dict[str, Any]:
     _refuse_production(db)
     if wait_downstream:
         raise FederationError("downstream_wait_forbidden")
+    if crash_at == "before_eval":
+        raise FederationError("crash:before_eval")
     scope = "cbcc.evaluation"
     with db.transaction() as conn:
         prior = conn.execute(
@@ -663,6 +756,11 @@ def evaluate_claim(
             (claim_id, home_bank_id),
         ).fetchone()
         previous_belief = str(previous["status"]) if previous is not None else None
+        if _bank_lifecycle(conn, home_bank_id) == "suspended":
+            return _finish_without_belief(
+                conn, scope, idempotency_key, home_bank_id, claim_id, trigger_event_id,
+                deps, previous_belief, "BLOCKED", "bank_suspended",
+            )
         if len(deps) > int(budget_leaves) or float(timeout_ms) <= 0:
             return _finish_without_belief(
                 conn, scope, idempotency_key, home_bank_id, claim_id, trigger_event_id,
@@ -739,7 +837,7 @@ def evaluate_claim(
             """,
             (execution_id, int(head["revision"]), evaluation_id),
         )
-        _emit(conn, "tms.belief.recomputed", {
+        notify = {
             "source_bank_id": home_bank_id,
             "source_object_ref": claim_id,
             "source_object_type": "claim",
@@ -748,7 +846,7 @@ def evaluate_claim(
             "belief": published,
             "consumer_instance_id": claim_id,
             "evaluation_status": "COMPLETED",
-        })
+        }
         revalidation = any(str(dep["dependency_status"]) != "ACTIVE" for dep in deps)
         if expected_revision is not None and any(int(dep["source_revision"]) != int(expected_revision) for dep in deps):
             revalidation = True
@@ -763,7 +861,11 @@ def evaluate_claim(
             "INSERT INTO idempotency_keys(key, scope, response_json, created_at) VALUES (?, ?, ?, ?)",
             (idempotency_key, scope, json.dumps(response), now),
         )
-        return response
+    if crash_at == "before_notify":
+        raise FederationError("crash:before_notify")
+    with db.transaction() as conn:
+        _emit(conn, "tms.belief.recomputed", notify)
+    return response
 
 
 def _finish_without_belief(
@@ -833,6 +935,8 @@ def _refresh_dependencies(conn: sqlite3.Connection, bank: str, claim_id: str) ->
             (dep["source_bank_id"], dep["source_object_ref"]),
         ).fetchone()
         status = _status_for(head, _access_ok(conn, dep), False)
+        if _bank_lifecycle(conn, str(dep["source_bank_id"])) == "suspended":
+            status = "ACCESS_UNAVAILABLE"
         revision = int(head["revision"]) if head is not None else int(dep["source_revision"])
         conn.execute(
             """
@@ -1076,3 +1180,68 @@ def record_interrupted(db: Any, *, consumer_bank_id: str, claim_instance_id: str
             (evaluation_id, consumer_bank_id, claim_instance_id, now),
         )
     return evaluation_id
+
+
+def flush_notifications(db: Any, consumer_bank_id: str) -> dict[str, Any]:
+    """Publish claim revisions that committed before their outbox row was written."""
+    _refuse_production(db)
+    sent = []
+    conn = db.connect()
+    rows = conn.execute(
+        """
+        SELECT claim_instance_id, belief_revision FROM claim_evaluation_record
+        WHERE consumer_bank_id=? AND evaluation_status='COMPLETED' AND belief_revision IS NOT NULL
+        """,
+        (consumer_bank_id,),
+    ).fetchall()
+    for row in rows:
+        claim_id = str(row["claim_instance_id"])
+        revision = int(row["belief_revision"])
+        found = False
+        for event in conn.execute(
+            "SELECT payload_json FROM events WHERE event_type='tms.belief.recomputed'"
+        ).fetchall():
+            payload = _loads(event["payload_json"], {})
+            if payload.get("consumer_instance_id") == claim_id and int(payload.get("source_revision") or 0) == revision:
+                found = True
+                break
+        if found:
+            continue
+        head = conn.execute(
+            """
+            SELECT lifecycle, belief FROM source_head
+            WHERE source_bank_id=? AND source_object_ref=?
+            """,
+            (consumer_bank_id, claim_id),
+        ).fetchone()
+        if head is None:
+            continue
+        with db.transaction() as tx:
+            _emit(tx, "tms.belief.recomputed", {
+                "source_bank_id": consumer_bank_id,
+                "source_object_ref": claim_id,
+                "source_object_type": "claim",
+                "source_revision": revision,
+                "lifecycle": str(head["lifecycle"]),
+                "belief": str(head["belief"]),
+                "consumer_instance_id": claim_id,
+                "evaluation_status": "COMPLETED",
+            })
+        sent.append(claim_id)
+    return {"sent": sent}
+
+
+def propagate_hops(db: Any, banks: list[str], *, max_depth: int = 8, max_claims: int = 1000) -> dict[str, Any]:
+    """Recompute each consumer from its own proof. Stop without writing once the budget is spent."""
+    _refuse_production(db)
+    used = 0
+    hops = []
+    for depth, bank in enumerate(banks, start=1):
+        if depth > max_depth or used >= max_claims:
+            hops.append({"bank": bank, "evaluation_status": "BUDGET_EXCEEDED", "wrote_belief": False})
+            continue
+        result = process_bank(db, bank, budget_leaves=max_claims)
+        count = len(result.get("evaluations") or [])
+        used += count
+        hops.append({"bank": bank, "evaluations": count, "wrote_belief": True})
+    return {"hops": hops, "claims": used}
