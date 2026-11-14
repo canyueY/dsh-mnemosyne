@@ -5,6 +5,7 @@ import json
 import os
 import sqlite3
 import tempfile
+import threading
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -209,6 +210,48 @@ class BootstrapTests(unittest.TestCase):
         conn.close()
         self.assertEqual(still, 1)
         self.assertEqual([row[0] for row in audits], ["cbcc_s2_bootstrap", "cbcc_s2_retire"])
+
+    def test_owner_with_active_grant_is_forbidden(self) -> None:
+        from cognitive_memory.identity import issue_grant
+
+        issue_grant(self.ctx.db, "agent:s2-owner", permissions=["memory.read"], banks=["personal"], expires_in_sec=600)
+        self._write()
+        with self.assertRaises(BootstrapError) as caught:
+            apply(self.db, self.manifest_path)
+        self.assertEqual(caught.exception.code, "owner_forbidden")
+
+    def test_locked_database_and_concurrent_apply_leave_one_bank(self) -> None:
+        self._write()
+        held = sqlite3.connect(self.db)
+        held.execute("BEGIN IMMEDIATE")
+        try:
+            with self.assertRaises(BootstrapError) as caught:
+                apply(self.db, self.manifest_path)
+            self.assertEqual(caught.exception.code, "bootstrap_failed")
+        finally:
+            held.rollback()
+            held.close()
+        errors: list[str] = []
+
+        def _run() -> None:
+            try:
+                apply(self.db, self.manifest_path)
+            except BootstrapError as exc:
+                errors.append(exc.code)
+
+        threads = [threading.Thread(target=_run), threading.Thread(target=_run)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        conn = sqlite3.connect(self.db)
+        banks = conn.execute("SELECT COUNT(*) FROM memory_banks WHERE id=?", (self.bank,)).fetchone()[0]
+        evidences = conn.execute("SELECT COUNT(*) FROM evidences WHERE bank_id=?", (self.bank,)).fetchone()[0]
+        conn.close()
+        self.assertEqual(banks, 1)
+        self.assertEqual(evidences, 1)
+        self.assertTrue(errors)
+        self.assertTrue(set(errors) <= {"bank_exists", "fingerprint_mismatch", "bootstrap_failed"})
 
     def test_whitelist_unchanged(self) -> None:
         self.assertEqual(WHITELIST_VERSION, 1)

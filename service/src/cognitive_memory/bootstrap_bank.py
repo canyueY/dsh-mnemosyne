@@ -214,6 +214,12 @@ def _check_database_preconditions(path: Path, manifest: dict[str, Any]) -> None:
             raise BootstrapError("owner_missing")
         if owner[0] != "agent":
             raise BootstrapError("owner_forbidden")
+        active = conn.execute(
+            "SELECT 1 FROM agent_grants WHERE agent_id=? AND revoked_at IS NULL",
+            (manifest["owner_principal_id"],),
+        ).fetchone()
+        if active is not None:
+            raise BootstrapError("owner_forbidden")
         if conn.execute("SELECT 1 FROM memory_banks WHERE id=?", (manifest["bank_id"],)).fetchone():
             raise BootstrapError("bank_exists")
     finally:
@@ -293,6 +299,11 @@ def apply(database: Path, manifest_path: Path) -> dict[str, Any]:
         if owner_row is None:
             raise BootstrapError("owner_missing")
         if owner_row[0] != "agent":
+            raise BootstrapError("owner_forbidden")
+        if conn.execute(
+            "SELECT 1 FROM agent_grants WHERE agent_id=? AND revoked_at IS NULL",
+            (owner,),
+        ).fetchone():
             raise BootstrapError("owner_forbidden")
         conn.execute(
             """
