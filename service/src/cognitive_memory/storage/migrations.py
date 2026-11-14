@@ -1443,6 +1443,48 @@ CREATE TABLE IF NOT EXISTS federation_inbox (
 """,
 ))
 
+MIGRATIONS.append((
+    "036_execution_context_and_cursor",
+    """
+ALTER TABLE source_head ADD COLUMN event_sequence INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE claim_evaluation_record ADD COLUMN execution_id TEXT;
+ALTER TABLE claim_evaluation_record ADD COLUMN belief_revision INTEGER;
+CREATE TABLE IF NOT EXISTS execution_job (
+  execution_id TEXT PRIMARY KEY,
+  principal_id TEXT NOT NULL,
+  principal_type TEXT NOT NULL,
+  execution_type TEXT NOT NULL,
+  home_bank_id TEXT NOT NULL,
+  allowed_banks_json TEXT NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  authorization_scope TEXT NOT NULL,
+  task_id TEXT,
+  correlation_id TEXT,
+  trigger_event_id TEXT,
+  source_bank_id TEXT,
+  consumer_bank_id TEXT NOT NULL,
+  dependency_revision INTEGER,
+  budget_leaves INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  result_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_execution_job_principal
+  ON execution_job(principal_id, status);
+CREATE TABLE IF NOT EXISTS federation_cursor (
+  consumer_bank_id TEXT NOT NULL,
+  source_bank_id TEXT NOT NULL,
+  source_object_ref TEXT NOT NULL,
+  last_sequence INTEGER NOT NULL,
+  last_revision INTEGER NOT NULL,
+  repair_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (consumer_bank_id, source_bank_id, source_object_ref)
+);
+""",
+))
+
 ROLLBACK_SQL = {
     "027_metacognition_v1": """
 DROP TABLE IF EXISTS meta_audit;
@@ -1503,6 +1545,11 @@ DROP TABLE IF EXISTS source_head;
 DROP TABLE IF EXISTS claim_evaluation_record;
 DROP TABLE IF EXISTS cross_bank_dependency;
 DELETE FROM schema_migrations WHERE id='035_cross_bank_dependency';
+""",
+    "036_execution_context_and_cursor": """
+DROP TABLE IF EXISTS federation_cursor;
+DROP TABLE IF EXISTS execution_job;
+DELETE FROM schema_migrations WHERE id='036_execution_context_and_cursor';
 """,
 }
 

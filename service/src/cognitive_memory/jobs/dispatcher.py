@@ -128,6 +128,9 @@ class BackgroundRuntime:
                 FROM outbox o
                 JOIN events e ON e.event_id = o.event_id
                 WHERE o.status='pending' AND (o.next_attempt_at IS NULL OR o.next_attempt_at <= ?)
+                  AND e.event_type NOT LIKE 'tms.dependency.%'
+                  AND e.event_type NOT LIKE 'tms.belief.%'
+                  AND e.event_type NOT LIKE 'tms.evaluation.%'
                 ORDER BY o.id ASC
                 LIMIT ?
                 """,
@@ -226,6 +229,17 @@ class BackgroundRuntime:
         for row in rows:
             tid = row["id"]
             ttype = row["task_type"]
+            if str(ttype).startswith("cbcc.") or str(ttype).startswith("tms."):
+                with self.db.exclusive() as conn:
+                    conn.execute(
+                        """
+                        UPDATE tasks SET status='dead', last_error='execution_context_required', updated_at=?
+                        WHERE id=?
+                        """,
+                        (_now(), tid),
+                    )
+                    conn.commit()
+                continue
             payload = json.loads(row["payload_json"] or "{}")
             handler = self._task_handlers.get(ttype)
             lease = self.ensure_lease(resource="consolidation")

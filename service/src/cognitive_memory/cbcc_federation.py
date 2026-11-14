@@ -82,6 +82,9 @@ def _public_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "consumer_instance_id",
         "grant_revision",
         "evaluation_status",
+        "event_sequence",
+        "schema_version",
+        "correlation_id",
     }
     return {key: payload[key] for key in allowed if key in payload}
 
@@ -218,7 +221,7 @@ def register_dependency(
         _source_exists(conn, source_bank_id, source_object_ref, source_object_type)
         head = conn.execute(
             """
-            SELECT revision, lifecycle, belief FROM source_head
+            SELECT revision, lifecycle, belief, event_sequence FROM source_head
             WHERE source_bank_id=? AND source_object_ref=?
             """,
             (source_bank_id, source_object_ref),
@@ -320,6 +323,8 @@ def publish_source(
     revision: int,
     lifecycle: str,
     belief: str = "available",
+    event_sequence: int | None = None,
+    correlation_id: str | None = None,
 ) -> dict[str, Any]:
     """Record a source version and an outbox event. Does not touch consumer beliefs."""
     _refuse_production(db)
@@ -344,6 +349,14 @@ def publish_source(
             """,
             (source_bank_id, source_object_ref, source_object_type, int(revision), lifecycle, belief, _now()),
         )
+        sequence = int(revision if event_sequence is None else event_sequence)
+        conn.execute(
+            """
+            UPDATE source_head SET event_sequence=?
+            WHERE source_bank_id=? AND source_object_ref=? AND revision=?
+            """,
+            (sequence, source_bank_id, source_object_ref, int(revision)),
+        )
         event_type = "tms.dependency.invalidated" if lifecycle in {"revoked", "expired", "retired"} else "tms.dependency.changed"
         eid = _emit(conn, event_type, {
             "source_bank_id": source_bank_id,
@@ -352,6 +365,9 @@ def publish_source(
             "source_revision": int(revision),
             "lifecycle": lifecycle,
             "belief": belief,
+            "event_sequence": sequence,
+            "schema_version": 1,
+            "correlation_id": correlation_id or "",
         })
     after = _belief_fingerprint(db)
     if before != after:
@@ -397,6 +413,12 @@ def _leaf_truth(status: str, head: sqlite3.Row | None, role: str) -> TruthValue:
     return TruthValue.UNKNOWN
 
 
+def _recheck_grant(conn: sqlite3.Connection, agent_id: str, revision: int, bank: str) -> None:
+    grant = _active_grant(conn, agent_id)
+    if grant is None or int(grant["revision"] or 0) != int(revision) or bank not in _grant_banks(grant):
+        raise FederationError("grant_revision_mismatch")
+
+
 def _access_ok(conn: sqlite3.Connection, dep: sqlite3.Row) -> bool:
     meta = _loads(dep["metadata_json"], {})
     agent_id = str(meta.get("agent_id") or "")
@@ -415,6 +437,9 @@ def process_bank(
     *,
     budget_leaves: int = 64,
     timeout_ms: float = 1000,
+    execution_id: str | None = None,
+    execution_agent_id: str | None = None,
+    execution_grant_revision: int | None = None,
 ) -> dict[str, Any]:
     _refuse_production(db)
     conn = db.connect()
@@ -461,6 +486,9 @@ def process_bank(
                 budget_leaves=budget_leaves,
                 timeout_ms=timeout_ms,
                 wait_downstream=False,
+                execution_id=execution_id,
+                execution_agent_id=execution_agent_id,
+                execution_grant_revision=execution_grant_revision,
             ))
         except FederationError as exc:
             results.append(_record_failure(db, consumer_bank_id, claim_id, exc.code))
@@ -515,7 +543,7 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
                 continue
             head = conn.execute(
                 """
-                SELECT revision, lifecycle, belief FROM source_head
+                SELECT revision, lifecycle, belief, event_sequence FROM source_head
                 WHERE source_bank_id=? AND source_object_ref=?
                 """,
                 (dep["source_bank_id"], dep["source_object_ref"]),
@@ -526,6 +554,24 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
             else:
                 status = _status_for(head, _access_ok(conn, dep), False)
                 head_revision = int(head["revision"])
+            sequence = int(payload.get("event_sequence") or 0)
+            cursor = conn.execute(
+                """
+                SELECT last_sequence, last_revision FROM federation_cursor
+                WHERE consumer_bank_id=? AND source_bank_id=? AND source_object_ref=?
+                """,
+                (consumer_bank_id, dep["source_bank_id"], dep["source_object_ref"]),
+            ).fetchone()
+            repair: dict[str, Any] = {}
+            if cursor is not None and sequence and sequence > int(cursor["last_sequence"]) + 1:
+                status = "STALE"
+                if head is not None:
+                    status = _status_for(head, _access_ok(conn, dep), False)
+                    head_revision = int(head["revision"])
+                    repair = {"gap": True, "saw_sequence": sequence, "adopted_revision": head_revision}
+            adopted_sequence = int(head["event_sequence"] or 0) if head is not None and "event_sequence" in head.keys() else sequence
+            if cursor is not None and adopted_sequence < int(cursor["last_sequence"]):
+                adopted_sequence = int(cursor["last_sequence"])
             now = _now()
             conn.execute(
                 """
@@ -537,6 +583,30 @@ def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[st
                 (status, head_revision, now, status, now, dep["dependency_id"], head_revision),
             )
             touched.add(str(dep["consumer_instance_id"]))
+            conn.execute(
+                """
+                INSERT INTO federation_cursor(
+                  consumer_bank_id, source_bank_id, source_object_ref, last_sequence,
+                  last_revision, repair_json, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(consumer_bank_id, source_bank_id, source_object_ref) DO UPDATE SET
+                  last_sequence=excluded.last_sequence,
+                  last_revision=excluded.last_revision,
+                  repair_json=excluded.repair_json,
+                  updated_at=excluded.updated_at
+                WHERE excluded.last_sequence >= federation_cursor.last_sequence
+                  AND excluded.last_revision >= federation_cursor.last_revision
+                """,
+                (
+                    consumer_bank_id,
+                    dep["source_bank_id"],
+                    dep["source_object_ref"],
+                    adopted_sequence,
+                    head_revision,
+                    json.dumps(repair, ensure_ascii=False),
+                    now,
+                ),
+            )
         conn.execute(
             """
             INSERT OR IGNORE INTO federation_inbox(event_id, consumer_bank_id, result, processed_at)
@@ -559,6 +629,9 @@ def evaluate_claim(
     timeout_ms: float = 1000,
     wait_downstream: bool = False,
     trigger_event_id: str | None = None,
+    execution_id: str | None = None,
+    execution_agent_id: str | None = None,
+    execution_grant_revision: int | None = None,
 ) -> dict[str, Any]:
     _refuse_production(db)
     if wait_downstream:
@@ -602,6 +675,8 @@ def evaluate_claim(
                 deps, previous_belief, "BUDGET_EXCEEDED", "budget_exceeded",
             )
         public = {"in": "IN", "out": "OUT", "unknown": "UNKNOWN"}.get(computed, "UNKNOWN")
+        if execution_agent_id:
+            _recheck_grant(conn, execution_agent_id, int(execution_grant_revision or 0), home_bank_id)
         _write_consumer_belief(conn, home_bank_id, claim_id, computed)
         _write_local_leaf(conn, home_bank_id, claim_id, deps)
         now = _now()
@@ -653,9 +728,17 @@ def evaluate_claim(
             (home_bank_id, claim_id, lifecycle, published, now),
         )
         head = conn.execute(
-            "SELECT revision, lifecycle, belief FROM source_head WHERE source_bank_id=? AND source_object_ref=?",
+            "SELECT revision, lifecycle, belief, event_sequence FROM source_head WHERE source_bank_id=? AND source_object_ref=?",
             (home_bank_id, claim_id),
         ).fetchone()
+        conn.execute(
+            """
+            UPDATE claim_evaluation_record
+            SET execution_id=?, belief_revision=?
+            WHERE evaluation_id=?
+            """,
+            (execution_id, int(head["revision"]), evaluation_id),
+        )
         _emit(conn, "tms.belief.recomputed", {
             "source_bank_id": home_bank_id,
             "source_object_ref": claim_id,
@@ -744,7 +827,7 @@ def _refresh_dependencies(conn: sqlite3.Connection, bank: str, claim_id: str) ->
     for dep in rows:
         head = conn.execute(
             """
-            SELECT revision, lifecycle, belief FROM source_head
+            SELECT revision, lifecycle, belief, event_sequence FROM source_head
             WHERE source_bank_id=? AND source_object_ref=?
             """,
             (dep["source_bank_id"], dep["source_object_ref"]),
@@ -815,7 +898,7 @@ def _recompute(deps: list[sqlite3.Row], conn: sqlite3.Connection) -> tuple[str, 
                 role = "contradict"
             head = conn.execute(
                 """
-                SELECT revision, lifecycle, belief FROM source_head
+                SELECT revision, lifecycle, belief, event_sequence FROM source_head
                 WHERE source_bank_id=? AND source_object_ref=?
                 """,
                 (dep["source_bank_id"], dep["source_object_ref"]),
