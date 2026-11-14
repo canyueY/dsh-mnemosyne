@@ -96,6 +96,27 @@ class ProcessKillTests(unittest.TestCase):
         self.assertEqual(second["sent"], [])
         self.assertEqual(self._beliefs(db), 1)
 
+    def test_kill_before_receive_resumes_to_one_belief(self) -> None:
+        data = self._kill_at("before_receive")
+        db = self._open(data)
+        self.assertEqual(self._beliefs(db), 0)
+        process_bank(db, "bank-b")
+        self.assertEqual(self._beliefs(db), 1)
+        self.assertEqual(db.connect().execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_kill_after_apply_keeps_inbox_and_one_belief(self) -> None:
+        data = self._kill_at("after_apply")
+        db = self._open(data)
+        inbox = db.connect().execute(
+            "SELECT COUNT(*) AS n FROM federation_inbox WHERE consumer_bank_id='bank-b'"
+        ).fetchone()["n"]
+        self.assertGreaterEqual(inbox, 1)
+        self.assertEqual(self._beliefs(db), 0)
+        process_bank(db, "bank-b")
+        self.assertEqual(self._beliefs(db), 1)
+        process_bank(db, "bank-b")
+        self.assertEqual(self._beliefs(db), 1)
+
     def test_kill_during_eval_then_revoke_does_not_restore_in(self) -> None:
         data = self._kill_at("during_eval")
         db = self._open(data)
