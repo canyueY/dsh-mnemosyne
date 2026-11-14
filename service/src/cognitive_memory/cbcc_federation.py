@@ -69,6 +69,23 @@ def _crash_point(crash_at: str | None, name: str) -> None:
     raise FederationError("crash:" + name)
 
 
+def _hold(name: str) -> None:
+    """Test barrier. The caller waits until another process writes the release file."""
+    if os.environ.get("M2A73_HOLD") != name:
+        return
+    marker = os.environ.get("M2A73_MARKER")
+    release = os.environ.get("M2A73_RELEASE")
+    if not marker or not release:
+        return
+    Path(marker).write_text(name, encoding="utf-8")
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        if Path(release).exists():
+            return
+        time.sleep(0.05)
+    raise FederationError("hold_timeout")
+
+
 def _refuse_production(db: Any) -> None:
     path = str(getattr(db, "path", "") or "").lower()
     if "mnemosyne memory bank" in path or "production-backup" in path:
@@ -144,11 +161,22 @@ def _belief_targets(conn: sqlite3.Connection, source_bank_id: str, source_object
     return targets or [source_bank_id]
 
 
-def _emit_scoped_belief(conn: sqlite3.Connection, notify: dict[str, Any]) -> None:
+def _emit_scoped_belief(conn: sqlite3.Connection, notify: dict[str, Any]) -> list[str]:
+    emitted = []
     for bank in _belief_targets(conn, str(notify["source_bank_id"]), str(notify["source_object_ref"])):
         body = dict(notify)
         body["consumer_bank_id"] = bank
-        _emit(conn, "tms.belief.recomputed", body)
+        emitted.append(_emit(conn, "tms.belief.recomputed", body))
+    return emitted
+
+
+def _mark_outbox_sent(conn: sqlite3.Connection, event_ids: list[str]) -> None:
+    now = _now()
+    for event_id in event_ids:
+        conn.execute(
+            "UPDATE outbox SET status='sent', updated_at=? WHERE event_id=? AND status='pending'",
+            (now, event_id),
+        )
 
 
 def _active_grant(conn: sqlite3.Connection, agent_id: str) -> sqlite3.Row | None:
@@ -373,6 +401,13 @@ def publish_source(
         raise FederationError("lifecycle_rejected")
     before = _belief_fingerprint(db)
     with db.transaction() as conn:
+        prior = conn.execute(
+            """
+            SELECT revision FROM source_head
+            WHERE source_bank_id=? AND source_object_ref=?
+            """,
+            (source_bank_id, source_object_ref),
+        ).fetchone()
         conn.execute(
             """
             INSERT INTO source_head(
@@ -384,18 +419,27 @@ def publish_source(
               lifecycle=excluded.lifecycle,
               belief=excluded.belief,
               updated_at=excluded.updated_at
-            WHERE excluded.revision >= source_head.revision
+            WHERE excluded.revision > source_head.revision
             """,
             (source_bank_id, source_object_ref, source_object_type, int(revision), lifecycle, belief, _now()),
         )
-        sequence = int(revision if event_sequence is None else event_sequence)
-        conn.execute(
+        stored = conn.execute(
             """
-            UPDATE source_head SET event_sequence=?
-            WHERE source_bank_id=? AND source_object_ref=? AND revision=?
+            SELECT revision FROM source_head
+            WHERE source_bank_id=? AND source_object_ref=?
             """,
-            (sequence, source_bank_id, source_object_ref, int(revision)),
-        )
+            (source_bank_id, source_object_ref),
+        ).fetchone()
+        accepted = stored is not None and (prior is None or int(stored["revision"]) > int(prior["revision"]))
+        sequence = int(revision if event_sequence is None else event_sequence)
+        if accepted:
+            conn.execute(
+                """
+                UPDATE source_head SET event_sequence=?
+                WHERE source_bank_id=? AND source_object_ref=? AND revision=?
+                """,
+                (sequence, source_bank_id, source_object_ref, int(revision)),
+            )
         event_type = "tms.dependency.invalidated" if lifecycle in {"revoked", "expired", "retired"} else "tms.dependency.changed"
         payload = {
             "source_bank_id": source_bank_id,
@@ -418,7 +462,7 @@ def publish_source(
     after = _belief_fingerprint(db)
     if before != after:
         raise FederationError("source_wrote_belief")
-    return {"event_id": eid, "source_revision": int(revision)}
+    return {"event_id": eid, "source_revision": int(revision), "accepted": accepted}
 
 
 def _belief_fingerprint(db: Any) -> list[tuple[str, str, str]]:
@@ -590,6 +634,14 @@ def process_bank(
         (consumer_bank_id,),
     ).fetchall()
     claims.update(str(row["consumer_instance_id"]) for row in pending)
+    for dep in conn.execute(
+        "SELECT * FROM cross_bank_dependency WHERE consumer_bank_id=?",
+        (consumer_bank_id,),
+    ).fetchall():
+        if str(dep["dependency_status"]) == "ACCESS_UNAVAILABLE":
+            continue
+        if not _access_ok(conn, dep):
+            claims.add(str(dep["consumer_instance_id"]))
     results = []
     durations: list[float] = []
     for claim_id in sorted(claims):
@@ -703,7 +755,9 @@ def _apply_event(
                 (consumer_bank_id, dep["source_bank_id"], dep["source_object_ref"]),
             ).fetchone()
             repair: dict[str, Any] = {}
-            if cursor is not None and sequence and sequence > int(cursor["last_sequence"]) + 1:
+            baseline = int(cursor["last_sequence"]) if cursor is not None else int(dep["source_revision"] or 0)
+            observed = sequence or event_revision
+            if observed and observed > baseline + 1:
                 status = "STALE"
                 if head is not None:
                     status = _status_for(head, _access_ok(conn, dep), False)
@@ -763,6 +817,7 @@ def _apply_event(
             """,
             (event_id, consumer_bank_id, "applied" if touched else "ignored", _now()),
         )
+        _crash_point(crash_at, "after_inbox_before_commit")
     return touched
 
 
@@ -788,6 +843,7 @@ def evaluate_claim(
         raise FederationError("downstream_wait_forbidden")
     if crash_at == "before_eval":
         _crash_point(crash_at, "before_eval")
+    _hold("before_eval_txn")
     scope = "cbcc.evaluation"
     with db.transaction() as conn:
         prior = conn.execute(
@@ -832,10 +888,12 @@ def evaluate_claim(
                 deps, previous_belief, "BUDGET_EXCEEDED", "budget_exceeded",
             )
         public = {"in": "IN", "out": "OUT", "unknown": "UNKNOWN"}.get(computed, "UNKNOWN")
+        _hold("inside_eval_txn")
         if execution_agent_id:
             _recheck_grant(conn, execution_agent_id, int(execution_grant_revision or 0), home_bank_id)
         _crash_point(crash_at, "during_eval")
         _write_consumer_belief(conn, home_bank_id, claim_id, computed)
+        _crash_point(crash_at, "after_belief_before_commit")
         _write_local_leaf(conn, home_bank_id, claim_id, deps)
         now = _now()
         evaluation_id = new_id("eval")
@@ -924,7 +982,11 @@ def evaluate_claim(
     if crash_at == "before_notify":
         _crash_point(crash_at, "before_notify")
     with db.transaction() as conn:
-        _emit_scoped_belief(conn, notify)
+        emitted = _emit_scoped_belief(conn, notify)
+        _crash_point(crash_at, "after_outbox_before_commit")
+        _mark_outbox_sent(conn, emitted)
+    if crash_at == "after_commit_unconfirmed":
+        _crash_point(crash_at, "after_commit_unconfirmed")
     return response
 
 
@@ -1242,6 +1304,73 @@ def record_interrupted(db: Any, *, consumer_bank_id: str, claim_instance_id: str
     return evaluation_id
 
 
+def _belief_notice_exists(conn: sqlite3.Connection, claim_id: str, revision: int) -> bool:
+    row = conn.execute(
+        """
+        SELECT 1 AS present FROM events
+        WHERE event_type='tms.belief.recomputed'
+          AND json_extract(payload_json, '$.consumer_instance_id') = ?
+          AND CAST(json_extract(payload_json, '$.source_revision') AS INTEGER) = ?
+        LIMIT 1
+        """,
+        (claim_id, int(revision)),
+    ).fetchone()
+    return row is not None
+
+
+def _mark_belief_notice_sent(conn: sqlite3.Connection, claim_id: str, revision: int) -> None:
+    conn.execute(
+        """
+        UPDATE outbox SET status='sent', updated_at=?
+        WHERE status='pending'
+          AND event_id IN (
+            SELECT event_id FROM events
+            WHERE event_type='tms.belief.recomputed'
+              AND json_extract(payload_json, '$.consumer_instance_id') = ?
+              AND CAST(json_extract(payload_json, '$.source_revision') AS INTEGER) = ?
+          )
+        """,
+        (_now(), claim_id, int(revision)),
+    )
+
+
+def classify_evaluation(db: Any, *, home_bank_id: str, claim_id: str, idempotency_key: str) -> dict[str, Any]:
+    """Read durable rows. Do not infer a rollback from a missing caller response."""
+    _refuse_production(db)
+    conn = db.connect()
+    belief = conn.execute(
+        "SELECT status, home_bank_id FROM tms_beliefs WHERE node_id=?",
+        (claim_id,),
+    ).fetchone()
+    key = conn.execute(
+        "SELECT 1 AS present FROM idempotency_keys WHERE key=? AND scope='cbcc.evaluation'",
+        (idempotency_key,),
+    ).fetchone()
+    home_ok = belief is not None and str(belief["home_bank_id"] or "") == home_bank_id
+    if home_ok and key is not None:
+        state = "COMMITTED"
+    elif belief is None and key is None:
+        state = "NOT_COMMITTED"
+    else:
+        state = "COMMIT_UNKNOWN"
+    return {
+        "state": state,
+        "belief": None if belief is None else str(belief["status"]),
+        "home_bank_id": None if belief is None else str(belief["home_bank_id"] or ""),
+    }
+
+
+def resume_if_uncommitted(db: Any, claim_id: str, **kwargs: Any) -> dict[str, Any]:
+    """Retry only when both the belief and the idempotency key are absent."""
+    home = str(kwargs["home_bank_id"])
+    key = str(kwargs["idempotency_key"])
+    current = classify_evaluation(db, home_bank_id=home, claim_id=claim_id, idempotency_key=key)
+    if current["state"] != "NOT_COMMITTED":
+        return {"state": current["state"], "retried": False, "belief": current["belief"]}
+    result = evaluate_claim(db, claim_id, **kwargs)
+    return {"state": "COMMITTED", "retried": True, "result": result}
+
+
 def flush_notifications(db: Any, consumer_bank_id: str) -> dict[str, Any]:
     """Publish claim revisions that committed before their outbox row was written."""
     _refuse_production(db)
@@ -1257,16 +1386,6 @@ def flush_notifications(db: Any, consumer_bank_id: str) -> dict[str, Any]:
     for row in rows:
         claim_id = str(row["claim_instance_id"])
         revision = int(row["belief_revision"])
-        found = False
-        for event in conn.execute(
-            "SELECT payload_json FROM events WHERE event_type='tms.belief.recomputed'"
-        ).fetchall():
-            payload = _loads(event["payload_json"], {})
-            if payload.get("consumer_instance_id") == claim_id and int(payload.get("source_revision") or 0) == revision:
-                found = True
-                break
-        if found:
-            continue
         head = conn.execute(
             """
             SELECT lifecycle, belief FROM source_head
@@ -1274,10 +1393,13 @@ def flush_notifications(db: Any, consumer_bank_id: str) -> dict[str, Any]:
             """,
             (consumer_bank_id, claim_id),
         ).fetchone()
-        if head is None:
-            continue
         with db.transaction() as tx:
-            _emit_scoped_belief(tx, {
+            if _belief_notice_exists(tx, claim_id, revision):
+                _mark_belief_notice_sent(tx, claim_id, revision)
+                continue
+            if head is None:
+                continue
+            emitted = _emit_scoped_belief(tx, {
                 "source_bank_id": consumer_bank_id,
                 "source_object_ref": claim_id,
                 "source_object_type": "claim",
@@ -1287,7 +1409,8 @@ def flush_notifications(db: Any, consumer_bank_id: str) -> dict[str, Any]:
                 "consumer_instance_id": claim_id,
                 "evaluation_status": "COMPLETED",
             })
-        sent.append(claim_id)
+            _mark_outbox_sent(tx, emitted)
+            sent.append(claim_id)
     return {"sent": sent}
 
 
