@@ -117,6 +117,26 @@ def _emit(conn: sqlite3.Connection, event_type: str, payload: dict[str, Any]) ->
     return eid
 
 
+def _belief_targets(conn: sqlite3.Connection, source_bank_id: str, source_object_ref: str) -> list[str]:
+    """Consumers that actually depend on this object. No dependents means a local receipt, not a broadcast."""
+    rows = conn.execute(
+        """
+        SELECT DISTINCT consumer_bank_id FROM cross_bank_dependency
+        WHERE source_bank_id=? AND source_object_ref=?
+        """,
+        (source_bank_id, source_object_ref),
+    ).fetchall()
+    targets = [str(row["consumer_bank_id"]) for row in rows]
+    return targets or [source_bank_id]
+
+
+def _emit_scoped_belief(conn: sqlite3.Connection, notify: dict[str, Any]) -> None:
+    for bank in _belief_targets(conn, str(notify["source_bank_id"]), str(notify["source_object_ref"])):
+        body = dict(notify)
+        body["consumer_bank_id"] = bank
+        _emit(conn, "tms.belief.recomputed", body)
+
+
 def _active_grant(conn: sqlite3.Connection, agent_id: str) -> sqlite3.Row | None:
     return conn.execute(
         """
@@ -513,9 +533,13 @@ def process_bank(
           WHERE federation_inbox.event_id = events.event_id
             AND federation_inbox.consumer_bank_id = ?
         )
+        AND (
+          json_extract(payload_json, '$.consumer_bank_id') IS NULL
+          OR json_extract(payload_json, '$.consumer_bank_id') = ?
+        )
         ORDER BY recorded_at, event_id
         """,
-        (consumer_bank_id,),
+        (consumer_bank_id, consumer_bank_id),
     ).fetchall()
     if crash_at == "after_receive":
         raise FederationError("crash:after_receive")
@@ -529,6 +553,9 @@ def process_bank(
         target = str(payload.get("consumer_bank_id") or "")
         if target and target != consumer_bank_id:
             _inbox(db, event["event_id"], consumer_bank_id, "other_consumer")
+            continue
+        if str(event["event_type"]).startswith("tms.belief.") and not target:
+            _inbox(db, event["event_id"], consumer_bank_id, "unscoped_belief")
             continue
         if crash_at == "before_inbox":
             raise FederationError("crash:before_inbox")
@@ -879,7 +906,7 @@ def evaluate_claim(
     if crash_at == "before_notify":
         raise FederationError("crash:before_notify")
     with db.transaction() as conn:
-        _emit(conn, "tms.belief.recomputed", notify)
+        _emit_scoped_belief(conn, notify)
     return response
 
 
@@ -1232,7 +1259,7 @@ def flush_notifications(db: Any, consumer_bank_id: str) -> dict[str, Any]:
         if head is None:
             continue
         with db.transaction() as tx:
-            _emit(tx, "tms.belief.recomputed", {
+            _emit_scoped_belief(tx, {
                 "source_bank_id": consumer_bank_id,
                 "source_object_ref": claim_id,
                 "source_object_type": "claim",

@@ -103,3 +103,37 @@ class UpdateGranularityTests(unittest.TestCase):
             "SELECT COUNT(*) AS n FROM tms_beliefs WHERE status='out'"
         ).fetchone()["n"]
         self.assertEqual(outs, 0)
+
+    def test_belief_events_are_not_applied_by_other_banks(self) -> None:
+        now = "2026-11-14T00:00:00Z"
+        with self.db.transaction() as tx:
+            tx.execute(
+                "INSERT INTO memory_banks(id, name, description, metadata_json, created_at, updated_at) VALUES ('bank-c','bank-c','','{}',?,?)",
+                (now, now),
+            )
+        issue_grant(
+            self.db, "svc:opt", permissions=["memory.read", "memory.write"],
+            banks=["src", "bank-b", "bank-c"], expires_in_sec=600,
+        )
+        register_dependency(
+            self.db, agent_id="svc:opt", consumer_bank_id="bank-b", consumer_instance_id="clm-0",
+            source_bank_id="src", source_object_ref="evd", source_object_type="evidence",
+            dependency_group_id="g1", idempotency_key="scope-0",
+        )
+        process_bank(self.db, "bank-b")
+        process_bank(self.db, "bank-c")
+        foreign = self.db.connect().execute(
+            """
+            SELECT COUNT(*) AS n FROM federation_inbox
+            WHERE consumer_bank_id='bank-c' AND result NOT IN ('ignored', 'unscoped_belief')
+            """
+        ).fetchone()["n"]
+        self.assertEqual(foreign, 0)
+        self.assertEqual(self.db.connect().execute(
+            "SELECT COUNT(*) AS n FROM tms_beliefs WHERE home_bank_id='src'"
+        ).fetchone()["n"], 0)
+        scoped = self.db.connect().execute(
+            "SELECT payload_json FROM events WHERE event_type='tms.belief.recomputed'"
+        ).fetchall()
+        self.assertTrue(scoped)
+        self.assertTrue(all("bank-b" in row["payload_json"] for row in scoped))
