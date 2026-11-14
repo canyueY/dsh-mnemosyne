@@ -28,6 +28,27 @@ class AgentAccessError(PermissionError):
         self.code = code
 
 
+BLOCKING_LIFECYCLES = frozenset({
+    "DISABLE_REQUESTED",
+    "GRANTS_REVOKED",
+    "TOKENS_INVALIDATED",
+    "ACCESS_BLOCKED",
+    "DISABLED",
+})
+
+
+def _reject_if_access_blocked(db: Any, agent_id: str) -> None:
+    """Fresh principal read. A cached grant cannot outlive a lifecycle block."""
+    principal = get_principal(db, agent_id)
+    if principal is None:
+        return
+    state = str((principal.metadata or {}).get("governance_lifecycle") or "")
+    if state not in BLOCKING_LIFECYCLES:
+        return
+    invalidate_grant_cache(agent_id)
+    raise AgentAccessError("access blocked", code="access_blocked")
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -266,6 +287,7 @@ def issue_grant(
     principal = get_principal(db, agent_id)
     if not principal:
         raise AgentAccessError(f"agent not registered: {agent_id}", code="not_registered")
+    _reject_if_access_blocked(db, agent_id)
     if principal.kind not in (PrincipalKind.AGENT, PrincipalKind.EXTERNAL):
         raise AgentAccessError("grants only for agent/external", code="invalid_kind")
 
@@ -281,6 +303,10 @@ def issue_grant(
     gid = new_id("agr")
     with db.transaction() as conn:
         bks = _require_banks(conn, banks)
+        row = conn.execute("SELECT metadata_json FROM identity_principals WHERE id=?", (agent_id,)).fetchone()
+        meta = json.loads(row[0] or "{}") if row else {}
+        if str(meta.get("governance_lifecycle") or "") in BLOCKING_LIFECYCLES:
+            raise AgentAccessError("access blocked", code="access_blocked")
         if not rotate_token:
             current = conn.execute(
                 """
@@ -426,6 +452,7 @@ def revoke_grant(db: Any, agent_id: str, *, reason: str = "") -> dict[str, Any]:
 
 def authenticate_agent(db: Any, agent_id: str, token: str) -> AgentGrant:
     """Authorize from the current database row. A cached snapshot cannot outlive a revoke."""
+    _reject_if_access_blocked(db, agent_id)
     token_h = hash_token(token) if token else ""
     grant = get_active_grant(db, agent_id)
     cached = DEFAULT_GRANT_CACHE.get(agent_id)
