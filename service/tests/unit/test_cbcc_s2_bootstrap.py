@@ -95,6 +95,14 @@ class BootstrapTests(unittest.TestCase):
         conn.close()
         self.assertEqual(personal, 0)
         self.assertEqual(grants, 0)
+        conn = sqlite3.connect(self.db)
+        security = json.loads(conn.execute(
+            "SELECT security_json FROM evidences WHERE id=?",
+            (result["evidence_id"],),
+        ).fetchone()[0])
+        conn.close()
+        self.assertEqual(security["owner_id"], "agent:s2-owner")
+        self.assertEqual(security["authorized_grants"], [f"bank:{self.bank}"])
 
     def test_repeat_apply_does_not_duplicate(self) -> None:
         self._write()

@@ -266,7 +266,13 @@ def apply(database: Path, manifest_path: Path) -> dict[str, Any]:
         "synthetic_only": True,
         "default_authority": False,
     }
-    security = {"owner_id": owner, "purpose": "cbcc_s2_isolation_test"}
+    # owner_id records the manifest owner. authorized_grants is not an issued
+    # agent grant; it is the existing object-scope ceiling for that one bank.
+    security = {
+        "owner_id": owner,
+        "authorized_grants": [f"bank:{bank_id}"],
+        "purpose": "cbcc_s2_isolation_test",
+    }
     evidence_meta = {"synthetic": True, "source": PAYLOAD, "text": PAYLOAD}
     detail = {
         "request_id": manifest["request_id"],
