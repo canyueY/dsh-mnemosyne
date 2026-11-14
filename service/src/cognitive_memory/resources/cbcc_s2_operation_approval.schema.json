@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "kind": "operation_approval",
+  "signature": "Ed25519 over canonical payload",
+  "note": "A true value inside the bootstrap manifest is not this approval.",
+  "payload_fields": [
+    "schema_version",
+    "kind",
+    "approval_id",
+    "target_environment",
+    "bank_id",
+    "bank_name",
+    "owner_principal_id",
+    "evidence_payload_sha256",
+    "database_identity",
+    "logical_fingerprint",
+    "migration_ids",
+    "code_commit",
+    "backup_sha256",
+    "window_start",
+    "window_end",
+    "allowed_writes",
+    "forbidden_writes",
+    "recovery",
+    "rollback",
+    "signer_key_id"
+  ]
+}

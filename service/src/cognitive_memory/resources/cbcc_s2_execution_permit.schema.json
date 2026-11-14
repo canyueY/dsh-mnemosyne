@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "kind": "execution_permit",
+  "signature": "Ed25519 over canonical payload",
+  "note": "The permit file remains readable after use. Consumption is the database audit row plus the external ledger.",
+  "payload_fields": [
+    "schema_version",
+    "kind",
+    "permit_id",
+    "approval_id",
+    "target_environment",
+    "manifest_sha256",
+    "database_identity",
+    "logical_fingerprint",
+    "migration_ids",
+    "code_commit",
+    "bank_id",
+    "owner_principal_id",
+    "evidence_payload_sha256",
+    "window_start",
+    "window_end",
+    "allowed_writes",
+    "expected_delta",
+    "signer_key_id"
+  ],
+  "expected_delta": {
+    "memory_banks": 1,
+    "evidences": 1,
+    "agent_audit": 2,
+    "agent_grants": 0
+  }
+}

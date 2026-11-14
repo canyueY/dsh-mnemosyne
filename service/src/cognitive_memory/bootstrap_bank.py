@@ -15,6 +15,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -110,7 +111,47 @@ def git_head() -> str:
         raise BootstrapError("commit_unreadable") from exc
 
 
-def load_manifest(path: Path) -> dict[str, Any]:
+def wait_gate(point: str) -> None:
+    """Optional parent/child barrier. Unset means the step continues."""
+    if os.environ.get("CBCC_S2_GATE") != point:
+        return
+    ready = Path(os.environ["CBCC_S2_GATE_READY"])
+    ready.write_text(point, encoding="utf-8")
+    flag = Path(os.environ["CBCC_S2_GATE_FLAG"])
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        if flag.exists():
+            return
+        time.sleep(0.05)
+    os._exit(92)
+
+
+def crash_point(point: str) -> None:
+    """Terminate the process at a named step. Unset means the step continues.
+
+    This is a process exit, not an exception. It exists so crash tests can
+    observe SQLite rollback. Apply never sets it.
+    """
+    hold = os.environ.get("CBCC_S2_CRASH_HOLD", "")
+    wanted = os.environ.get("CBCC_S2_CRASH_AT", "")
+    if point != wanted and point != hold:
+        return
+    marker = os.environ.get("CBCC_S2_CRASH_MARKER", "")
+    if marker:
+        handle = Path(marker).open("w", encoding="utf-8")
+        try:
+            handle.write(point)
+            handle.flush()
+            os.fsync(handle.fileno())
+        finally:
+            handle.close()
+    if point == hold:
+        time.sleep(30)
+        return
+    os._exit(91)
+
+
+def load_manifest(path: Path, *, allow_production: bool = False) -> dict[str, Any]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -142,7 +183,12 @@ def load_manifest(path: Path) -> dict[str, Any]:
         raise BootstrapError("manifest_invalid")
     if not isinstance(payload.get("request_id"), str) or len(payload["request_id"]) < 8:
         raise BootstrapError("manifest_invalid")
-    if payload.get("target_environment") != "disposable":
+    environment = payload.get("target_environment")
+    if environment == "disposable":
+        pass
+    elif environment == "production" and allow_production:
+        pass
+    else:
         raise BootstrapError("environment_refused")
     bank_id = payload.get("bank_id")
     if not isinstance(bank_id, str) or bank_id in RESERVED_BANKS or not BANK_ID_RE.fullmatch(bank_id):
@@ -256,14 +302,26 @@ def verify(database: Path, manifest_path: Path) -> dict[str, Any]:
     return preview
 
 
-def apply(database: Path, manifest_path: Path) -> dict[str, Any]:
-    database = assert_disposable_database(database)
-    manifest = load_manifest(manifest_path)
-    _check_database_preconditions(database, manifest)
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+def _execute_bootstrap(conn: sqlite3.Connection, manifest: dict[str, Any], now: str) -> dict[str, Any]:
+    """Insert the bank, synthetic evidence, and bootstrap audit. Caller owns the transaction."""
     bank_id = manifest["bank_id"]
     owner = manifest["owner_principal_id"]
     evidence_id = _evidence_id(manifest["request_id"])
+    if conn.execute("SELECT 1 FROM memory_banks WHERE id=?", (bank_id,)).fetchone():
+        raise BootstrapError("bank_exists")
+    owner_row = conn.execute(
+        "SELECT kind FROM identity_principals WHERE id=?",
+        (owner,),
+    ).fetchone()
+    if owner_row is None:
+        raise BootstrapError("owner_missing")
+    if owner_row[0] != "agent":
+        raise BootstrapError("owner_forbidden")
+    if conn.execute(
+        "SELECT 1 FROM agent_grants WHERE agent_id=? AND revoked_at IS NULL",
+        (owner,),
+    ).fetchone():
+        raise BootstrapError("owner_forbidden")
     metadata = {
         "purpose": "cbcc_s2_isolation_test",
         "lifecycle": "INITIALIZED",
@@ -287,67 +345,69 @@ def apply(database: Path, manifest_path: Path) -> dict[str, Any]:
         "payload_sha256": PAYLOAD_SHA256,
         "approval_reference": manifest["approval"]["approval_reference"],
     }
+    conn.execute(
+        """
+        INSERT INTO memory_banks(id, name, description, metadata_json, created_at, updated_at)
+        VALUES (?, ?, '', ?, ?, ?)
+        """,
+        (bank_id, manifest["bank_name"], json.dumps(metadata, ensure_ascii=False), now, now),
+    )
+    crash_point("after_bank")
+    conn.execute(
+        """
+        INSERT INTO evidences(
+          id, bank_id, source_type, source_ref, fingerprint, provenance_status,
+          independence_key, root_source_id, producer, role_hint, validation_state,
+          security_json, chain_json, metadata_json, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, 'partial', ?, ?, ?, 'support', 'unverified', ?, '[]', ?, ?, ?)
+        """,
+        (
+            evidence_id,
+            bank_id,
+            PAYLOAD,
+            PAYLOAD,
+            _fingerprint(),
+            hashlib.sha256(f"{PAYLOAD}|cbcc-s2-bootstrap|{PAYLOAD}".encode()).hexdigest()[:32],
+            PAYLOAD,
+            "cbcc-s2-bootstrap",
+            json.dumps(security, ensure_ascii=False),
+            json.dumps(evidence_meta, ensure_ascii=False),
+            now,
+            now,
+        ),
+    )
+    crash_point("after_evidence")
+    conn.execute(
+        """
+        INSERT INTO agent_audit(id, agent_id, action, resource, decision, detail_json, created_at)
+        VALUES (?, ?, 'cbcc_s2_bootstrap', ?, 'ok', ?, ?)
+        """,
+        (
+            "aaud_s2boot_" + hashlib.sha256(manifest["request_id"].encode()).hexdigest()[:12],
+            owner,
+            bank_id,
+            json.dumps(detail, ensure_ascii=False),
+            now,
+        ),
+    )
+    crash_point("after_audit")
+    return {
+        "ok": True,
+        "bank_id": bank_id,
+        "evidence_id": evidence_id,
+        "request_id": manifest["request_id"],
+    }
+
+
+def apply(database: Path, manifest_path: Path) -> dict[str, Any]:
+    database = assert_disposable_database(database)
+    manifest = load_manifest(manifest_path)
+    _check_database_preconditions(database, manifest)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn = sqlite3.connect(database)
     try:
         conn.execute("BEGIN IMMEDIATE")
-        if conn.execute("SELECT 1 FROM memory_banks WHERE id=?", (bank_id,)).fetchone():
-            raise BootstrapError("bank_exists")
-        owner_row = conn.execute(
-            "SELECT kind FROM identity_principals WHERE id=?",
-            (owner,),
-        ).fetchone()
-        if owner_row is None:
-            raise BootstrapError("owner_missing")
-        if owner_row[0] != "agent":
-            raise BootstrapError("owner_forbidden")
-        if conn.execute(
-            "SELECT 1 FROM agent_grants WHERE agent_id=? AND revoked_at IS NULL",
-            (owner,),
-        ).fetchone():
-            raise BootstrapError("owner_forbidden")
-        conn.execute(
-            """
-            INSERT INTO memory_banks(id, name, description, metadata_json, created_at, updated_at)
-            VALUES (?, ?, '', ?, ?, ?)
-            """,
-            (bank_id, manifest["bank_name"], json.dumps(metadata, ensure_ascii=False), now, now),
-        )
-        conn.execute(
-            """
-            INSERT INTO evidences(
-              id, bank_id, source_type, source_ref, fingerprint, provenance_status,
-              independence_key, root_source_id, producer, role_hint, validation_state,
-              security_json, chain_json, metadata_json, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, 'partial', ?, ?, ?, 'support', 'unverified', ?, '[]', ?, ?, ?)
-            """,
-            (
-                evidence_id,
-                bank_id,
-                PAYLOAD,
-                PAYLOAD,
-                _fingerprint(),
-                hashlib.sha256(f"{PAYLOAD}|cbcc-s2-bootstrap|{PAYLOAD}".encode()).hexdigest()[:32],
-                PAYLOAD,
-                "cbcc-s2-bootstrap",
-                json.dumps(security, ensure_ascii=False),
-                json.dumps(evidence_meta, ensure_ascii=False),
-                now,
-                now,
-            ),
-        )
-        conn.execute(
-            """
-            INSERT INTO agent_audit(id, agent_id, action, resource, decision, detail_json, created_at)
-            VALUES (?, ?, 'cbcc_s2_bootstrap', ?, 'ok', ?, ?)
-            """,
-            (
-                "aaud_s2boot_" + hashlib.sha256(manifest["request_id"].encode()).hexdigest()[:12],
-                owner,
-                bank_id,
-                json.dumps(detail, ensure_ascii=False),
-                now,
-            ),
-        )
+        result = _execute_bootstrap(conn, manifest, now)
         conn.commit()
     except BootstrapError:
         conn.rollback()
@@ -357,12 +417,13 @@ def apply(database: Path, manifest_path: Path) -> dict[str, Any]:
         raise BootstrapError("bootstrap_failed") from exc
     finally:
         conn.close()
-    return {"ok": True, "action": "apply", "bank_id": bank_id, "evidence_id": evidence_id, "request_id": manifest["request_id"]}
+    result["action"] = "apply"
+    return result
 
 
 def inspect(database: Path, manifest_path: Path) -> dict[str, Any]:
     database = assert_disposable_database(database)
-    manifest = load_manifest(manifest_path)
+    manifest = load_manifest(manifest_path, allow_production=True)
     conn = _ro(database)
     try:
         bank = conn.execute(
@@ -395,7 +456,7 @@ def inspect(database: Path, manifest_path: Path) -> dict[str, Any]:
 
 def retire(database: Path, manifest_path: Path) -> dict[str, Any]:
     database = assert_disposable_database(database)
-    manifest = load_manifest(manifest_path)
+    manifest = load_manifest(manifest_path, allow_production=True)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn = sqlite3.connect(database)
     try:
