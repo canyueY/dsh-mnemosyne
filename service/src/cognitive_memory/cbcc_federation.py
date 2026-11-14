@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from cognitive_memory.judgment.truth_value import TruthValue
@@ -53,6 +55,18 @@ class FederationError(RuntimeError):
 
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _crash_point(crash_at: str | None, name: str) -> None:
+    """Test hook. An OS kill waits on a marker; otherwise the point raises."""
+    if crash_at != name:
+        return
+    marker = os.environ.get("M2A72_MARKER")
+    if os.environ.get("M2A72_OS_KILL") == "1" and marker:
+        Path(marker).write_text(name, encoding="utf-8")
+        time.sleep(120)
+        return
+    raise FederationError("crash:" + name)
 
 
 def _refuse_production(db: Any) -> None:
@@ -517,7 +531,7 @@ def process_bank(
 ) -> dict[str, Any]:
     _refuse_production(db)
     if crash_at == "before_receive":
-        raise FederationError("crash:before_receive")
+        _crash_point(crash_at, "before_receive")
     conn = db.connect()
     if _bank_lifecycle(conn, consumer_bank_id) == "suspended":
         return {"applied": [], "evaluations": [{"evaluation_status": "BLOCKED", "failure_reason": "bank_suspended"}]}
@@ -542,7 +556,7 @@ def process_bank(
         (consumer_bank_id, consumer_bank_id),
     ).fetchall()
     if crash_at == "after_receive":
-        raise FederationError("crash:after_receive")
+        _crash_point(crash_at, "after_receive")
     applied: list[str] = []
     claims: set[str] = set()
     for event in events:
@@ -558,14 +572,15 @@ def process_bank(
             _inbox(db, event["event_id"], consumer_bank_id, "unscoped_belief")
             continue
         if crash_at == "before_inbox":
-            raise FederationError("crash:before_inbox")
+            _crash_point(crash_at, "before_inbox")
         touched = _apply_event(
-            db, consumer_bank_id, event["event_id"], payload, event_type=str(event["event_type"]),
+            db, consumer_bank_id, event["event_id"], payload,
+            event_type=str(event["event_type"]), crash_at=crash_at,
         )
         applied.append(event["event_id"])
         claims.update(touched)
         if crash_at == "after_apply":
-            raise FederationError("crash:after_apply")
+            _crash_point(crash_at, "after_apply")
     pending = conn.execute(
         """
         SELECT DISTINCT consumer_instance_id FROM cross_bank_dependency
@@ -629,6 +644,7 @@ def _apply_event(
     event_id: str,
     payload: dict[str, Any],
     event_type: str = "",
+    crash_at: str | None = None,
 ) -> set[str]:
     source_bank = str(payload.get("source_bank_id") or "")
     source_ref = str(payload.get("source_object_ref") or "")
@@ -739,6 +755,7 @@ def _apply_event(
                     now,
                 ),
             )
+        _crash_point(crash_at, "during_apply")
         conn.execute(
             """
             INSERT OR IGNORE INTO federation_inbox(event_id, consumer_bank_id, result, processed_at)
@@ -770,7 +787,7 @@ def evaluate_claim(
     if wait_downstream:
         raise FederationError("downstream_wait_forbidden")
     if crash_at == "before_eval":
-        raise FederationError("crash:before_eval")
+        _crash_point(crash_at, "before_eval")
     scope = "cbcc.evaluation"
     with db.transaction() as conn:
         prior = conn.execute(
@@ -817,6 +834,7 @@ def evaluate_claim(
         public = {"in": "IN", "out": "OUT", "unknown": "UNKNOWN"}.get(computed, "UNKNOWN")
         if execution_agent_id:
             _recheck_grant(conn, execution_agent_id, int(execution_grant_revision or 0), home_bank_id)
+        _crash_point(crash_at, "during_eval")
         _write_consumer_belief(conn, home_bank_id, claim_id, computed)
         _write_local_leaf(conn, home_bank_id, claim_id, deps)
         now = _now()
@@ -904,7 +922,7 @@ def evaluate_claim(
             (idempotency_key, scope, json.dumps(response), now),
         )
     if crash_at == "before_notify":
-        raise FederationError("crash:before_notify")
+        _crash_point(crash_at, "before_notify")
     with db.transaction() as conn:
         _emit_scoped_belief(conn, notify)
     return response
