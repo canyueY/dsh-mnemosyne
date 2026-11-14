@@ -1381,6 +1381,68 @@ MIGRATIONS.append((
     "-- schema and backfill are applied by cognitive_memory.storage.m1d_schema.apply_m1d\nSELECT 1;",
 ))
 
+MIGRATIONS.append((
+    "035_cross_bank_dependency",
+    """
+CREATE TABLE IF NOT EXISTS cross_bank_dependency (
+  dependency_id TEXT PRIMARY KEY,
+  consumer_bank_id TEXT NOT NULL,
+  consumer_instance_id TEXT NOT NULL,
+  source_bank_id TEXT NOT NULL,
+  source_object_ref TEXT NOT NULL,
+  source_object_type TEXT NOT NULL,
+  dependency_group_id TEXT NOT NULL,
+  dependency_status TEXT NOT NULL,
+  source_revision INTEGER NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  last_evaluated_revision INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  invalidated_at TEXT,
+  metadata_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_cbcc_dep_consumer
+  ON cross_bank_dependency(consumer_bank_id, consumer_instance_id, dependency_status);
+CREATE INDEX IF NOT EXISTS idx_cbcc_dep_source
+  ON cross_bank_dependency(source_bank_id, source_object_ref);
+CREATE TABLE IF NOT EXISTS claim_evaluation_record (
+  evaluation_id TEXT PRIMARY KEY,
+  consumer_bank_id TEXT NOT NULL,
+  claim_instance_id TEXT NOT NULL,
+  trigger_event_id TEXT,
+  dependency_snapshot TEXT NOT NULL DEFAULT '[]',
+  source_revision_snapshot TEXT NOT NULL DEFAULT '{}',
+  grant_revision_snapshot TEXT NOT NULL DEFAULT '{}',
+  evaluation_status TEXT NOT NULL,
+  previous_belief TEXT,
+  computed_belief TEXT,
+  failure_reason TEXT NOT NULL DEFAULT '',
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_cbcc_eval_claim
+  ON claim_evaluation_record(consumer_bank_id, claim_instance_id, created_at);
+CREATE TABLE IF NOT EXISTS source_head (
+  source_bank_id TEXT NOT NULL,
+  source_object_ref TEXT NOT NULL,
+  source_object_type TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  lifecycle TEXT NOT NULL,
+  belief TEXT NOT NULL DEFAULT 'available',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (source_bank_id, source_object_ref)
+);
+CREATE TABLE IF NOT EXISTS federation_inbox (
+  event_id TEXT NOT NULL,
+  consumer_bank_id TEXT NOT NULL,
+  result TEXT NOT NULL,
+  processed_at TEXT NOT NULL,
+  PRIMARY KEY (event_id, consumer_bank_id)
+);
+""",
+))
+
 ROLLBACK_SQL = {
     "027_metacognition_v1": """
 DROP TABLE IF EXISTS meta_audit;
@@ -1434,6 +1496,13 @@ DROP TABLE IF EXISTS evolution_experiments;
 DROP TABLE IF EXISTS tech_debt;
 DROP TABLE IF EXISTS repair_proposals;
 DELETE FROM schema_migrations WHERE id='032_evolution_governance_v1';
+""",
+    "035_cross_bank_dependency": """
+DROP TABLE IF EXISTS federation_inbox;
+DROP TABLE IF EXISTS source_head;
+DROP TABLE IF EXISTS claim_evaluation_record;
+DROP TABLE IF EXISTS cross_bank_dependency;
+DELETE FROM schema_migrations WHERE id='035_cross_bank_dependency';
 """,
 }
 

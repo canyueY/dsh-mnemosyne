@@ -2970,5 +2970,8 @@ def create_app(
     register_media_routes(app, service, pref)
     register_autonomy_routes(app, service, pref)
     register_evolution_routes(app, service, pref)
+    from cognitive_memory.cbcc_routes import register_cbcc_routes
+
+    register_cbcc_routes(app, service)
 
     return app

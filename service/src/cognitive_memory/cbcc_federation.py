@@ -1,0 +1,995 @@
+# -*- coding: utf-8 -*-
+"""Cross-bank dependency leaves. A source transaction never writes a consumer belief."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from datetime import datetime, timezone
+from typing import Any
+
+from cognitive_memory.judgment.truth_value import TruthValue
+from cognitive_memory.storage.ids import new_id
+from cognitive_memory.tms.engine import TruthMaintenanceEngine
+
+SOURCE_TYPES = frozenset({"evidence", "claim", "knowledge", "observation", "strategy"})
+DEPENDENCY_STATUSES = frozenset({
+    "ACTIVE",
+    "SOURCE_REVOKED",
+    "SOURCE_EXPIRED",
+    "ACCESS_UNAVAILABLE",
+    "STALE",
+    "REVALIDATION_REQUIRED",
+    "RETIRED",
+})
+EVAL_STATUSES = frozenset({
+    "QUEUED",
+    "RUNNING",
+    "COMPLETED",
+    "FAILED",
+    "BLOCKED",
+    "BUDGET_EXCEEDED",
+})
+EVENT_TYPES = frozenset({
+    "tms.dependency.created",
+    "tms.dependency.changed",
+    "tms.dependency.invalidated",
+    "tms.belief.recompute_requested",
+    "tms.belief.recomputed",
+    "tms.evaluation.failed",
+})
+_SECRET_KEYS = frozenset({
+    "content", "body", "text", "proof", "evidence_body", "surface", "ast_json",
+})
+_MAX_RETRIES = 3
+
+
+class FederationError(RuntimeError):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _refuse_production(db: Any) -> None:
+    path = str(getattr(db, "path", "") or "").lower()
+    if "mnemosyne memory bank" in path or "production-backup" in path:
+        raise FederationError("production_forbidden")
+
+
+def _loads(raw: str | None, fallback: Any) -> Any:
+    try:
+        return json.loads(raw or "")
+    except json.JSONDecodeError:
+        return fallback
+
+
+def _public_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    if any(key in payload for key in _SECRET_KEYS):
+        raise FederationError("payload_secret")
+    allowed = {
+        "source_bank_id",
+        "source_object_ref",
+        "source_object_type",
+        "source_revision",
+        "lifecycle",
+        "belief",
+        "dependency_id",
+        "consumer_bank_id",
+        "consumer_instance_id",
+        "grant_revision",
+        "evaluation_status",
+    }
+    return {key: payload[key] for key in allowed if key in payload}
+
+
+def _emit(conn: sqlite3.Connection, event_type: str, payload: dict[str, Any]) -> str:
+    if event_type not in EVENT_TYPES:
+        raise FederationError("event_type_rejected")
+    body = _public_payload(payload)
+    eid = new_id("evt")
+    now = _now()
+    conn.execute(
+        """
+        INSERT INTO events(
+          event_id, event_type, event_version, occurred_at, recorded_at,
+          producer, correlation_id, causation_id, payload_version, payload_json
+        ) VALUES (?, ?, 1, ?, ?, 'cbcc-federation', NULL, NULL, 1, ?)
+        """,
+        (eid, event_type, now, now, json.dumps(body, ensure_ascii=False, sort_keys=True)),
+    )
+    conn.execute(
+        """
+        INSERT INTO outbox(event_id, status, attempts, next_attempt_at, created_at, updated_at)
+        VALUES (?, 'pending', 0, ?, ?, ?)
+        """,
+        (eid, now, now, now),
+    )
+    return eid
+
+
+def _active_grant(conn: sqlite3.Connection, agent_id: str) -> sqlite3.Row | None:
+    return conn.execute(
+        """
+        SELECT * FROM agent_grants
+        WHERE agent_id=? AND revoked_at IS NULL
+        ORDER BY created_at DESC LIMIT 1
+        """,
+        (agent_id,),
+    ).fetchone()
+
+
+def _grant_banks(row: sqlite3.Row | None) -> list[str]:
+    if row is None:
+        return []
+    return [str(item) for item in _loads(row["banks_json"], [])]
+
+
+def _require_grant(conn: sqlite3.Connection, agent_id: str, bank: str, permission: str) -> sqlite3.Row:
+    row = _active_grant(conn, agent_id)
+    if row is None:
+        raise FederationError("no_grant")
+    perms = [str(item) for item in _loads(row["permissions_json"], [])]
+    if permission not in perms or bank not in _grant_banks(row):
+        raise FederationError("bank_denied")
+    return row
+
+
+def _source_exists(conn: sqlite3.Connection, bank: str, ref: str, source_type: str) -> None:
+    if source_type not in SOURCE_TYPES:
+        raise FederationError("source_type_rejected")
+    if source_type == "evidence":
+        row = conn.execute("SELECT bank_id FROM evidences WHERE id=?", (ref,)).fetchone()
+        if row is None or str(row["bank_id"]) != bank:
+            raise FederationError("source_missing")
+        return
+    if source_type == "claim":
+        row = conn.execute("SELECT bank_id FROM claims WHERE id=?", (ref,)).fetchone()
+        if row is None or str(row["bank_id"]) != bank:
+            raise FederationError("source_missing")
+        return
+    if source_type == "knowledge":
+        row = conn.execute(
+            "SELECT home_bank_id FROM tms_beliefs WHERE node_id=?",
+            (ref,),
+        ).fetchone()
+        if row is None or not str(row["home_bank_id"] or "").strip():
+            raise FederationError("ownership_unresolved")
+        if str(row["home_bank_id"]) != bank:
+            raise FederationError("source_missing")
+        return
+    head = conn.execute(
+        """
+        SELECT source_object_type FROM source_head
+        WHERE source_bank_id=? AND source_object_ref=?
+        """,
+        (bank, ref),
+    ).fetchone()
+    if head is None or str(head["source_object_type"]) != source_type:
+        raise FederationError("source_missing")
+
+
+def _consumer_exists(conn: sqlite3.Connection, bank: str, instance_id: str) -> None:
+    claim = conn.execute("SELECT bank_id FROM claims WHERE id=?", (instance_id,)).fetchone()
+    if claim is not None:
+        if str(claim["bank_id"]) != bank:
+            raise FederationError("consumer_bank_mismatch")
+        return
+    belief = conn.execute(
+        "SELECT home_bank_id FROM tms_beliefs WHERE node_id=?",
+        (instance_id,),
+    ).fetchone()
+    if belief is not None and not str(belief["home_bank_id"] or "").strip():
+        raise FederationError("ownership_unresolved")
+    raise FederationError("consumer_missing")
+
+
+def register_dependency(
+    db: Any,
+    *,
+    agent_id: str,
+    consumer_bank_id: str,
+    consumer_instance_id: str,
+    source_bank_id: str,
+    source_object_ref: str,
+    source_object_type: str,
+    dependency_group_id: str,
+    idempotency_key: str,
+    role: str = "support",
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    _refuse_production(db)
+    if not idempotency_key:
+        raise FederationError("idempotency_required")
+    scope = "cbcc.dependency"
+    with db.transaction() as conn:
+        prior = conn.execute(
+            "SELECT response_json FROM idempotency_keys WHERE key=? AND scope=?",
+            (idempotency_key, scope),
+        ).fetchone()
+        if prior is not None:
+            return _loads(prior["response_json"], {})
+        write_grant = _require_grant(conn, agent_id, consumer_bank_id, "memory.write")
+        _require_grant(conn, agent_id, source_bank_id, "memory.read")
+        _consumer_exists(conn, consumer_bank_id, consumer_instance_id)
+        _source_exists(conn, source_bank_id, source_object_ref, source_object_type)
+        head = conn.execute(
+            """
+            SELECT revision, lifecycle, belief FROM source_head
+            WHERE source_bank_id=? AND source_object_ref=?
+            """,
+            (source_bank_id, source_object_ref),
+        ).fetchone()
+        if head is None:
+            raise FederationError("source_revision_missing")
+        now = _now()
+        dep_id = new_id("dep")
+        meta = dict(metadata or {})
+        meta["agent_id"] = agent_id
+        meta["role"] = role if role in {"support", "contradict"} else "support"
+        conn.execute(
+            """
+            INSERT INTO cross_bank_dependency(
+              dependency_id, consumer_bank_id, consumer_instance_id, source_bank_id,
+              source_object_ref, source_object_type, dependency_group_id, dependency_status,
+              source_revision, grant_revision, last_evaluated_revision, created_at, updated_at,
+              invalidated_at, metadata_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?, NULL, ?, ?, NULL, ?)
+            """,
+            (
+                dep_id,
+                consumer_bank_id,
+                consumer_instance_id,
+                source_bank_id,
+                source_object_ref,
+                source_object_type,
+                dependency_group_id,
+                int(head["revision"]),
+                int(write_grant["revision"] or 0),
+                now,
+                now,
+                json.dumps(meta, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+        _emit(conn, "tms.dependency.created", {
+            "dependency_id": dep_id,
+            "consumer_bank_id": consumer_bank_id,
+            "consumer_instance_id": consumer_instance_id,
+            "source_bank_id": source_bank_id,
+            "source_object_ref": source_object_ref,
+            "source_object_type": source_object_type,
+            "source_revision": int(head["revision"]),
+            "grant_revision": int(write_grant["revision"] or 0),
+            "lifecycle": str(head["lifecycle"]),
+        })
+        response = {"dependency_id": dep_id, "dependency_status": "ACTIVE"}
+        conn.execute(
+            """
+            INSERT INTO idempotency_keys(key, scope, response_json, created_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (idempotency_key, scope, json.dumps(response, ensure_ascii=False), now),
+        )
+        return response
+
+
+def get_dependency(db: Any, dependency_id: str, *, agent_id: str, admin: bool = False) -> dict[str, Any]:
+    _refuse_production(db)
+    conn = db.connect()
+    row = conn.execute(
+        "SELECT * FROM cross_bank_dependency WHERE dependency_id=?",
+        (dependency_id,),
+    ).fetchone()
+    if row is None:
+        raise FederationError("not_found")
+    if not admin:
+        try:
+            _require_grant(conn, agent_id, str(row["consumer_bank_id"]), "memory.read")
+        except FederationError:
+            raise FederationError("not_found") from None
+    return _dependency_view(row, admin=admin)
+
+
+def _dependency_view(row: sqlite3.Row, *, admin: bool) -> dict[str, Any]:
+    view = {
+        "dependency_id": row["dependency_id"],
+        "consumer_bank_id": row["consumer_bank_id"],
+        "consumer_instance_id": row["consumer_instance_id"],
+        "dependency_group_id": row["dependency_group_id"],
+        "dependency_status": row["dependency_status"],
+        "source_revision": int(row["source_revision"]),
+        "grant_revision": int(row["grant_revision"]),
+        "last_evaluated_revision": row["last_evaluated_revision"],
+    }
+    if admin:
+        view["source_bank_id"] = row["source_bank_id"]
+        view["source_object_ref"] = row["source_object_ref"]
+        view["source_object_type"] = row["source_object_type"]
+    return view
+
+
+def publish_source(
+    db: Any,
+    *,
+    source_bank_id: str,
+    source_object_ref: str,
+    source_object_type: str,
+    revision: int,
+    lifecycle: str,
+    belief: str = "available",
+) -> dict[str, Any]:
+    """Record a source version and an outbox event. Does not touch consumer beliefs."""
+    _refuse_production(db)
+    if source_object_type not in SOURCE_TYPES:
+        raise FederationError("source_type_rejected")
+    if lifecycle not in {"active", "revoked", "expired", "retired", "unknown"}:
+        raise FederationError("lifecycle_rejected")
+    before = _belief_fingerprint(db)
+    with db.transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO source_head(
+              source_bank_id, source_object_ref, source_object_type, revision, lifecycle, belief, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(source_bank_id, source_object_ref) DO UPDATE SET
+              source_object_type=excluded.source_object_type,
+              revision=excluded.revision,
+              lifecycle=excluded.lifecycle,
+              belief=excluded.belief,
+              updated_at=excluded.updated_at
+            WHERE excluded.revision >= source_head.revision
+            """,
+            (source_bank_id, source_object_ref, source_object_type, int(revision), lifecycle, belief, _now()),
+        )
+        event_type = "tms.dependency.invalidated" if lifecycle in {"revoked", "expired", "retired"} else "tms.dependency.changed"
+        eid = _emit(conn, event_type, {
+            "source_bank_id": source_bank_id,
+            "source_object_ref": source_object_ref,
+            "source_object_type": source_object_type,
+            "source_revision": int(revision),
+            "lifecycle": lifecycle,
+            "belief": belief,
+        })
+    after = _belief_fingerprint(db)
+    if before != after:
+        raise FederationError("source_wrote_belief")
+    return {"event_id": eid, "source_revision": int(revision)}
+
+
+def _belief_fingerprint(db: Any) -> list[tuple[str, str, str]]:
+    conn = db.connect()
+    return [
+        (str(row["node_id"]), str(row["status"]), str(row["home_bank_id"] or ""))
+        for row in conn.execute(
+            "SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id"
+        ).fetchall()
+    ]
+
+
+def _status_for(head: sqlite3.Row | None, access_ok: bool, revision_gap: bool) -> str:
+    if not access_ok:
+        return "ACCESS_UNAVAILABLE"
+    if head is None or revision_gap:
+        return "STALE"
+    lifecycle = str(head["lifecycle"])
+    if lifecycle == "revoked":
+        return "SOURCE_REVOKED"
+    if lifecycle == "expired":
+        return "SOURCE_EXPIRED"
+    if lifecycle == "retired":
+        return "RETIRED"
+    if lifecycle == "active":
+        return "ACTIVE"
+    return "REVALIDATION_REQUIRED"
+
+
+def _leaf_truth(status: str, head: sqlite3.Row | None, role: str) -> TruthValue:
+    if status != "ACTIVE" or head is None:
+        return TruthValue.UNKNOWN
+    belief = str(head["belief"] or "")
+    if role == "contradict":
+        return TruthValue.TRUE if belief == "out" else TruthValue.UNKNOWN
+    if belief in {"available", "in"}:
+        return TruthValue.TRUE
+    return TruthValue.UNKNOWN
+
+
+def _access_ok(conn: sqlite3.Connection, dep: sqlite3.Row) -> bool:
+    meta = _loads(dep["metadata_json"], {})
+    agent_id = str(meta.get("agent_id") or "")
+    grant = _active_grant(conn, agent_id)
+    if grant is None:
+        return False
+    banks = _grant_banks(grant)
+    if str(dep["source_bank_id"]) not in banks or str(dep["consumer_bank_id"]) not in banks:
+        return False
+    return int(grant["revision"] or 0) == int(dep["grant_revision"] or 0)
+
+
+def process_bank(
+    db: Any,
+    consumer_bank_id: str,
+    *,
+    budget_leaves: int = 64,
+    timeout_ms: float = 1000,
+) -> dict[str, Any]:
+    _refuse_production(db)
+    conn = db.connect()
+    events = conn.execute(
+        """
+        SELECT event_id, event_type, payload_json FROM events
+        WHERE event_type IN (
+          'tms.dependency.created', 'tms.dependency.changed', 'tms.dependency.invalidated',
+          'tms.belief.recomputed', 'tms.belief.recompute_requested'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM federation_inbox
+          WHERE federation_inbox.event_id = events.event_id
+            AND federation_inbox.consumer_bank_id = ?
+        )
+        ORDER BY recorded_at, event_id
+        """,
+        (consumer_bank_id,),
+    ).fetchall()
+    applied: list[str] = []
+    claims: set[str] = set()
+    for event in events:
+        payload = _loads(event["payload_json"], {})
+        if any(key in payload for key in _SECRET_KEYS):
+            _inbox(db, event["event_id"], consumer_bank_id, "payload_rejected")
+            continue
+        target = str(payload.get("consumer_bank_id") or "")
+        if target and target != consumer_bank_id:
+            _inbox(db, event["event_id"], consumer_bank_id, "other_consumer")
+            continue
+        touched = _apply_event(db, consumer_bank_id, event["event_id"], payload)
+        applied.append(event["event_id"])
+        claims.update(touched)
+    results = []
+    for claim_id in sorted(claims):
+        try:
+            results.append(evaluate_claim(
+                db,
+                claim_id,
+                home_bank_id=consumer_bank_id,
+                reason="event",
+                expected_revision=None,
+                idempotency_key="auto:" + consumer_bank_id + ":" + claim_id + ":" + ",".join(applied),
+                budget_leaves=budget_leaves,
+                timeout_ms=timeout_ms,
+                wait_downstream=False,
+            ))
+        except FederationError as exc:
+            results.append(_record_failure(db, consumer_bank_id, claim_id, exc.code))
+    return {"applied": applied, "evaluations": results}
+
+
+def process_banks(db: Any, banks: list[str], **kwargs: Any) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for bank in banks:
+        try:
+            out[bank] = process_bank(db, bank, **kwargs)
+        except FederationError as exc:
+            out[bank] = {"ok": False, "error": exc.code}
+    return out
+
+
+def _inbox(db: Any, event_id: str, consumer_bank_id: str, result: str) -> None:
+    with db.transaction() as conn:
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO federation_inbox(event_id, consumer_bank_id, result, processed_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (event_id, consumer_bank_id, result, _now()),
+        )
+
+
+def _apply_event(db: Any, consumer_bank_id: str, event_id: str, payload: dict[str, Any]) -> set[str]:
+    source_bank = str(payload.get("source_bank_id") or "")
+    source_ref = str(payload.get("source_object_ref") or "")
+    event_revision = int(payload.get("source_revision") or 0)
+    touched: set[str] = set()
+    with db.transaction() as conn:
+        rows = conn.execute(
+            """
+            SELECT * FROM cross_bank_dependency
+            WHERE consumer_bank_id=? AND source_bank_id=? AND source_object_ref=?
+            """,
+            (consumer_bank_id, source_bank, source_ref),
+        ).fetchall()
+        if not rows and payload.get("dependency_id"):
+            rows = conn.execute(
+                """
+                SELECT * FROM cross_bank_dependency
+                WHERE consumer_bank_id=? AND dependency_id=?
+                """,
+                (consumer_bank_id, payload.get("dependency_id")),
+            ).fetchall()
+        for dep in rows:
+            current = int(dep["source_revision"] or 0)
+            if event_revision and event_revision < current:
+                continue
+            head = conn.execute(
+                """
+                SELECT revision, lifecycle, belief FROM source_head
+                WHERE source_bank_id=? AND source_object_ref=?
+                """,
+                (dep["source_bank_id"], dep["source_object_ref"]),
+            ).fetchone()
+            if head is None:
+                status = "STALE"
+                head_revision = current
+            else:
+                status = _status_for(head, _access_ok(conn, dep), False)
+                head_revision = int(head["revision"])
+            now = _now()
+            conn.execute(
+                """
+                UPDATE cross_bank_dependency
+                SET dependency_status=?, source_revision=?, updated_at=?,
+                    invalidated_at=CASE WHEN ? IN ('SOURCE_REVOKED','SOURCE_EXPIRED','RETIRED') THEN ? ELSE invalidated_at END
+                WHERE dependency_id=? AND source_revision <= ?
+                """,
+                (status, head_revision, now, status, now, dep["dependency_id"], head_revision),
+            )
+            touched.add(str(dep["consumer_instance_id"]))
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO federation_inbox(event_id, consumer_bank_id, result, processed_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (event_id, consumer_bank_id, "applied" if touched else "ignored", _now()),
+        )
+    return touched
+
+
+def evaluate_claim(
+    db: Any,
+    claim_id: str,
+    *,
+    home_bank_id: str,
+    reason: str,
+    expected_revision: int | None,
+    idempotency_key: str,
+    budget_leaves: int = 64,
+    timeout_ms: float = 1000,
+    wait_downstream: bool = False,
+    trigger_event_id: str | None = None,
+) -> dict[str, Any]:
+    _refuse_production(db)
+    if wait_downstream:
+        raise FederationError("downstream_wait_forbidden")
+    scope = "cbcc.evaluation"
+    with db.transaction() as conn:
+        prior = conn.execute(
+            "SELECT response_json FROM idempotency_keys WHERE key=? AND scope=?",
+            (idempotency_key, scope),
+        ).fetchone()
+        if prior is not None:
+            return _loads(prior["response_json"], {})
+        claim = conn.execute("SELECT bank_id FROM claims WHERE id=?", (claim_id,)).fetchone()
+        if claim is None or str(claim["bank_id"]) != home_bank_id:
+            raise FederationError("consumer_missing")
+        _refresh_dependencies(conn, home_bank_id, claim_id)
+        deps = conn.execute(
+            """
+            SELECT * FROM cross_bank_dependency
+            WHERE consumer_bank_id=? AND consumer_instance_id=?
+            ORDER BY dependency_group_id, dependency_id
+            """,
+            (home_bank_id, claim_id),
+        ).fetchall()
+        if any(_loads(dep["metadata_json"], {}).get("inject_failure") for dep in deps):
+            raise FederationError("injected_failure")
+        previous = conn.execute(
+            "SELECT status FROM tms_beliefs WHERE node_id=? AND (home_bank_id IS NULL OR home_bank_id=?)",
+            (claim_id, home_bank_id),
+        ).fetchone()
+        previous_belief = str(previous["status"]) if previous is not None else None
+        if len(deps) > int(budget_leaves) or float(timeout_ms) <= 0:
+            return _finish_without_belief(
+                conn, scope, idempotency_key, home_bank_id, claim_id, trigger_event_id,
+                deps, previous_belief, "BUDGET_EXCEEDED", "",
+            )
+        computed, reasons = _recompute(deps, conn)
+        if "budget_exceeded" in reasons:
+            return _finish_without_belief(
+                conn, scope, idempotency_key, home_bank_id, claim_id, trigger_event_id,
+                deps, previous_belief, "BUDGET_EXCEEDED", "budget_exceeded",
+            )
+        public = {"in": "IN", "out": "OUT", "unknown": "UNKNOWN"}.get(computed, "UNKNOWN")
+        _write_consumer_belief(conn, home_bank_id, claim_id, computed)
+        _write_local_leaf(conn, home_bank_id, claim_id, deps)
+        now = _now()
+        evaluation_id = new_id("eval")
+        snapshot = [
+            {"dependency_id": dep["dependency_id"], "dependency_status": dep["dependency_status"]}
+            for dep in deps
+        ]
+        conn.execute(
+            """
+            INSERT INTO claim_evaluation_record(
+              evaluation_id, consumer_bank_id, claim_instance_id, trigger_event_id,
+              dependency_snapshot, source_revision_snapshot, grant_revision_snapshot,
+              evaluation_status, previous_belief, computed_belief, failure_reason,
+              retry_count, created_at, completed_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'COMPLETED', ?, ?, '', 0, ?, ?)
+            """,
+            (
+                evaluation_id, home_bank_id, claim_id, trigger_event_id,
+                json.dumps(snapshot, ensure_ascii=False),
+                json.dumps({dep["dependency_id"]: int(dep["source_revision"]) for dep in deps}),
+                json.dumps({dep["dependency_id"]: int(dep["grant_revision"]) for dep in deps}),
+                previous_belief, public, now, now,
+            ),
+        )
+        conn.execute(
+            """
+            UPDATE cross_bank_dependency
+            SET last_evaluated_revision=source_revision, dependency_status=CASE
+              WHEN dependency_status='REVALIDATION_REQUIRED' THEN dependency_status ELSE dependency_status END,
+              updated_at=?
+            WHERE consumer_bank_id=? AND consumer_instance_id=?
+            """,
+            (now, home_bank_id, claim_id),
+        )
+        published = computed if computed in {"in", "out", "unknown"} else "unknown"
+        lifecycle = "active" if computed == "in" else "unknown"
+        conn.execute(
+            """
+            INSERT INTO source_head(
+              source_bank_id, source_object_ref, source_object_type, revision, lifecycle, belief, updated_at
+            ) VALUES (?, ?, 'claim', 1, ?, ?, ?)
+            ON CONFLICT(source_bank_id, source_object_ref) DO UPDATE SET
+              revision=source_head.revision+1,
+              lifecycle=excluded.lifecycle,
+              belief=excluded.belief,
+              updated_at=excluded.updated_at
+            """,
+            (home_bank_id, claim_id, lifecycle, published, now),
+        )
+        head = conn.execute(
+            "SELECT revision, lifecycle, belief FROM source_head WHERE source_bank_id=? AND source_object_ref=?",
+            (home_bank_id, claim_id),
+        ).fetchone()
+        _emit(conn, "tms.belief.recomputed", {
+            "source_bank_id": home_bank_id,
+            "source_object_ref": claim_id,
+            "source_object_type": "claim",
+            "source_revision": int(head["revision"]),
+            "lifecycle": str(head["lifecycle"]),
+            "belief": published,
+            "consumer_instance_id": claim_id,
+            "evaluation_status": "COMPLETED",
+        })
+        revalidation = any(str(dep["dependency_status"]) != "ACTIVE" for dep in deps)
+        if expected_revision is not None and any(int(dep["source_revision"]) != int(expected_revision) for dep in deps):
+            revalidation = True
+        response = {
+            "evaluation_id": evaluation_id,
+            "evaluation_status": "COMPLETED",
+            "current_belief": public,
+            "revalidation_required": revalidation,
+            "reason": reason,
+        }
+        conn.execute(
+            "INSERT INTO idempotency_keys(key, scope, response_json, created_at) VALUES (?, ?, ?, ?)",
+            (idempotency_key, scope, json.dumps(response), now),
+        )
+        return response
+
+
+def _finish_without_belief(
+    conn: sqlite3.Connection,
+    scope: str,
+    idempotency_key: str,
+    home_bank_id: str,
+    claim_id: str,
+    trigger_event_id: str | None,
+    deps: list[sqlite3.Row],
+    previous_belief: str | None,
+    status: str,
+    failure: str,
+) -> dict[str, Any]:
+    now = _now()
+    evaluation_id = new_id("eval")
+    conn.execute(
+        """
+        INSERT INTO claim_evaluation_record(
+          evaluation_id, consumer_bank_id, claim_instance_id, trigger_event_id,
+          dependency_snapshot, source_revision_snapshot, grant_revision_snapshot,
+          evaluation_status, previous_belief, computed_belief, failure_reason,
+          retry_count, created_at, completed_at
+        ) VALUES (?, ?, ?, ?, '[]', '{}', '{}', ?, ?, NULL, ?, 0, ?, ?)
+        """,
+        (evaluation_id, home_bank_id, claim_id, trigger_event_id, status, previous_belief, failure, now, now),
+    )
+    _emit(conn, "tms.evaluation.failed", {
+        "consumer_bank_id": home_bank_id,
+        "consumer_instance_id": claim_id,
+        "evaluation_status": status,
+        "source_bank_id": home_bank_id,
+        "source_object_ref": claim_id,
+        "source_object_type": "claim",
+        "source_revision": 0,
+    })
+    response = {
+        "evaluation_id": evaluation_id,
+        "evaluation_status": status,
+        "current_belief": previous_belief,
+        "revalidation_required": True,
+        "retry_available": True,
+    }
+    conn.execute(
+        "INSERT INTO idempotency_keys(key, scope, response_json, created_at) VALUES (?, ?, ?, ?)",
+        (idempotency_key, scope, json.dumps(response), now),
+    )
+    _ = deps
+    return response
+
+
+def _refresh_dependencies(conn: sqlite3.Connection, bank: str, claim_id: str) -> None:
+    rows = conn.execute(
+        """
+        SELECT * FROM cross_bank_dependency
+        WHERE consumer_bank_id=? AND consumer_instance_id=?
+        """,
+        (bank, claim_id),
+    ).fetchall()
+    now = _now()
+    for dep in rows:
+        head = conn.execute(
+            """
+            SELECT revision, lifecycle, belief FROM source_head
+            WHERE source_bank_id=? AND source_object_ref=?
+            """,
+            (dep["source_bank_id"], dep["source_object_ref"]),
+        ).fetchone()
+        status = _status_for(head, _access_ok(conn, dep), False)
+        revision = int(head["revision"]) if head is not None else int(dep["source_revision"])
+        conn.execute(
+            """
+            UPDATE cross_bank_dependency
+            SET dependency_status=?, source_revision=?, updated_at=?
+            WHERE dependency_id=?
+            """,
+            (status, revision, now, dep["dependency_id"]),
+        )
+
+
+def _record_failure(db: Any, bank: str, claim_id: str, code: str) -> dict[str, Any]:
+    now = _now()
+    evaluation_id = new_id("eval")
+    with db.transaction() as conn:
+        prior = conn.execute(
+            """
+            SELECT COUNT(*) AS n FROM claim_evaluation_record
+            WHERE consumer_bank_id=? AND claim_instance_id=? AND evaluation_status='FAILED'
+            """,
+            (bank, claim_id),
+        ).fetchone()
+        retries = int(prior["n"] or 0)
+        status = "BLOCKED" if retries + 1 >= _MAX_RETRIES else "FAILED"
+        conn.execute(
+            """
+            INSERT INTO claim_evaluation_record(
+              evaluation_id, consumer_bank_id, claim_instance_id, trigger_event_id,
+              dependency_snapshot, source_revision_snapshot, grant_revision_snapshot,
+              evaluation_status, previous_belief, computed_belief, failure_reason,
+              retry_count, created_at, completed_at
+            ) VALUES (?, ?, ?, NULL, '[]', '{}', '{}', ?, NULL, NULL, ?, ?, ?, ?)
+            """,
+            (evaluation_id, bank, claim_id, status, code, retries + 1, now, now),
+        )
+    return {
+        "evaluation_id": evaluation_id,
+        "evaluation_status": status,
+        "current_belief": None,
+        "revalidation_required": True,
+        "failure_reason": code,
+    }
+
+
+def _recompute(deps: list[sqlite3.Row], conn: sqlite3.Connection) -> tuple[str, list[str]]:
+    engine = TruthMaintenanceEngine(max_nodes=max(64, len(deps) + 2))
+    groups: dict[str, list[sqlite3.Row]] = {}
+    for dep in deps:
+        if str(dep["dependency_status"]) == "RETIRED":
+            continue
+        groups.setdefault(str(dep["dependency_group_id"]), []).append(dep)
+    claim_id = str(deps[0]["consumer_instance_id"]) if deps else ""
+    if not groups or not claim_id:
+        return "UNKNOWN", ["insufficient_support"]
+    for group_id, members in groups.items():
+        role = "support"
+        premises: list[str] = []
+        for dep in members:
+            meta = _loads(dep["metadata_json"], {})
+            if str(meta.get("inject_failure") or "") in {"1", "true"}:
+                raise FederationError("injected_failure")
+            if str(meta.get("role") or "support") == "contradict":
+                role = "contradict"
+            head = conn.execute(
+                """
+                SELECT revision, lifecycle, belief FROM source_head
+                WHERE source_bank_id=? AND source_object_ref=?
+                """,
+                (dep["source_bank_id"], dep["source_object_ref"]),
+            ).fetchone()
+            truth = _leaf_truth(str(dep["dependency_status"]), head, str(meta.get("role") or "support"))
+            engine.set_premise_truth(str(dep["dependency_id"]), truth)
+            premises.append(str(dep["dependency_id"]))
+        if premises:
+            engine.add_justification(claim_id, premises, kind=role, reason=group_id)
+    result = engine.propagate([claim_id], max_nodes=len(deps) + 2)
+    if result.budget_exhausted:
+        return "unknown", ["budget_exceeded"]
+    status = engine.belief(claim_id).status.value
+    if status not in {"in", "out", "unknown"}:
+        return "unknown", ["evaluation_failed"]
+    return status, list(result.reason_codes)
+
+
+def _write_consumer_belief(conn: sqlite3.Connection, bank: str, claim_id: str, status: str) -> None:
+    current = conn.execute(
+        "SELECT home_bank_id FROM tms_beliefs WHERE node_id=?",
+        (claim_id,),
+    ).fetchone()
+    if current is not None and str(current["home_bank_id"] or "") not in {"", bank}:
+        raise FederationError("cross_bank_belief_write")
+    now = _now()
+    instance = new_id("belief")
+    conn.execute(
+        """
+        INSERT INTO tms_beliefs(node_id, status, reason_codes_json, updated_at, home_bank_id, belief_instance_id)
+        VALUES (?, ?, '[]', ?, ?, ?)
+        ON CONFLICT(node_id) DO UPDATE SET
+          status=excluded.status,
+          updated_at=excluded.updated_at,
+          home_bank_id=COALESCE(tms_beliefs.home_bank_id, excluded.home_bank_id),
+          belief_instance_id=COALESCE(tms_beliefs.belief_instance_id, excluded.belief_instance_id)
+        WHERE COALESCE(tms_beliefs.home_bank_id, excluded.home_bank_id)=excluded.home_bank_id
+        """,
+        (claim_id, status, now, bank, instance),
+    )
+
+
+def _write_local_leaf(conn: sqlite3.Connection, bank: str, claim_id: str, deps: list[sqlite3.Row]) -> None:
+    premises = [str(dep["dependency_id"]) for dep in deps if str(dep["dependency_status"]) != "RETIRED"]
+    foreign = {str(dep["source_object_ref"]) for dep in deps}
+    if any(premise in foreign for premise in premises):
+        raise FederationError("foreign_premise")
+    now = _now()
+    conn.execute(
+        """
+        INSERT INTO tms_justifications(
+          id, conclusion_id, premises_json, kind, valid, reason, actor, policy_version,
+          metadata_json, created_at, updated_at, home_bank_id
+        ) VALUES (?, ?, ?, 'support', 1, 'cbcc-leaf', 'cbcc', 'tms.v1', '{}', ?, ?, ?)
+        """,
+        (new_id("jst"), claim_id, json.dumps(premises), now, now, bank),
+    )
+
+
+def get_evaluation(db: Any, evaluation_id: str, *, agent_id: str, admin: bool = False) -> dict[str, Any]:
+    _refuse_production(db)
+    conn = db.connect()
+    row = conn.execute(
+        "SELECT * FROM claim_evaluation_record WHERE evaluation_id=?",
+        (evaluation_id,),
+    ).fetchone()
+    if row is None:
+        raise FederationError("not_found")
+    if not admin:
+        try:
+            _require_grant(conn, agent_id, str(row["consumer_bank_id"]), "memory.read")
+        except FederationError:
+            raise FederationError("not_found") from None
+    view = {
+        "evaluation_id": row["evaluation_id"],
+        "evaluation_status": row["evaluation_status"],
+        "current_belief": row["computed_belief"],
+        "failure_reason": row["failure_reason"] if admin or row["failure_reason"] in {"", "budget_exceeded"} else "failed",
+        "revalidation_required": row["evaluation_status"] != "COMPLETED",
+    }
+    if admin:
+        view["dependency_snapshot"] = row["dependency_snapshot"]
+        view["retry_count"] = int(row["retry_count"])
+    return view
+
+
+def impact_preview(db: Any, *, agent_id: str, source_bank_id: str, source_object_ref: str) -> dict[str, Any]:
+    _refuse_production(db)
+    conn = db.connect()
+    try:
+        _require_grant(conn, agent_id, source_bank_id, "memory.read")
+    except FederationError:
+        raise FederationError("not_found") from None
+    seen: set[str] = set()
+    frontier = [(source_bank_id, source_object_ref)]
+    levels = 0
+    consumers = 0
+    while frontier:
+        levels += 1
+        nxt: list[tuple[str, str]] = []
+        for bank, ref in frontier:
+            rows = conn.execute(
+                """
+                SELECT consumer_bank_id, consumer_instance_id FROM cross_bank_dependency
+                WHERE source_bank_id=? AND source_object_ref=?
+                """,
+                (bank, ref),
+            ).fetchall()
+            for row in rows:
+                key = str(row["consumer_bank_id"]) + ":" + str(row["consumer_instance_id"])
+                if key in seen:
+                    continue
+                seen.add(key)
+                consumers += 1
+                nxt.append((str(row["consumer_bank_id"]), str(row["consumer_instance_id"])))
+        frontier = nxt
+        if levels > 8:
+            break
+    return {
+        "affected_consumers": consumers,
+        "dependency_levels": levels - 1 if consumers else 0,
+        "estimated_evaluations": consumers,
+    }
+
+
+def resume_evaluations(db: Any, consumer_bank_id: str) -> dict[str, Any]:
+    """Finish QUEUED or RUNNING rows left by a stopped worker."""
+    _refuse_production(db)
+    conn = db.connect()
+    rows = conn.execute(
+        """
+        SELECT evaluation_id, claim_instance_id FROM claim_evaluation_record
+        WHERE consumer_bank_id=? AND evaluation_status IN ('QUEUED', 'RUNNING')
+        ORDER BY created_at
+        """,
+        (consumer_bank_id,),
+    ).fetchall()
+    done = []
+    for row in rows:
+        result = evaluate_claim(
+            db,
+            str(row["claim_instance_id"]),
+            home_bank_id=consumer_bank_id,
+            reason="resume",
+            expected_revision=None,
+            idempotency_key="resume:" + str(row["evaluation_id"]),
+        )
+        with db.transaction() as tx:
+            tx.execute(
+                """
+                UPDATE claim_evaluation_record
+                SET evaluation_status='COMPLETED', computed_belief=?, completed_at=?, failure_reason=''
+                WHERE evaluation_id=? AND evaluation_status IN ('QUEUED', 'RUNNING')
+                """,
+                (result.get("current_belief"), _now(), row["evaluation_id"]),
+            )
+        done.append(str(row["evaluation_id"]))
+    return {"resumed": done}
+
+
+def record_interrupted(db: Any, *, consumer_bank_id: str, claim_instance_id: str) -> str:
+    _refuse_production(db)
+    evaluation_id = new_id("eval")
+    now = _now()
+    with db.transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO claim_evaluation_record(
+              evaluation_id, consumer_bank_id, claim_instance_id, trigger_event_id,
+              dependency_snapshot, source_revision_snapshot, grant_revision_snapshot,
+              evaluation_status, previous_belief, computed_belief, failure_reason,
+              retry_count, created_at, completed_at
+            ) VALUES (?, ?, ?, NULL, '[]', '{}', '{}', 'RUNNING', NULL, NULL, '', 0, ?, NULL)
+            """,
+            (evaluation_id, consumer_bank_id, claim_instance_id, now),
+        )
+    return evaluation_id
