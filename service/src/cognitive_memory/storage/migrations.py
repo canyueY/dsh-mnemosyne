@@ -1567,6 +1567,17 @@ DELETE FROM schema_migrations WHERE id='037_events_recorded_index';
 
 
 def apply_migrations(conn: sqlite3.Connection) -> list[str]:
+    from pathlib import Path
+
+    from cognitive_memory.storage.production_guard import (
+        refuse_live_production,
+        refuse_production_shaped,
+    )
+
+    for _seq, name, file_path in conn.execute("PRAGMA database_list"):
+        if name == "main" and file_path:
+            refuse_live_production(Path(file_path))
+    refuse_production_shaped(conn)
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS schema_migrations (

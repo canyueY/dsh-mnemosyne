@@ -29,6 +29,9 @@ class Database:
         self.path = Path(path)
         self.startup_read_only = bool(startup_read_only)
         if not self.startup_read_only:
+            from cognitive_memory.storage.production_guard import refuse_live_production
+
+            refuse_live_production(self.path)
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._conn: sqlite3.Connection | None = None
@@ -104,6 +107,9 @@ class Database:
                 self._check_schema_readonly(conn)
                 self._initialized = True
                 return []
+            from cognitive_memory.storage.production_guard import refuse_production_shaped
+
+            refuse_production_shaped(conn)
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             applied = {r[0] for r in conn.execute("SELECT id FROM schema_migrations")} if "schema_migrations" in tables else set()
             pending = [mid for mid, _ in MIGRATIONS if mid not in applied]
