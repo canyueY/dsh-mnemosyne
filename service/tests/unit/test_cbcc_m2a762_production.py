@@ -17,6 +17,7 @@ from cognitive_memory.storage.isolated_037 import IsolatedMigrationError
 from cognitive_memory.storage.migrations import MIGRATIONS
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from cognitive_memory.storage.backup_integrity_gate import content_digest
 from cognitive_memory.storage.production_037 import (
     _identity_view,
     execute_production_037,
@@ -76,8 +77,34 @@ def _snapshot(path: Path) -> dict:
         conn.close()
 
 
+def _is_sqlite(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    with path.open("rb") as handle:
+        return handle.read(16) == b"SQLite format 3\x00"
+
+
+def _freeze_backup(db: Path, dest: Path) -> None:
+    src = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
+    try:
+        if dest.exists():
+            dest.unlink()
+        dst = sqlite3.connect(dest)
+        try:
+            src.backup(dst)
+            dst.execute("PRAGMA synchronous=FULL")
+            dst.execute("PRAGMA journal_mode=WAL").fetchone()
+            dst.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            dst.commit()
+        finally:
+            dst.close()
+    finally:
+        src.close()
+
+
 def _permit(path: Path, backup: Path, *, operation: str = "APPLY_037", snapshot: dict | None = None) -> tuple[dict, dict]:
     current = snapshot or _snapshot(path)
+    backup_ident = file_identity(backup)
     permit = {
         "permit_id": "permit-" + path.name + "-" + operation,
         "expires_at": _now(2),
@@ -92,6 +119,13 @@ def _permit(path: Path, backup: Path, *, operation: str = "APPLY_037", snapshot:
         "operation": operation,
         "backup_sha256": sha256_file(backup),
         "backup_path": str(backup),
+        "backup_recorded_at": _now(-1),
+        "backup_digest": content_digest(backup) if _is_sqlite(backup) else "0" * 64,
+        "backup_identity": {
+            "volume_serial": backup_ident["volume_serial"],
+            "file_index": int(backup_ident["file_index"]),
+            "size": int(backup_ident["size"]),
+        },
         "statement": "037_events_recorded_index",
     }
     approval = sign_permit(
@@ -103,6 +137,8 @@ def _permit(path: Path, backup: Path, *, operation: str = "APPLY_037", snapshot:
 
 def _run(path: Path, backup: Path, audit: Path, **kwargs):
     operation = kwargs.pop("operation", "APPLY_037")
+    if operation == "APPLY_037" and not _is_sqlite(backup):
+        _freeze_backup(path, backup)
     permit, approval = _permit(path, backup, operation=operation)
     permit.update(kwargs.pop("permit_updates", {}))
     if kwargs.pop("rehash", False):
@@ -150,7 +186,6 @@ class ProductionEntryTests(unittest.TestCase):
             db = base / "memory.db"
             backup = base / "backup.db"
             _seed(db)
-            backup.write_bytes(db.read_bytes())
             audit = base / "audit.jsonl"
             applied = _run(db, backup, audit)
             self.assertTrue(applied["committed"])

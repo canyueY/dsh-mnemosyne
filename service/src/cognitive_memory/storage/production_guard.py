@@ -92,6 +92,60 @@ def required_free_bytes(*, database_bytes: int, backup_bytes: int) -> int:
     return backup_bytes + database_bytes + database_bytes
 
 
+def space_budget(
+    *,
+    database_bytes: int,
+    backup_bytes: int,
+    restore_bytes: int,
+    database_volume: str,
+    backup_volume: str,
+    restore_volume: str,
+) -> dict:
+    """Bytes that must still be free on each volume before 037 can start.
+
+    The restore proof needs its own copy. That copy is charged to the volume
+    that will hold it, not hidden inside the historical database-volume total.
+    """
+    charges: dict[str, int] = {}
+
+    def add(volume: str, amount: int) -> None:
+        charges[volume] = charges.get(volume, 0) + int(amount)
+
+    add(database_volume, int(database_bytes) + int(database_bytes))
+    if backup_volume == database_volume:
+        add(database_volume, int(backup_bytes))
+    add(restore_volume, int(restore_bytes))
+    return charges
+
+
+def volume_serial(path: Path) -> str:
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetVolumePathNameW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD]
+    kernel.GetVolumePathNameW.restype = wintypes.BOOL
+    kernel.GetVolumeInformationW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.LPWSTR,
+        wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD),
+        ctypes.POINTER(wintypes.DWORD),
+        ctypes.POINTER(wintypes.DWORD),
+        wintypes.LPWSTR,
+        wintypes.DWORD,
+    ]
+    kernel.GetVolumeInformationW.restype = wintypes.BOOL
+    target = path if path.exists() else path.parent
+    root = ctypes.create_unicode_buffer(1024)
+    if not kernel.GetVolumePathNameW(str(target), root, 1024):
+        raise OSError("volume path failed")
+    serial = wintypes.DWORD()
+    if not kernel.GetVolumeInformationW(root.value, None, 0, ctypes.byref(serial), None, None, None, 0):
+        raise OSError("volume information failed")
+    return f"{int(serial.value):08X}"
+
+
 def is_live_production(path: Path) -> bool:
     candidate = Path(path)
     try:

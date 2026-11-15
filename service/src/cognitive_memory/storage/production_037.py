@@ -19,6 +19,7 @@ from cognitive_memory.storage.isolated_037 import (
     _precondition,
 )
 from cognitive_memory.storage.production_guard import (
+    ProductionMigrationForbidden,
     file_identity,
     is_reparse_point,
     refuse_live_production,
@@ -40,6 +41,9 @@ PERMIT_KEYS = {
     "operation",
     "backup_sha256",
     "backup_path",
+    "backup_recorded_at",
+    "backup_digest",
+    "backup_identity",
     "statement",
 }
 IDENTITY_KEYS = {
@@ -150,6 +154,14 @@ def verify_approval(permit: dict, approval: dict, *, observed_commit: str, now: 
     window = permit["maintenance_window"]
     if moment < _parse_time(window["not_before"]) or moment >= _parse_time(window["not_after"]):
         raise IsolatedMigrationError("outside_maintenance_window", committed=False)
+    recorded = _parse_time(permit["backup_recorded_at"])
+    if recorded > moment:
+        raise IsolatedMigrationError("backup_recorded_at_invalid", committed=False)
+    identity = permit["backup_identity"]
+    if set(identity) != {"volume_serial", "file_index", "size"}:
+        raise IsolatedMigrationError("permit_shape", committed=False)
+    if not isinstance(permit["backup_digest"], str) or len(permit["backup_digest"]) != 64:
+        raise IsolatedMigrationError("permit_shape", committed=False)
     return digest
 
 
@@ -194,24 +206,28 @@ def execute_production_037(
     prepare_locked=None,
     after_claim=None,
     after_commit=None,
+    restore_parent: Path | None = None,
+    before_backup_recheck=None,
 ) -> dict:
     """Apply or roll back 037. The signed approval is only read, never updated."""
+    from cognitive_memory.storage.backup_integrity_gate import assert_space, enforce_backup_gate
     from cognitive_memory.storage.permit_ledger import PermitError, PermitLedger
     from cognitive_memory.storage.production_authorization import verify_signature
-    from cognitive_memory.storage.production_guard import required_free_bytes, volume_free_bytes
+    from cognitive_memory.storage.production_change_review import (
+        LIVE_PRODUCTION_MODE,
+        PRODUCTION_EXECUTION_APPROVED,
+    )
 
     target = Path(db_path)
     refuse_live_production(target)
+    if LIVE_PRODUCTION_MODE != "closed" or PRODUCTION_EXECUTION_APPROVED:
+        raise ProductionMigrationForbidden("live_production_mode_closed")
     if is_reparse_point(target):
         raise IsolatedMigrationError("reparse_point", committed=False)
     digest = verify_signature(permit, approval, now=now)
     verify_approval(permit, approval, observed_commit=observed_commit, now=now)
     backup = Path(permit["backup_path"])
-    if not backup.is_file():
-        raise IsolatedMigrationError("backup_missing", committed=False)
-    if sha256_file(backup) != permit["backup_sha256"]:
-        raise IsolatedMigrationError("backup_sha256_mismatch", committed=False)
-    if file_identity(backup)["file_index"] == file_identity(target)["file_index"]:
+    if backup.is_file() and file_identity(backup)["file_index"] == file_identity(target)["file_index"]:
         raise IsolatedMigrationError("backup_is_target", committed=False)
     before = _identity_view(target)
     if not _same_identity(before, _expected_identity(permit)):
@@ -235,14 +251,17 @@ def execute_production_037(
         raise IsolatedMigrationError("already_present", committed=False)
     if not applying and not (observed["state"]["has_index"] and has_row):
         raise IsolatedMigrationError("rollback_requires_consistent_037", committed=False)
-    free = volume_free_bytes(target)
-    needed = required_free_bytes(database_bytes=before["size"], backup_bytes=backup.stat().st_size)
-    if free < needed:
-        raise IsolatedMigrationError(
-            "insufficient_space",
-            committed=False,
-            durable={"free": free, "required": needed},
-        )
+    backup_evidence = enforce_backup_gate(
+        target=target,
+        backup=backup,
+        expected_sha256=permit["backup_sha256"],
+        expected_digest=permit["backup_digest"],
+        backup_identity=permit["backup_identity"],
+        identify_open=sqlite_handle_identity,
+        restore_parent=restore_parent,
+        before_recheck=before_backup_recheck,
+    )
+    space = assert_space(target, backup, Path(restore_parent) if restore_parent else backup.parent)
     ledger = PermitLedger(ledger_path)
     try:
         ledger.approve(permit["permit_id"], digest, permit["operation"])
@@ -315,6 +334,8 @@ def execute_production_037(
             "permit_sha256": digest,
             "permit_state": "COMMITTED",
             "approval_unchanged": True,
+            "backup_gate": backup_evidence,
+            "space": space,
         }
         try:
             _audit(audit_path, {"phase": "execution_committed", **result})

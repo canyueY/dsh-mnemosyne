@@ -14,7 +14,7 @@ from cognitive_memory.storage.permit_ledger import PermitLedger
 from cognitive_memory.storage.production_037 import recover_production_037, sqlite_handle_identity
 from cognitive_memory.storage.production_authorization import sign_permit
 from cognitive_memory.storage.production_guard import file_identity, required_free_bytes
-from test_cbcc_m2a762_production import SIGNER, _now, _permit, _run, _seed, _state
+from test_cbcc_m2a762_production import SIGNER, _freeze_backup, _now, _permit, _run, _seed, _state
 
 
 class AuthorizationTests(unittest.TestCase):
@@ -128,7 +128,7 @@ class AuthorizationTests(unittest.TestCase):
             db = base / "memory.db"
             backup = base / "backup.db"
             _seed(db)
-            backup.write_bytes(b"backup")
+            _freeze_backup(db, backup)
             permit, _approval = _permit(db, backup)
             ledger = PermitLedger(base / "ledger.db")
             from cognitive_memory.storage.production_037 import permit_sha256

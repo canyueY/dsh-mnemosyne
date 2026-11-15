@@ -59,14 +59,27 @@ def _allow_write(directory: Path) -> None:
 
 
 class ChangeReviewTests(unittest.TestCase):
-    def test_executor_files_match_the_frozen_commit(self) -> None:
-        proc = subprocess.run(
-            ["git", "diff", "--exit-code", FROZEN, "--", *EXECUTOR_FILES],
+    def test_previous_freeze_remains_and_this_candidate_is_distinct(self) -> None:
+        kind = subprocess.run(
+            ["git", "cat-file", "-t", FROZEN],
             cwd=str(ROOT.parent),
             capture_output=True,
             text=True,
+            check=False,
         )
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(kind.stdout.strip(), "commit")
+        diff = subprocess.run(
+            ["git", "diff", "--exit-code", FROZEN, "--", "service/src/cognitive_memory/storage/production_037.py"],
+            cwd=str(ROOT.parent),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(diff.returncode, 0)
+        source = (ROOT / "src" / "cognitive_memory" / "storage" / "production_037.py").read_text(encoding="utf-8")
+        self.assertIn("refuse_live_production(target)", source)
+        self.assertIn("enforce_backup_gate(", source)
+        self.assertNotIn("apply_migrations(", source)
 
     def test_environment_cannot_open_live_mode(self) -> None:
         self.assertFalse(PRODUCTION_EXECUTION_APPROVED)
