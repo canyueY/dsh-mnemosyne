@@ -208,6 +208,7 @@ def execute_production_037(
     after_commit=None,
     restore_parent: Path | None = None,
     before_backup_recheck=None,
+    after_restore_file=None,
 ) -> dict:
     """Apply or roll back 037. The signed approval is only read, never updated."""
     from cognitive_memory.storage.backup_integrity_gate import assert_space, enforce_backup_gate
@@ -260,6 +261,7 @@ def execute_production_037(
         identify_open=sqlite_handle_identity,
         restore_parent=restore_parent,
         before_recheck=before_backup_recheck,
+        after_restore_file=after_restore_file,
     )
     space = assert_space(target, backup, Path(restore_parent) if restore_parent else backup.parent)
     ledger = PermitLedger(ledger_path)

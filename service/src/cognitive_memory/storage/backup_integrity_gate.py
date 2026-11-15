@@ -133,6 +133,8 @@ def enforce_backup_gate(
     identify_open,
     restore_parent: Path | None = None,
     before_recheck=None,
+    after_restore_file=None,
+    during_first_read=None,
     fault: str | None = None,
 ) -> dict:
     """Prove the backup file, its bytes, and a restored copy. No permit is touched.
@@ -159,7 +161,7 @@ def enforce_backup_gate(
         )
     hashed = time.perf_counter()
     try:
-        actual_sha = sha256_file(backup)
+        actual_sha = _hash_file(backup, during_first_read)
     except OSError as exc:
         raise IsolatedMigrationError("backup_unreadable", committed=False) from exc
     timings["sha256"] = round(time.perf_counter() - hashed, 3)
@@ -191,7 +193,7 @@ def enforce_backup_gate(
         )
     restored_at = time.perf_counter()
     try:
-        restored_digest = _restore_and_digest(backup, parent, fault)
+        restored_digest = _restore_and_digest(backup, parent, fault, after_restore_file)
     except IsolatedMigrationError:
         raise
     except OSError as exc:
@@ -263,7 +265,24 @@ def _require_backup_database(backup: Path, identity: dict, identify_open) -> Non
         conn.close()
 
 
-def _restore_and_digest(backup: Path, parent: Path, fault: str | None) -> str:
+def _hash_file(path: Path, during_first_read) -> str:
+    """Hash the backup. A callback can observe the open read; it cannot skip the hash."""
+    if during_first_read is None:
+        return sha256_file(path)
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        index = 0
+        while True:
+            during_first_read(index, handle)
+            chunk = handle.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+            index += 1
+    return digest.hexdigest()
+
+
+def _restore_and_digest(backup: Path, parent: Path, fault: str | None, after_restore_file=None) -> str:
     parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=parent, prefix="restore-proof-") as tmp:
         if fault:
@@ -288,6 +307,8 @@ def _restore_and_digest(backup: Path, parent: Path, fault: str | None) -> str:
                 src.close()
             if dst is not None:
                 dst.close()
+        if after_restore_file is not None:
+            after_restore_file(restored)
         _open_ok(restored)
         return content_digest(restored, immutable=True)
 
