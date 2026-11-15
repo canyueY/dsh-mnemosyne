@@ -158,9 +158,6 @@ class TrustGovernanceTests(unittest.TestCase):
             changed = json.loads(json.dumps(execution))
             changed["body"]["permit"]["backup_sha256"] = "a" * 64
             attempt(operation, changed)
-            set_lifecycle(registry, "approver", 1, "REVOKED")
-            attempt(operation, execution)
-            set_lifecycle(registry, "approver", 1, "ACTIVE")
             set_lifecycle(registry, "executor", 1, "SUSPENDED")
             attempt(operation, execution)
             set_lifecycle(registry, "executor", 1, "ACTIVE")
@@ -168,14 +165,21 @@ class TrustGovernanceTests(unittest.TestCase):
             stale_meta = {"authorizer": "rehearsal", "authorized_at": _now(-3), "valid_from": _now(-3), "valid_until": _now(-2)}
             stale_operation = issue_operation(stale[1]["body"], approver, **stale_meta)
             attempt(stale_operation, stale[2])
-            set_lifecycle(registry, "executor", 1, "EXPIRED")
-            attempt(operation, execution)
-            set_lifecycle(registry, "executor", 1, "ACTIVE")
             expired = _documents(db, backup, approver, executor, approval_id="expired-window")
             expired[1]["body"]["maintenance_window"] = {"not_before": _now(-5), "not_after": _now(-4)}
             expired[1]["body"]["legacy_operation"]["maintenance_window"] = expired[1]["body"]["maintenance_window"]
             resigned = issue_operation(expired[1]["body"], approver, authorizer="rehearsal", authorized_at=_now(), valid_from=_now(-1), valid_until=_now(2))
             attempt(resigned, expired[2])
+            set_lifecycle(registry, "executor", 1, "EXPIRED")
+            attempt(operation, execution)
+            with self.assertRaises(IsolatedMigrationError) as expired_anchor:
+                set_lifecycle(registry, "executor", 1, "ACTIVE")
+            self.assertEqual(str(expired_anchor.exception), "expired_anchor_not_restored")
+            set_lifecycle(registry, "approver", 1, "REVOKED")
+            attempt(operation, execution)
+            with self.assertRaises(IsolatedMigrationError) as revoked_anchor:
+                set_lifecycle(registry, "approver", 1, "ACTIVE")
+            self.assertEqual(str(revoked_anchor.exception), "revoked_anchor_not_restored")
 
     def test_revision_enterprise_and_commit_are_enforced(self) -> None:
         approver = Ed25519PrivateKey.generate()

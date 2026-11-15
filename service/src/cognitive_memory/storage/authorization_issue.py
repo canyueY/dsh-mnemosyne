@@ -65,6 +65,7 @@ def build_signed(
     expected_diff: dict,
     target_path: str,
     signer_revision: int = 1,
+    executor_revision: int | None = None,
     meta: dict,
 ) -> tuple[dict, dict]:
     """Sign the full approval and the full permit. The caller supplies the keys."""
@@ -107,7 +108,7 @@ def build_signed(
         "expires_at": meta["valid_until"],
         "signer_anchor_id": executor_id,
         "signer_fingerprint": public_parts(executor_key)[1],
-        "signer_revision": signer_revision,
+        "signer_revision": signer_revision if executor_revision is None else executor_revision,
         "permit": permit,
     }
     return issue_operation(operation_body, approver_key, **meta), issue_permit(permit_body, executor_key, **meta)

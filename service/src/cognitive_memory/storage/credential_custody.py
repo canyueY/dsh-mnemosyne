@@ -7,6 +7,7 @@ hardware boundary: anyone who can run as this Windows user can read it.
 from __future__ import annotations
 
 import ctypes
+import json
 from ctypes import wintypes
 
 from cognitive_memory.storage.admitted_037 import PRODUCTION_PURPOSE
@@ -77,12 +78,96 @@ def store_seed(purpose: str, anchor_id: str, revision: int, seed: bytes) -> None
         raise OSError("credential write failed " + str(ctypes.get_last_error()))
 
 
+def _meta_target(purpose: str, anchor_id: str, revision: int) -> str:
+    return credential_target(purpose, anchor_id, revision) + "/meta"
+
+
+def _write_blob(target: str, blob: bytes, comment: str) -> None:
+    buffer = ctypes.create_string_buffer(bytes(blob), len(blob))
+    credential = _CREDENTIAL()
+    credential.Type = _CRED_TYPE_GENERIC
+    credential.TargetName = target
+    credential.CredentialBlobSize = len(blob)
+    credential.CredentialBlob = ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char))
+    credential.Persist = _CRED_PERSIST_LOCAL_MACHINE
+    credential.UserName = "mnemosyne-037-signer"
+    credential.Comment = comment
+    if not _advapi32().CredWriteW(ctypes.byref(credential), 0):
+        raise IsolatedMigrationError("credential_store_unavailable", committed=False)
+
+
+def _credential_error() -> int:
+    return int(ctypes.get_last_error())
+
+
+def _read_blob(target: str) -> bytes | None:
+    pointer = ctypes.POINTER(_CREDENTIAL)()
+    library = _advapi32()
+    if not library.CredReadW(target, _CRED_TYPE_GENERIC, 0, ctypes.byref(pointer)):
+        error = _credential_error()
+        if error == 1168:
+            return None
+        raise IsolatedMigrationError("credential_store_unavailable", committed=False)
+    try:
+        record = pointer.contents
+        if not record.CredentialBlob:
+            return b""
+        return ctypes.string_at(record.CredentialBlob, int(record.CredentialBlobSize))
+    finally:
+        library.CredFree(pointer)
+
+
+def write_custody(purpose: str, anchor_id: str, revision: int, *, role: str, created_at: str, lifecycle: str = "ACTIVE") -> dict:
+    """Record custody metadata. This blob never contains the signing seed."""
+    if lifecycle not in {"ACTIVE", "SUSPENDED", "EXPIRED", "REVOKED"}:
+        raise IsolatedMigrationError("trust_anchor_malformed", committed=False)
+    reference = credential_target(purpose, anchor_id, revision)
+    current = read_custody(purpose, anchor_id, revision)
+    if current and current["lifecycle"] == "REVOKED" and lifecycle != "REVOKED":
+        raise IsolatedMigrationError("revoked_credential_not_restored", committed=False)
+    meta = {
+        "anchor_id": anchor_id,
+        "purpose": purpose,
+        "role": role,
+        "revision": int(revision),
+        "credential_reference": reference,
+        "created_at": created_at,
+        "lifecycle": lifecycle,
+    }
+    _write_blob(_meta_target(purpose, anchor_id, revision), json.dumps(meta, sort_keys=True).encode("utf-8"), "037 custody metadata")
+    return meta
+
+
+def read_custody(purpose: str, anchor_id: str, revision: int) -> dict | None:
+    raw = _read_blob(_meta_target(purpose, anchor_id, revision))
+    if raw is None:
+        return None
+    try:
+        meta = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise IsolatedMigrationError("credential_store_unavailable", committed=False) from exc
+    if int(meta.get("revision", -1)) != int(revision):
+        raise IsolatedMigrationError("credential_revision_mismatch", committed=False)
+    return meta
+
+
 def load_seed(purpose: str, anchor_id: str, revision: int) -> bytes:
+    meta = read_custody(purpose, anchor_id, revision)
+    if meta is not None:
+        if meta["lifecycle"] == "REVOKED":
+            raise IsolatedMigrationError("credential_revoked", committed=False)
+        if meta["lifecycle"] == "SUSPENDED":
+            raise IsolatedMigrationError("credential_suspended", committed=False)
+        if meta["lifecycle"] != "ACTIVE":
+            raise IsolatedMigrationError("credential_expired", committed=False)
     target = credential_target(purpose, anchor_id, revision)
     pointer = ctypes.POINTER(_CREDENTIAL)()
     library = _advapi32()
     if not library.CredReadW(target, _CRED_TYPE_GENERIC, 0, ctypes.byref(pointer)):
-        raise IsolatedMigrationError("signing_seed_missing", committed=False)
+        error = _credential_error()
+        if error == 1168:
+            raise IsolatedMigrationError("signing_seed_missing", committed=False)
+        raise IsolatedMigrationError("credential_store_unavailable", committed=False)
     try:
         record = pointer.contents
         size = int(record.CredentialBlobSize)
@@ -94,5 +179,18 @@ def load_seed(purpose: str, anchor_id: str, revision: int) -> bytes:
 
 
 def delete_seed(purpose: str, anchor_id: str, revision: int) -> None:
-    target = credential_target(purpose, anchor_id, revision)
-    _advapi32().CredDeleteW(target, _CRED_TYPE_GENERIC, 0)
+    library = _advapi32()
+    library.CredDeleteW(credential_target(purpose, anchor_id, revision), _CRED_TYPE_GENERIC, 0)
+    library.CredDeleteW(_meta_target(purpose, anchor_id, revision), _CRED_TYPE_GENERIC, 0)
+
+
+def verify_custody(purpose: str, anchor_id: str, revision: int) -> dict:
+    """Return custody metadata only. The signing seed is not included."""
+    meta = read_custody(purpose, anchor_id, revision)
+    if meta is None:
+        raise IsolatedMigrationError("signing_seed_missing", committed=False)
+    seed = load_seed(purpose, anchor_id, revision)
+    if len(seed) != 32:
+        raise IsolatedMigrationError("signing_seed_invalid", committed=False)
+    del seed
+    return {key: meta[key] for key in ("anchor_id", "purpose", "role", "revision", "credential_reference", "created_at", "lifecycle")}

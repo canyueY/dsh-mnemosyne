@@ -2,6 +2,7 @@
 """Public trust registry. Private keys are never stored here."""
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,29 +35,110 @@ def empty_registry(mode: str = "Personal") -> dict:
     return {"governance_mode": mode, "anchors": []}
 
 
+def _seal_path(path: Path) -> Path:
+    return Path(str(path) + ".seal")
+
+
+def _journal_path(path: Path) -> Path:
+    return Path(str(path) + ".revocations.jsonl")
+
+
+def _refuse_production(path: Path) -> None:
+    if Path(path).resolve() == PRODUCTION_TRUST_REGISTRY.resolve():
+        raise IsolatedMigrationError("production_registry_not_confirmed", committed=False)
+
+
+def publish_registry(temporary: Path, registry: Path) -> None:
+    temporary.replace(registry)
+
+
+def _remember_revocation(path: Path, record: dict, when: str) -> None:
+    journal = _journal_path(path)
+    line = json.dumps({
+        "anchor_id": record["anchor_id"],
+        "fingerprint": record["fingerprint"],
+        "revision": int(record["revision"]),
+        "revoked_at": when,
+    }, sort_keys=True)
+    with journal.open("a", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+
+
+def _assert_not_rolled_back(path: Path, document: dict) -> None:
+    journal = _journal_path(path)
+    if not journal.is_file():
+        return
+    revoked = set()
+    for line in journal.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+            revoked.add(str(item["fingerprint"]))
+        except (json.JSONDecodeError, KeyError, TypeError) as exc:
+            raise IsolatedMigrationError("trust_anchor_malformed", committed=False) from exc
+    for record in document["anchors"]:
+        if record.get("lifecycle") == "ACTIVE" and record.get("fingerprint") in revoked:
+            raise IsolatedMigrationError("registry_rolled_back", committed=False)
+
+
+def verify_public_material(record: dict) -> None:
+    import base64
+    try:
+        raw = base64.b64decode(str(record["public_key"]), validate=True)
+    except Exception as exc:
+        raise IsolatedMigrationError("public_key_malformed", committed=False) from exc
+    if len(raw) != 32 or hashlib.sha256(raw).hexdigest() != record.get("fingerprint"):
+        raise IsolatedMigrationError("fingerprint_mismatch", committed=False)
+
+
+def assert_clock(document: dict, now: datetime) -> None:
+    created = [_stamp(item["created_at"]) for item in document["anchors"]]
+    if created and now < min(created):
+        raise IsolatedMigrationError("trust_clock_rejected", committed=False)
+
+
 def load_registry(path: Path) -> dict:
     registry = Path(path)
-    if registry.resolve() == PRODUCTION_TRUST_REGISTRY.resolve():
-        raise IsolatedMigrationError("production_registry_not_confirmed", committed=False)
+    _refuse_production(registry)
     if not registry.is_file():
         raise IsolatedMigrationError("trust_anchor_missing", committed=False)
     try:
-        loaded = json.loads(registry.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        raw = registry.read_bytes()
+    except OSError as exc:
+        raise IsolatedMigrationError("trust_anchor_malformed", committed=False) from exc
+    seal = _seal_path(registry)
+    if not seal.is_file():
+        raise IsolatedMigrationError("registry_seal_missing", committed=False)
+    try:
+        recorded = seal.read_text(encoding="ascii").strip()
+    except OSError as exc:
+        raise IsolatedMigrationError("registry_seal_missing", committed=False) from exc
+    if recorded != hashlib.sha256(raw).hexdigest():
+        raise IsolatedMigrationError("registry_replaced", committed=False)
+    try:
+        loaded = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
         raise IsolatedMigrationError("trust_anchor_malformed", committed=False) from exc
     if loaded.get("governance_mode") not in MODES or not isinstance(loaded.get("anchors"), list):
         raise IsolatedMigrationError("trust_anchor_malformed", committed=False)
+    _assert_not_rolled_back(registry, loaded)
     return loaded
 
 
 def save_registry(path: Path, document: dict) -> None:
     registry = Path(path)
-    if registry.resolve() == PRODUCTION_TRUST_REGISTRY.resolve():
-        raise IsolatedMigrationError("production_registry_not_confirmed", committed=False)
+    _refuse_production(registry)
     registry.parent.mkdir(parents=True, exist_ok=True)
     temporary = registry.with_suffix(registry.suffix + ".tmp")
-    temporary.write_text(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
-    temporary.replace(registry)
+    raw = json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8")
+    temporary.write_bytes(raw)
+    try:
+        publish_registry(temporary, registry)
+    except OSError as exc:
+        temporary.unlink(missing_ok=True)
+        raise IsolatedMigrationError("registry_write_failed", committed=False) from exc
+    _seal_path(registry).write_text(hashlib.sha256(raw).hexdigest(), encoding="ascii")
 
 
 def _records(document: dict, anchor_id: str) -> list[dict]:
@@ -81,8 +163,8 @@ def assert_pair(document: dict, approver: dict, executor: dict) -> None:
 
 
 def register_anchor(path: Path, record: dict, *, mode: str | None = None) -> dict:
-    if Path(path).resolve() == PRODUCTION_TRUST_REGISTRY.resolve():
-        raise IsolatedMigrationError("production_registry_not_confirmed", committed=False)
+    _refuse_production(path)
+    verify_public_material(record)
     if set(record) != FIELDS or record["role"] not in ROLES or record["lifecycle"] != "ACTIVE":
         raise IsolatedMigrationError("trust_anchor_malformed", committed=False)
     if record["revision"] != 1 or record["revoked_at"] is not None:
@@ -116,8 +198,10 @@ def rotate_anchor(path: Path, anchor_id: str, replacement: dict, *, now: datetim
     created["revision"] = int(current["revision"]) + 1
     created["lifecycle"] = "ACTIVE"
     created["revoked_at"] = None
+    verify_public_material(created)
     if set(created) != FIELDS:
         raise IsolatedMigrationError("trust_anchor_malformed", committed=False)
+    _remember_revocation(path, current, _now(now))
     document["anchors"].append(created)
     save_registry(path, document)
     return created
@@ -130,9 +214,14 @@ def set_lifecycle(path: Path, anchor_id: str, revision: int, lifecycle: str, *, 
     found = False
     for item in document["anchors"]:
         if item["anchor_id"] == anchor_id and int(item["revision"]) == int(revision):
-            item["lifecycle"] = lifecycle
+            if item["lifecycle"] == "REVOKED" and lifecycle != "REVOKED":
+                raise IsolatedMigrationError("revoked_anchor_not_restored", committed=False)
+            if item["lifecycle"] == "EXPIRED" and lifecycle == "ACTIVE":
+                raise IsolatedMigrationError("expired_anchor_not_restored", committed=False)
             if lifecycle == "REVOKED":
                 item["revoked_at"] = _now(now)
+                _remember_revocation(path, item, item["revoked_at"])
+            item["lifecycle"] = lifecycle
             found = True
     if not found:
         raise IsolatedMigrationError("trust_anchor_not_admitted", committed=False)

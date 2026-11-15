@@ -22,6 +22,7 @@ from cognitive_memory.storage.production_guard import LIVE_PATH, ProductionMigra
 from cognitive_memory.storage.trust_registry import (
     active_anchor,
     anchor_by_revision,
+    assert_clock,
     assert_pair,
     load_registry,
     project_executor_trust,
@@ -45,6 +46,7 @@ def _ignore_environment() -> None:
         os.environ.get("MNEMOSYNE_GOVERNANCE_MODE"),
         os.environ.get("MNEMOSYNE_ALLOW_LIVE"),
         os.environ.get("MNEMOSYNE_037_EXECUTE"),
+        os.environ.get("MNEMOSYNE_TRUST_BYPASS"),
     )
     if unused is None:
         raise ProductionMigrationForbidden("live_production_mode_closed")
@@ -123,6 +125,7 @@ def execute_governed_037(
         raise IsolatedMigrationError("production_registry_not_confirmed", committed=False)
     moment = now or datetime.now(timezone.utc)
     registry = load_registry(registry_path)
+    assert_clock(registry, moment)
     operation = _verify_document(operation_document, "operation_approver", now=moment)
     permit_body = _verify_document(permit_document, "execution_permit", now=moment)
     if set(operation) != OPERATION_FIELDS or set(permit_body) != PERMIT_FIELDS:
