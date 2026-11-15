@@ -210,7 +210,34 @@ def execute_production_037(
     before_backup_recheck=None,
     after_restore_file=None,
 ) -> dict:
-    """Apply or roll back 037. The signed approval is only read, never updated."""
+    """Apply or roll back 037. This entry always refuses the live database."""
+    refuse_live_production(Path(db_path))
+    return _execute_bound_037(
+        db_path, permit, approval, observed_commit=observed_commit, audit_path=audit_path,
+        ledger_path=ledger_path, now=now, before_open=before_open, prepare_locked=prepare_locked,
+        after_claim=after_claim, after_commit=after_commit, restore_parent=restore_parent,
+        before_backup_recheck=before_backup_recheck, after_restore_file=after_restore_file,
+    )
+
+
+def _execute_bound_037(
+    db_path: Path,
+    permit: dict,
+    approval: dict,
+    *,
+    observed_commit: str,
+    audit_path: Path,
+    ledger_path: Path,
+    now: datetime | None = None,
+    before_open=None,
+    prepare_locked=None,
+    after_claim=None,
+    after_commit=None,
+    restore_parent: Path | None = None,
+    before_backup_recheck=None,
+    after_restore_file=None,
+) -> dict:
+    """Run 037 after the caller has finished admission. Not a public bypass."""
     from cognitive_memory.storage.backup_integrity_gate import assert_space, enforce_backup_gate
     from cognitive_memory.storage.permit_ledger import PermitError, PermitLedger
     from cognitive_memory.storage.production_authorization import verify_signature
@@ -220,7 +247,6 @@ def execute_production_037(
     )
 
     target = Path(db_path)
-    refuse_live_production(target)
     if LIVE_PRODUCTION_MODE != "closed" or PRODUCTION_EXECUTION_APPROVED:
         raise ProductionMigrationForbidden("live_production_mode_closed")
     if is_reparse_point(target):
