@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -126,6 +127,31 @@ def load_registry(path: Path) -> dict:
     return loaded
 
 
+LAST_DIRECTORY_SYNC = "not_attempted"
+
+
+def _sync_written_file(temporary: Path) -> str:
+    """Flush the file. Windows does not provide a reliable directory fsync."""
+    global LAST_DIRECTORY_SYNC
+    with temporary.open("rb+") as handle:
+        handle.flush()
+        os.fsync(handle.fileno())
+    try:
+        descriptor = os.open(str(temporary.parent), os.O_RDONLY)
+    except OSError:
+        LAST_DIRECTORY_SYNC = "file_fsync_only"
+        return LAST_DIRECTORY_SYNC
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        LAST_DIRECTORY_SYNC = "file_fsync_only"
+        return LAST_DIRECTORY_SYNC
+    finally:
+        os.close(descriptor)
+    LAST_DIRECTORY_SYNC = "directory_fsync"
+    return LAST_DIRECTORY_SYNC
+
+
 def save_registry(path: Path, document: dict) -> None:
     registry = Path(path)
     _refuse_production(registry)
@@ -133,6 +159,7 @@ def save_registry(path: Path, document: dict) -> None:
     temporary = registry.with_suffix(registry.suffix + ".tmp")
     raw = json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8")
     temporary.write_bytes(raw)
+    _sync_written_file(temporary)
     try:
         publish_registry(temporary, registry)
     except OSError as exc:
