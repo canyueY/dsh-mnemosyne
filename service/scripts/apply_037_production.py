@@ -31,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--permit", required=True)
     parser.add_argument("--approval", required=True)
     parser.add_argument("--audit", required=True)
+    parser.add_argument("--ledger", required=True)
     args = parser.parse_args(argv)
     try:
         permit = json.loads(Path(args.permit).read_text(encoding="utf-8"))
@@ -41,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
             approval,
             observed_commit=_head(),
             audit_path=Path(args.audit),
+            ledger_path=Path(args.ledger),
         )
     except ProductionMigrationForbidden as exc:
         print(json.dumps({"error": str(exc), "committed": False}, ensure_ascii=False))

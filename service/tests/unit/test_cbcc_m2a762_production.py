@@ -15,10 +15,13 @@ from pathlib import Path
 
 from cognitive_memory.storage.isolated_037 import IsolatedMigrationError
 from cognitive_memory.storage.migrations import MIGRATIONS
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
 from cognitive_memory.storage.production_037 import (
+    _identity_view,
     execute_production_037,
-    permit_sha256,
 )
+from cognitive_memory.storage.production_authorization import sign_permit
 from cognitive_memory.storage.production_guard import (
     LIVE_PATH,
     ProductionMigrationForbidden,
@@ -32,6 +35,7 @@ PREFIX = [
     mid for mid, _sql in MIGRATIONS[: [mid for mid, _sql in MIGRATIONS].index("034_tms_home_bank_grant_revision") + 1]
 ]
 HEAD = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(ROOT), text=True).strip()
+SIGNER = Ed25519PrivateKey.generate()
 
 
 def _now(offset_hours: int = 0) -> str:
@@ -66,29 +70,23 @@ def _snapshot(path: Path) -> dict:
             "indexes": [row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='index' ORDER BY name"
             )],
-            "identity": {
-                "volume_serial": ident["volume_serial"],
-                "file_index": int(ident["file_index"]),
-                "size": int(ident["size"]),
-                "links": int(ident["links"]),
-                "sha256": sha256_file(path),
-            },
+            "identity": _identity_view(path),
         }
     finally:
         conn.close()
 
 
-def _permit(path: Path, backup: Path, *, operation: str = "apply", snapshot: dict | None = None) -> tuple[dict, dict]:
+def _permit(path: Path, backup: Path, *, operation: str = "APPLY_037", snapshot: dict | None = None) -> tuple[dict, dict]:
     current = snapshot or _snapshot(path)
     permit = {
-        "permit_id": "permit-037-test",
+        "permit_id": "permit-" + path.name + "-" + operation,
         "expires_at": _now(2),
         "git_commit": HEAD,
         "maintenance_window": {"not_before": _now(-1), "not_after": _now(2)},
         "target_identity": current["identity"],
         "migrations": current["migrations"],
         "indexes": current["indexes"],
-        "sql": "CREATE INDEX idx_events_recorded ON events(recorded_at, event_id)" if operation == "apply"
+        "sql": "CREATE INDEX idx_events_recorded ON events(recorded_at, event_id)" if operation == "APPLY_037"
         else "DROP INDEX idx_events_recorded",
         "migration_id": "037_events_recorded_index",
         "operation": operation,
@@ -96,22 +94,25 @@ def _permit(path: Path, backup: Path, *, operation: str = "apply", snapshot: dic
         "backup_path": str(backup),
         "statement": "037_events_recorded_index",
     }
-    approval = {
-        "decision": "approved",
-        "permit_id": permit["permit_id"],
-        "permit_sha256": permit_sha256(permit),
-    }
+    approval = sign_permit(
+        permit, SIGNER, authorizer="rehearsal-signer", authorized_at=_now(),
+        valid_from=_now(-1), valid_until=_now(2),
+    )
     return permit, approval
 
 
 def _run(path: Path, backup: Path, audit: Path, **kwargs):
-    operation = kwargs.pop("operation", "apply")
+    operation = kwargs.pop("operation", "APPLY_037")
     permit, approval = _permit(path, backup, operation=operation)
     permit.update(kwargs.pop("permit_updates", {}))
     if kwargs.pop("rehash", False):
-        approval["permit_sha256"] = permit_sha256(permit)
+        approval = sign_permit(
+            permit, SIGNER, authorizer="rehearsal-signer", authorized_at=_now(),
+            valid_from=_now(-1), valid_until=_now(2),
+        )
+    ledger = kwargs.pop("ledger_path", audit.parent / "ledger.db")
     return execute_production_037(
-        path, permit, approval, observed_commit=HEAD, audit_path=audit, **kwargs
+        path, permit, approval, observed_commit=HEAD, audit_path=audit, ledger_path=ledger, **kwargs
     )
 
 
@@ -138,7 +139,8 @@ class ProductionEntryTests(unittest.TestCase):
             before = LIVE_PATH.stat().st_size
             with self.assertRaises(ProductionMigrationForbidden):
                 execute_production_037(
-                    LIVE_PATH, {}, {}, observed_commit=HEAD, audit_path=Path(tmp) / "audit.jsonl"
+                    LIVE_PATH, {}, {}, observed_commit=HEAD, audit_path=Path(tmp) / "audit.jsonl",
+                    ledger_path=Path(tmp) / "ledger.db",
                 )
             self.assertEqual(LIVE_PATH.stat().st_size, before)
 
@@ -157,7 +159,7 @@ class ProductionEntryTests(unittest.TestCase):
             self.assertEqual(accepted[0]["phase"], "permit_accepted")
             self.assertFalse(accepted[0]["committed"])
             self.assertEqual(accepted[1]["phase"], "execution_committed")
-            rolled = _run(db, backup, audit, operation="rollback")
+            rolled = _run(db, backup, audit, operation="ROLLBACK_037")
             self.assertEqual(rolled["outcome"], "rolled_back")
             self.assertEqual(_state(db), (0, 0, 0))
 
@@ -170,7 +172,7 @@ class ProductionEntryTests(unittest.TestCase):
             backup.write_bytes(b"backup-bytes")
             with self.assertRaises(IsolatedMigrationError) as caught:
                 _run(db, backup, base / "audit.jsonl", permit_updates={"sql": "CREATE INDEX other ON events(event_id)"})
-            self.assertEqual(str(caught.exception), "approval_does_not_bind_permit")
+            self.assertEqual(str(caught.exception), "signature_rejected")
             self.assertEqual(_state(db)[:2], (0, 0))
 
     def test_file_replaced_before_open_is_rejected(self) -> None:
@@ -191,7 +193,7 @@ class ProductionEntryTests(unittest.TestCase):
             with self.assertRaises(IsolatedMigrationError) as caught:
                 execute_production_037(
                     db, permit, approval, observed_commit=HEAD,
-                    audit_path=base / "audit.jsonl", before_open=replace,
+                    audit_path=base / "audit.jsonl", ledger_path=base / "ledger.db", before_open=replace,
                 )
             self.assertEqual(str(caught.exception), "identity_changed_before_open")
             self.assertFalse(caught.exception.committed)
@@ -246,7 +248,8 @@ class ProductionEntryTests(unittest.TestCase):
             os.link(db, link)
             with self.assertRaises(IsolatedMigrationError) as caught:
                 execute_production_037(
-                    db, permit, approval, observed_commit=HEAD, audit_path=base / "audit.jsonl"
+                    db, permit, approval, observed_commit=HEAD, audit_path=base / "audit.jsonl",
+                    ledger_path=base / "ledger.db",
                 )
             self.assertEqual(str(caught.exception), "identity_mismatch")
             self.assertGreater(file_identity(db)["links"], 1)

@@ -37,6 +37,21 @@ class BY_HANDLE_FILE_INFORMATION(ctypes.Structure):
     ]
 
 
+def identity_from_handle(handle: int, *, size: int | None = None) -> dict:
+    """Identity of an already open Win32 handle. The handle is not closed."""
+    info = BY_HANDLE_FILE_INFORMATION()
+    ok = ctypes.windll.kernel32.GetFileInformationByHandle(handle, ctypes.byref(info))
+    if not ok:
+        raise OSError("file identity failed")
+    return {
+        "volume_serial": f"{info.dwVolumeSerialNumber:08X}",
+        "file_index": (int(info.nFileIndexHigh) << 32) | int(info.nFileIndexLow),
+        "size": int(info.nFileSizeHigh) << 32 | int(info.nFileSizeLow) if size is None else int(size),
+        "links": int(info.nNumberOfLinks),
+        "attributes": int(info.dwFileAttributes),
+    }
+
+
 def file_identity(path: Path) -> dict:
     """Read volume serial and file index. Opens a read handle only."""
     handle = ctypes.windll.kernel32.CreateFileW(
@@ -45,20 +60,36 @@ def file_identity(path: Path) -> dict:
     invalid = ctypes.c_void_p(-1).value
     if handle == invalid or handle == -1:
         raise OSError("cannot open " + str(path))
-    info = BY_HANDLE_FILE_INFORMATION()
     try:
-        ok = ctypes.windll.kernel32.GetFileInformationByHandle(handle, ctypes.byref(info))
-        if not ok:
-            raise OSError("file identity failed " + str(path))
-        return {
-            "volume_serial": f"{info.dwVolumeSerialNumber:08X}",
-            "file_index": (int(info.nFileIndexHigh) << 32) | int(info.nFileIndexLow),
-            "size": int(path.stat().st_size),
-            "links": int(info.nNumberOfLinks),
-            "attributes": int(info.dwFileAttributes),
-        }
+        return identity_from_handle(handle)
     finally:
         ctypes.windll.kernel32.CloseHandle(handle)
+
+
+def volume_free_bytes(path: Path) -> int:
+    free = ctypes.c_ulonglong()
+    kernel = ctypes.windll.kernel32
+    kernel.GetDiskFreeSpaceExW.argtypes = [
+        wintypes.LPCWSTR,
+        ctypes.POINTER(ctypes.c_ulonglong),
+        ctypes.POINTER(ctypes.c_ulonglong),
+        ctypes.POINTER(ctypes.c_ulonglong),
+    ]
+    kernel.GetDiskFreeSpaceExW.restype = wintypes.BOOL
+    ok = kernel.GetDiskFreeSpaceExW(str(Path(path).parent), ctypes.byref(free), None, None)
+    if not ok:
+        raise OSError("free space failed " + str(path))
+    return int(free.value)
+
+
+def required_free_bytes(*, database_bytes: int, backup_bytes: int) -> int:
+    """Backup plus the database plus another full copy for WAL, temp, and recovery.
+
+    The historical 7 MB index growth is not the minimum.
+    """
+    database_bytes = int(database_bytes)
+    backup_bytes = int(backup_bytes)
+    return backup_bytes + database_bytes + database_bytes
 
 
 def is_live_production(path: Path) -> bool:

@@ -42,7 +42,11 @@ PERMIT_KEYS = {
     "backup_path",
     "statement",
 }
-IDENTITY_KEYS = {"volume_serial", "file_index", "size", "links", "sha256"}
+IDENTITY_KEYS = {
+    "volume_serial", "file_index", "size", "links", "sha256", "wal_size", "wal_file_index",
+}
+APPLY_OPERATION = "APPLY_037"
+ROLLBACK_OPERATION = "ROLLBACK_037"
 
 
 def canonical_permit(permit: dict) -> bytes:
@@ -59,13 +63,63 @@ def _parse_time(value: str) -> datetime:
 
 def _identity_view(path: Path) -> dict:
     ident = file_identity(path)
+    wal = Path(str(path) + "-wal")
+    if wal.is_file():
+        wal_ident = file_identity(wal)
+        wal_size = int(wal_ident["size"])
+        wal_index = int(wal_ident["file_index"])
+    else:
+        wal_size = 0
+        wal_index = 0
     return {
         "volume_serial": ident["volume_serial"],
         "file_index": int(ident["file_index"]),
         "size": int(ident["size"]),
         "links": int(ident["links"]),
         "sha256": sha256_file(path),
+        "wal_size": wal_size,
+        "wal_file_index": wal_index,
     }
+
+
+def sqlite_handle_identity(conn: sqlite3.Connection, expected_path: Path) -> dict:
+    """File identity of the handle SQLite opened, not of a later path lookup."""
+    import ctypes
+    from ctypes import wintypes
+
+    from cognitive_memory.storage.production_guard import identity_from_handle
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+    kernel.GetModuleHandleW.restype = wintypes.HMODULE
+    kernel.GetProcAddress.argtypes = [wintypes.HMODULE, wintypes.LPCSTR]
+    kernel.GetProcAddress.restype = ctypes.c_void_p
+    module = kernel.GetModuleHandleW("sqlite3.dll")
+    filename_addr = kernel.GetProcAddress(module, b"sqlite3_db_filename") if module else None
+    control_addr = kernel.GetProcAddress(module, b"sqlite3_file_control") if module else None
+    if not filename_addr or not control_addr:
+        raise IsolatedMigrationError("connection_handle_unavailable", committed=False)
+    filename_of = ctypes.CFUNCTYPE(ctypes.c_char_p, ctypes.c_void_p, ctypes.c_char_p)(filename_addr)
+    control = ctypes.CFUNCTYPE(
+        ctypes.c_int, ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_void_p
+    )(control_addr)
+    obj = ctypes.c_void_p.from_buffer(ctypes.py_object(conn)).value
+    database = ctypes.c_void_p.from_address(obj + 16).value
+    raw_name = filename_of(ctypes.c_void_p(database), b"main")
+    if not raw_name:
+        raise IsolatedMigrationError("connection_file_mismatch", committed=False)
+    opened = Path(os_fsdecode(raw_name)).resolve()
+    if opened != expected_path.resolve():
+        raise IsolatedMigrationError("connection_file_mismatch", committed=False)
+    handle = ctypes.c_void_p()
+    rc = control(ctypes.c_void_p(database), b"main", 29, ctypes.byref(handle))
+    if rc != 0 or not handle.value:
+        raise IsolatedMigrationError("connection_handle_unavailable", committed=False)
+    return identity_from_handle(int(handle.value))
+
+
+def os_fsdecode(raw: bytes) -> str:
+    return raw.decode("utf-8", "surrogateescape")
 
 
 def _same_identity(left: dict, right: dict) -> bool:
@@ -76,20 +130,18 @@ def verify_approval(permit: dict, approval: dict, *, observed_commit: str, now: 
     """Confirm the permit is approved. This does not mean the migration ran."""
     if set(permit.keys()) != PERMIT_KEYS:
         raise IsolatedMigrationError("permit_shape", committed=False)
-    if approval.get("decision") != "approved":
-        raise IsolatedMigrationError("approval_not_granted", committed=False)
     if "executed" in approval or "execution_status" in approval:
         raise IsolatedMigrationError("approval_must_not_claim_execution", committed=False)
-    digest = permit_sha256(permit)
-    if approval.get("permit_sha256") != digest or approval.get("permit_id") != permit["permit_id"]:
+    if approval.get("permit_id") != permit["permit_id"]:
         raise IsolatedMigrationError("approval_does_not_bind_permit", committed=False)
+    digest = permit_sha256(permit)
     if permit["git_commit"] != observed_commit:
         raise IsolatedMigrationError("git_commit_mismatch", committed=False)
     if permit["migration_id"] != TARGET:
         raise IsolatedMigrationError("migration_id_not_permitted", committed=False)
-    if permit["operation"] not in {"apply", "rollback"}:
+    if permit["operation"] not in {APPLY_OPERATION, ROLLBACK_OPERATION}:
         raise IsolatedMigrationError("operation_not_permitted", committed=False)
-    expected_sql = APPLY_SQL if permit["operation"] == "apply" else ROLLBACK_SQL
+    expected_sql = APPLY_SQL if permit["operation"] == APPLY_OPERATION else ROLLBACK_SQL
     if permit["sql"] != expected_sql:
         raise IsolatedMigrationError("sql_not_permitted", committed=False)
     moment = now or datetime.now(timezone.utc)
@@ -136,17 +188,24 @@ def execute_production_037(
     *,
     observed_commit: str,
     audit_path: Path,
+    ledger_path: Path,
     now: datetime | None = None,
     before_open=None,
     prepare_locked=None,
+    after_claim=None,
     after_commit=None,
 ) -> dict:
-    """Apply or roll back 037. The approval file is only read, never updated."""
+    """Apply or roll back 037. The signed approval is only read, never updated."""
+    from cognitive_memory.storage.permit_ledger import PermitError, PermitLedger
+    from cognitive_memory.storage.production_authorization import verify_signature
+    from cognitive_memory.storage.production_guard import required_free_bytes, volume_free_bytes
+
     target = Path(db_path)
     refuse_live_production(target)
     if is_reparse_point(target):
         raise IsolatedMigrationError("reparse_point", committed=False)
-    digest = verify_approval(permit, approval, observed_commit=observed_commit, now=now)
+    digest = verify_signature(permit, approval, now=now)
+    verify_approval(permit, approval, observed_commit=observed_commit, now=now)
     backup = Path(permit["backup_path"])
     if not backup.is_file():
         raise IsolatedMigrationError("backup_missing", committed=False)
@@ -170,19 +229,39 @@ def execute_production_037(
     if observed["migrations"] != list(permit["migrations"]) or observed["indexes"] != list(permit["indexes"]):
         raise IsolatedMigrationError("schema_snapshot_mismatch", committed=False)
     _precondition(observed["state"])
-    applying = permit["operation"] == "apply"
+    applying = permit["operation"] == APPLY_OPERATION
     has_row = TARGET in observed["state"]["applied"]
     if applying and (observed["state"]["has_index"] or has_row):
         raise IsolatedMigrationError("already_present", committed=False)
     if not applying and not (observed["state"]["has_index"] and has_row):
         raise IsolatedMigrationError("rollback_requires_consistent_037", committed=False)
-    _audit(Path(audit_path), {
-        "phase": "permit_accepted",
-        "permit_id": permit["permit_id"],
-        "permit_sha256": digest,
-        "committed": False,
-        "operation": permit["operation"],
-    })
+    free = volume_free_bytes(target)
+    needed = required_free_bytes(database_bytes=before["size"], backup_bytes=backup.stat().st_size)
+    if free < needed:
+        raise IsolatedMigrationError(
+            "insufficient_space",
+            committed=False,
+            durable={"free": free, "required": needed},
+        )
+    ledger = PermitLedger(ledger_path)
+    try:
+        ledger.approve(permit["permit_id"], digest, permit["operation"])
+        ledger.claim(permit["permit_id"], digest)
+    except PermitError as exc:
+        raise IsolatedMigrationError(str(exc), committed=False, durable={"permit_state": exc.state}) from exc
+    if after_claim is not None:
+        after_claim()
+    try:
+        _audit(Path(audit_path), {
+            "phase": "permit_accepted",
+            "permit_id": permit["permit_id"],
+            "permit_sha256": digest,
+            "committed": False,
+            "operation": permit["operation"],
+        })
+    except Exception as exc:
+        _settle_uncommitted(PermitLedger(ledger_path), permit["permit_id"], target)
+        raise IsolatedMigrationError("audit_write_failed", committed=False) from exc
     conn = sqlite3.connect(target)
     committed = False
     try:
@@ -190,6 +269,17 @@ def execute_production_037(
         if not _same_identity(_identity_view(target), before):
             raise IsolatedMigrationError("identity_changed_before_lock", committed=False)
         conn.execute("BEGIN IMMEDIATE")
+        opened = sqlite_handle_identity(conn, target)
+        path_now = file_identity(target)
+        if (
+            opened["file_index"] != path_now["file_index"]
+            or opened["volume_serial"] != path_now["volume_serial"]
+            or opened["file_index"] != before["file_index"]
+            or opened["volume_serial"] != before["volume_serial"]
+            or int(opened["links"]) != int(before["links"])
+        ):
+            conn.rollback()
+            raise IsolatedMigrationError("connection_file_mismatch", committed=False)
         locked = _identity_view(target)
         if not _same_identity(locked, before):
             conn.rollback()
@@ -215,6 +305,7 @@ def execute_production_037(
                 raise IsolatedMigrationError("migration_row_not_deleted", committed=False)
         conn.commit()
         committed = True
+        ledger.transition(permit["permit_id"], "COMMITTED", expected={"EXECUTING"})
         if after_commit is not None:
             after_commit()
         result = {
@@ -222,28 +313,32 @@ def execute_production_037(
             "committed": True,
             "permit_id": permit["permit_id"],
             "permit_sha256": digest,
+            "permit_state": "COMMITTED",
             "approval_unchanged": True,
         }
-        _audit(audit_path, {"phase": "execution_committed", **result})
+        try:
+            _audit(audit_path, {"phase": "execution_committed", **result})
+        except Exception as exc:
+            raise IsolatedMigrationError("audit_write_failed", committed=True, durable=_durable(target)) from exc
         return result
     except IsolatedMigrationError as exc:
+        if str(exc) == "audit_write_failed":
+            raise
         if conn.in_transaction:
             conn.rollback()
+        durable = _settle_uncommitted(ledger, permit["permit_id"], target)
         _audit(Path(audit_path), {
             "phase": "execution_failed",
             "committed": False,
             "error": str(exc),
             "permit_id": permit["permit_id"],
-            "durable": _durable(target),
+            "durable": durable,
         })
         raise
     except Exception as exc:
         if conn.in_transaction:
             conn.rollback()
-        try:
-            durable = _durable(target)
-        except Exception:
-            durable = {"unreadable": True}
+        durable = _settle_uncommitted(ledger, permit["permit_id"], target) if not committed else _durable(target)
         _audit(audit_path, {
             "phase": "execution_failed",
             "committed": committed,
@@ -257,6 +352,71 @@ def execute_production_037(
         conn.close()
 
 
+def _settle_uncommitted(ledger, permit_id: str, target: Path) -> dict:
+    from cognitive_memory.storage.permit_ledger import PermitError
+
+    try:
+        durable = _durable(target)
+    except Exception:
+        try:
+            ledger.transition(permit_id, "COMMIT_UNKNOWN", expected={"EXECUTING"})
+        except PermitError:
+            pass
+        return {"unreadable": True}
+    if bool(durable["has_index"]) != bool(durable["has_migration"]):
+        return durable
+    if not durable["has_index"]:
+        try:
+            ledger.transition(permit_id, "FAILED", expected={"EXECUTING"})
+        except PermitError:
+            pass
+    return durable
+
+
+def recover_production_037(db_path: Path, ledger_path: Path, permit_id: str, audit_path: Path, *, before_record=None) -> dict:
+    """Read the database and update the permit. This function does not execute SQL."""
+    from cognitive_memory.storage.permit_ledger import PermitError, PermitLedger
+
+    target = Path(db_path)
+    refuse_live_production(target)
+    ledger = PermitLedger(ledger_path)
+    row = ledger.get(permit_id)
+    if row is None:
+        raise IsolatedMigrationError("permit_missing", committed=False)
+    if row["state"] in {"COMMITTED", "RECONCILED", "FAILED"}:
+        return {"outcome": "already_recorded", "state": row["state"], "executed": False}
+    if row["state"] not in {"EXECUTING", "COMMIT_UNKNOWN"}:
+        raise IsolatedMigrationError("recovery_not_applicable", committed=False, durable={"permit_state": row["state"]})
+    if before_record is not None:
+        before_record()
+    try:
+        durable = _durable(target)
+    except Exception as exc:
+        try:
+            ledger.transition(permit_id, "COMMIT_UNKNOWN", expected={"EXECUTING", "COMMIT_UNKNOWN"})
+        except PermitError:
+            pass
+        raise IsolatedMigrationError("commit_unknown", committed=False) from exc
+    index = bool(durable["has_index"])
+    recorded = bool(durable["has_migration"])
+    if index != recorded:
+        _audit(Path(audit_path), {
+            "phase": "recovery_blocked",
+            "permit_id": permit_id,
+            "executed": False,
+            "durable": durable,
+        })
+        raise IsolatedMigrationError("index_migration_mismatch", committed=False, durable=durable)
+    state = "RECONCILED" if index else "FAILED"
+    try:
+        ledger.transition(permit_id, state, expected={"EXECUTING", "COMMIT_UNKNOWN"})
+    except PermitError as exc:
+        raise IsolatedMigrationError(str(exc), committed=False, durable={"permit_state": exc.state}) from exc
+    result = {"outcome": state.lower(), "state": state, "executed": False, "durable": durable}
+    _audit(Path(audit_path), {"phase": "recovery_recorded", **result, "permit_id": permit_id})
+    return result
+
+
 def _expected_identity(permit: dict) -> dict:
     raw = permit["target_identity"]
     return {
@@ -265,4 +425,6 @@ def _expected_identity(permit: dict) -> dict:
         "size": int(raw["size"]),
         "links": int(raw["links"]),
         "sha256": str(raw["sha256"]),
+        "wal_size": int(raw["wal_size"]),
+        "wal_file_index": int(raw["wal_file_index"]),
     }
