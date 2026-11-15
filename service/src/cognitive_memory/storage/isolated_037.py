@@ -50,7 +50,7 @@ def _require_identity(path: Path, expected: dict) -> dict:
         "file_index": int(expected["file_index"]),
         "size": int(expected["size"]),
     }
-    if actual != wanted:
+    if any(actual[key] != wanted[key] for key in wanted):
         raise IsolatedMigrationError(
             "identity_mismatch",
             committed=False,
@@ -134,10 +134,20 @@ def _durable(path: Path) -> dict:
         conn.close()
 
 
+def _recheck_locked_identity(path: Path, actual: dict) -> None:
+    locked = file_identity(path)
+    if (
+        locked["volume_serial"] != actual["volume_serial"]
+        or int(locked["file_index"]) != int(actual["file_index"])
+        or int(locked["links"]) != int(actual["links"])
+    ):
+        raise IsolatedMigrationError("identity_changed_after_lock", committed=False)
+
+
 def apply_recorded_index(path: Path, expected_identity: dict, *, busy_timeout_ms: int = 5000) -> dict:
     """Create idx_events_recorded and record 037 in one transaction."""
     target = Path(path)
-    _require_identity(target, expected_identity)
+    actual = _require_identity(target, expected_identity)
     conn = sqlite3.connect(target)
     committed = False
     try:
@@ -147,6 +157,7 @@ def apply_recorded_index(path: Path, expected_identity: dict, *, busy_timeout_ms
         if state["has_index"] and TARGET in state["applied"]:
             return {"outcome": "already_applied", "committed": False, "wrote": False}
         conn.execute("BEGIN IMMEDIATE")
+        _recheck_locked_identity(target, actual)
         state = _inspect(conn)
         _precondition(state)
         if state["has_index"] or TARGET in state["applied"]:
@@ -178,7 +189,7 @@ def apply_recorded_index(path: Path, expected_identity: dict, *, busy_timeout_ms
 def rollback_recorded_index(path: Path, expected_identity: dict, *, busy_timeout_ms: int = 5000) -> dict:
     """Drop the 037 index and its migration row in one transaction."""
     target = Path(path)
-    _require_identity(target, expected_identity)
+    actual = _require_identity(target, expected_identity)
     conn = sqlite3.connect(target)
     committed = False
     try:
@@ -189,6 +200,7 @@ def rollback_recorded_index(path: Path, expected_identity: dict, *, busy_timeout
         if not state["has_index"] and not has_row:
             return {"outcome": "absent", "committed": False, "wrote": False}
         conn.execute("BEGIN IMMEDIATE")
+        _recheck_locked_identity(target, actual)
         state = _inspect(conn)
         _precondition(state)
         conn.execute("DROP INDEX idx_events_recorded")

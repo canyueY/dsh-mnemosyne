@@ -54,6 +54,8 @@ def file_identity(path: Path) -> dict:
             "volume_serial": f"{info.dwVolumeSerialNumber:08X}",
             "file_index": (int(info.nFileIndexHigh) << 32) | int(info.nFileIndexLow),
             "size": int(path.stat().st_size),
+            "links": int(info.nNumberOfLinks),
+            "attributes": int(info.dwFileAttributes),
         }
     finally:
         ctypes.windll.kernel32.CloseHandle(handle)
@@ -78,6 +80,24 @@ def is_live_production(path: Path) -> bool:
         and ident["file_index"] == LIVE_FILE_INDEX
         and ident["size"] == LIVE_SIZE
     )
+
+
+def is_reparse_point(path: Path) -> bool:
+    """True when the leaf path is a symlink, junction, or other reparse point."""
+    attrs = ctypes.windll.kernel32.GetFileAttributesW(str(path))
+    if attrs == 0xFFFFFFFF:
+        return False
+    return bool(int(attrs) & 0x400)
+
+
+def sha256_file(path: Path) -> str:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def refuse_live_production(path: Path) -> None:
