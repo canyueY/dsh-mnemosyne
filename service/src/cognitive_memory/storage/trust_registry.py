@@ -50,7 +50,8 @@ def _refuse_production(path: Path) -> None:
 
 
 def publish_registry(temporary: Path, registry: Path) -> None:
-    temporary.replace(registry)
+    from cognitive_memory.storage.registry_durability import replace_flushed
+    replace_flushed(temporary, registry)
 
 
 def _remember_revocation(path: Path, record: dict, when: str) -> None:
@@ -152,20 +153,40 @@ def _sync_written_file(temporary: Path) -> str:
     return LAST_DIRECTORY_SYNC
 
 
-def save_registry(path: Path, document: dict) -> None:
+def save_registry(path: Path, document: dict, *, crash_point: str | None = None) -> None:
     registry = Path(path)
     _refuse_production(registry)
     registry.parent.mkdir(parents=True, exist_ok=True)
+
+    def _stop(name: str, code: str = "registry_write_failed") -> None:
+        if crash_point == name:
+            raise IsolatedMigrationError(code, committed=False)
+
+    _stop("before_temp")
     temporary = registry.with_suffix(registry.suffix + ".tmp")
     raw = json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8")
     temporary.write_bytes(raw)
+    if crash_point == "during_temp":
+        temporary.write_bytes(raw[:4])
+        temporary.unlink(missing_ok=True)
+        raise IsolatedMigrationError("registry_write_failed", committed=False)
+    _stop("before_flush")
     _sync_written_file(temporary)
+    _stop("after_flush")
+    from cognitive_memory.storage.registry_durability import commit_generation, keep_previous
+    keep_previous(registry)
+    _stop("before_replace")
     try:
         publish_registry(temporary, registry)
     except OSError as exc:
         temporary.unlink(missing_ok=True)
         raise IsolatedMigrationError("registry_write_failed", committed=False) from exc
-    _seal_path(registry).write_text(hashlib.sha256(raw).hexdigest(), encoding="ascii")
+    if crash_point in {"after_replace", "before_generation"}:
+        raise IsolatedMigrationError("registry_uncommitted", committed=False)
+    digest = hashlib.sha256(raw).hexdigest()
+    _seal_path(registry).write_text(digest, encoding="ascii")
+    commit_generation(registry, digest)
+    _stop("after_generation")
 
 
 def _records(document: dict, anchor_id: str) -> list[dict]:
@@ -180,8 +201,11 @@ def assert_pair(document: dict, approver: dict, executor: dict) -> None:
         raise IsolatedMigrationError("trust_anchor_role_mismatch", committed=False)
     if mode == "Personal":
         return
-    if mode == "Team" and approver["custodian_subject"] == executor["custodian_subject"]:
-        raise IsolatedMigrationError("team_requires_distinct_subjects", committed=False)
+    if mode == "Team":
+        if not approver.get("custodian_sid") or not executor.get("custodian_sid"):
+            raise IsolatedMigrationError("team_requires_distinct_subjects", committed=False)
+        if approver["custodian_sid"] == executor["custodian_sid"]:
+            raise IsolatedMigrationError("team_requires_distinct_subjects", committed=False)
     if mode == "Enterprise":
         if approver["custodian_sid"] == executor["custodian_sid"]:
             raise IsolatedMigrationError("enterprise_requires_distinct_custodian", committed=False)
