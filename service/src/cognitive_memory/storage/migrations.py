@@ -1492,6 +1492,51 @@ CREATE INDEX IF NOT EXISTS idx_events_recorded ON events(recorded_at, event_id);
 """,
 ))
 
+MIGRATIONS.append((
+    "038_cbcc_relationships_and_journal",
+    """
+CREATE TABLE IF NOT EXISTS cbcc_semantic_link (
+  link_id TEXT PRIMARY KEY,
+  left_bank TEXT NOT NULL,
+  left_claim TEXT NOT NULL,
+  left_version INTEGER NOT NULL,
+  right_bank TEXT NOT NULL,
+  right_claim TEXT NOT NULL,
+  right_version INTEGER NOT NULL,
+  relation_type TEXT NOT NULL,
+  direction TEXT NOT NULL,
+  rationale TEXT NOT NULL,
+  rule_version TEXT NOT NULL,
+  review_status TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cbcc_link_left ON cbcc_semantic_link(left_bank, left_claim);
+CREATE INDEX IF NOT EXISTS idx_cbcc_link_right ON cbcc_semantic_link(right_bank, right_claim);
+CREATE TABLE IF NOT EXISTS cbcc_conflict_case (
+  case_id TEXT PRIMARY KEY,
+  link_id TEXT NOT NULL,
+  case_status TEXT NOT NULL,
+  case_class TEXT NOT NULL,
+  owner_bank TEXT NOT NULL,
+  note TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cbcc_case_owner ON cbcc_conflict_case(owner_bank, case_status);
+CREATE TABLE IF NOT EXISTS cbcc_propagation_journal (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id TEXT,
+  source_bank TEXT,
+  affected_object TEXT,
+  source_version INTEGER,
+  dependency_revision INTEGER,
+  processing_status TEXT,
+  retry_count INTEGER,
+  propagation_result TEXT
+);
+""",
+))
+
 ROLLBACK_SQL = {
     "027_metacognition_v1": """
 DROP TABLE IF EXISTS meta_audit;
@@ -1561,6 +1606,15 @@ DELETE FROM schema_migrations WHERE id='036_execution_context_and_cursor';
     "037_events_recorded_index": """
 DROP INDEX IF EXISTS idx_events_recorded;
 DELETE FROM schema_migrations WHERE id='037_events_recorded_index';
+""",
+    "038_cbcc_relationships_and_journal": """
+DROP INDEX IF EXISTS idx_cbcc_case_owner;
+DROP INDEX IF EXISTS idx_cbcc_link_right;
+DROP INDEX IF EXISTS idx_cbcc_link_left;
+DROP TABLE IF EXISTS cbcc_propagation_journal;
+DROP TABLE IF EXISTS cbcc_conflict_case;
+DROP TABLE IF EXISTS cbcc_semantic_link;
+DELETE FROM schema_migrations WHERE id='038_cbcc_relationships_and_journal';
 """,
 }
 

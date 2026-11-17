@@ -57,22 +57,10 @@ def trust_decision(client: Any, policy: str):
 
 def _journal(db: Any) -> None:
     _refuse_production(db)
-    with db.transaction() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS cbcc_propagation_journal (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              event_id TEXT,
-              source_bank TEXT,
-              affected_object TEXT,
-              source_version INTEGER,
-              dependency_revision INTEGER,
-              processing_status TEXT,
-              retry_count INTEGER,
-              propagation_result TEXT
-            )
-            """
-        )
+    if db.connect().execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='cbcc_propagation_journal'"
+    ).fetchone() is None:
+        raise FederationError("schema_pending:038_cbcc_relationships_and_journal")
 
 
 def _record(db: Any, **row: Any) -> None:
