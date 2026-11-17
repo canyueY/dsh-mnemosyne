@@ -7,6 +7,7 @@ from pathlib import Path
 
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.storage.db import Database
+from cognitive_memory.storage.migrations import apply_migrations
 from cognitive_memory.storage.startup_mode import StartupReadOnlyError
 
 
@@ -48,3 +49,20 @@ class CBCC038SchemaTests(unittest.TestCase):
                     readonly.ensure_schema()
             finally:
                 readonly.close()
+
+    def test_upgrade_preserves_existing_runtime_case_rows(self) -> None:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
+            ctx = build_context(data_dir=root, token="test-token")
+            db = ctx.db
+            with db.transaction() as conn:
+                conn.execute(
+                    "INSERT INTO cbcc_conflict_case VALUES ('case-existing', 'link-existing', 'open', "
+                    "'needs_review', 'bank-a', 'keep', '2026-11-17T00:00:00Z')"
+                )
+                conn.execute("DELETE FROM schema_migrations WHERE id=?", (MIGRATION,))
+            self.assertEqual(apply_migrations(db.connect()), [MIGRATION])
+            row = db.connect().execute(
+                "SELECT note FROM cbcc_conflict_case WHERE case_id='case-existing'"
+            ).fetchone()
+            self.assertEqual(row["note"], "keep")
+            db.close()
