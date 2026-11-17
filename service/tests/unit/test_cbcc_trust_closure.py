@@ -222,6 +222,19 @@ class TrustClosureTests(unittest.TestCase):
         count = self.db.connect().execute("SELECT COUNT(*) FROM cbcc_conflict_case").fetchone()[0]
         self.assertEqual(count, 0)
 
+    def test_knowledge_requires_read_access_to_every_source_bank(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm-b"], name="private-source", description="private-text")
+        knowledge_id = created["knowledge"]["id"]
+        register_agent(self.db, agent_id="agent:consumer", display_name="consumer")
+        issue_grant(
+            self.db, "agent:consumer", permissions=["memory.read"],
+            banks=["bank-b"], expires_in_sec=3600,
+        )
+        denied = project_knowledge(self.db, agent_id="agent:consumer", knowledge_id=knowledge_id)
+        self.assertFalse(denied["visible"])
+        self.assertNotIn("private-text", json.dumps(denied))
+
     def test_case_queue_does_not_reveal_the_other_bank(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")
         self._support("evd-2", "clm-c", "bank-c")

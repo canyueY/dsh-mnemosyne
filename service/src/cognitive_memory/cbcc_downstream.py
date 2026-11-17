@@ -12,6 +12,7 @@ from typing import Any
 from cognitive_memory.cbcc_federation import (
     FederationError,
     _refuse_production,
+    _require_grant,
     get_dependency,
     read_claim_state,
 )
@@ -85,7 +86,7 @@ def _revisions(db: Any, bank: str, claim_id: str) -> dict[str, int]:
 def _allowed(db: Any, agent_id: str, bank: str, claim_id: str) -> bool:
     rows = db.connect().execute(
         """
-        SELECT dependency_id FROM cross_bank_dependency
+        SELECT dependency_id, source_bank_id FROM cross_bank_dependency
         WHERE consumer_bank_id=? AND consumer_instance_id=?
         ORDER BY dependency_id
         """,
@@ -94,7 +95,11 @@ def _allowed(db: Any, agent_id: str, bank: str, claim_id: str) -> bool:
     if not rows:
         return False
     try:
-        get_dependency(db, str(rows[0]["dependency_id"]), agent_id=agent_id, admin=False)
+        conn = db.connect()
+        _require_grant(conn, agent_id, bank, "memory.read")
+        for row in rows:
+            _require_grant(conn, agent_id, str(row["source_bank_id"]), "memory.read")
+            get_dependency(db, str(row["dependency_id"]), agent_id=agent_id, admin=False)
     except FederationError:
         return False
     return True
