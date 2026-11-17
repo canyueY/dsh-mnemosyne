@@ -20,8 +20,6 @@ from cognitive_memory.cbcc_federation import (
     read_claim_state,
     release_blocked_event,
 )
-from cognitive_memory.knowledge.models import KnowledgeStatus
-from cognitive_memory.knowledge.store import KnowledgeStore
 from cognitive_memory.tms.engine import TruthMaintenanceEngine
 from cognitive_memory.storage.trust_client_api import TRUSTED
 from cognitive_memory.storage.trust_decision import (
@@ -200,48 +198,10 @@ def _claims(db: Any, bank: str) -> list[str]:
 
 
 def _follow_knowledge(db: Any, banks: list[str]) -> list[str]:
-    """Map a committed TMS belief onto knowledge. A pending propagation stays proposed."""
-    store = KnowledgeStore(db)
-    changed: list[str] = []
-    conn = db.connect()
-    for bank in banks:
-        for claim_id in _claims(db, bank):
-            state = read_claim_state(db, bank, claim_id)
-            if not state["verified"]:
-                target = KnowledgeStatus.PROPOSED.value
-                reason = "propagation_pending" if state["propagation_status"] != "synced" else "tms_unknown"
-                status = str(state["current_belief"] or state["stored_belief"] or "unknown")
-            else:
-                status = str(state["current_belief"] or "unknown")
-                target = KnowledgeStatus.VALIDATED.value if status == "in" else KnowledgeStatus.PROPOSED.value
-                reason = "tms_in" if status == "in" else "tms_out" if status == "out" else "tms_unknown"
-            rows = conn.execute("SELECT id, claim_ids_json FROM knowledge_nodes").fetchall()
-            for row in rows:
-                try:
-                    cited = set(json.loads(row["claim_ids_json"] or "[]"))
-                except json.JSONDecodeError:
-                    cited = set()
-                if claim_id not in cited:
-                    continue
-                current = store.get(str(row["id"]))
-                validation = dict((current or {}).get("validation") or {})
-                validation["needs_revalidation"] = status != "in" or not state["verified"]
-                validation["tms_status"] = status
-                validation["propagation_status"] = state["propagation_status"]
-                validation["revalidation_reason"] = reason
-                if str((current or {}).get("status") or "") == "active":
-                    continue
-                with db.transaction() as tx:
-                    tx.execute(
-                        """
-                        UPDATE knowledge_nodes
-                        SET status=?, validation_json=?, updated_at=datetime('now'), version=version+1
-                        WHERE id=?
-                        """,
-                        (target, json.dumps(validation, ensure_ascii=False, sort_keys=True), row["id"]),
-                    )
-                changed.append(str(row["id"]))
-    return changed
+    """Refresh downstream sync metadata from the current claim gate."""
+    from cognitive_memory.cbcc_downstream import record_sync_for_banks
+
+    return record_sync_for_banks(db, banks)
 
 
 def project(

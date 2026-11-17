@@ -1,0 +1,274 @@
+# -*- coding: utf-8 -*-
+"""Downstream read model for one knowledge row.
+
+Current trust comes from read_claim_state and the caller's grant.
+validation_json records the last sync. It is not a second authority.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from cognitive_memory.cbcc_federation import (
+    FederationError,
+    _refuse_production,
+    get_dependency,
+    read_claim_state,
+)
+from cognitive_memory.knowledge.models import KnowledgeStatus
+from cognitive_memory.knowledge.store import KnowledgeStore
+
+
+def _hidden() -> dict[str, Any]:
+    return {
+        "visible": False,
+        "verified": False,
+        "belief": None,
+        "body": None,
+        "text": None,
+        "sync_status": None,
+        "cognitive_status": None,
+        "propagation_status": None,
+    }
+
+
+def _loads(raw: str, fallback: Any) -> Any:
+    try:
+        return json.loads(raw or "")
+    except json.JSONDecodeError:
+        return fallback
+
+
+def _knowledge_row(db: Any, knowledge_id: str) -> dict[str, Any] | None:
+    row = db.connect().execute(
+        "SELECT * FROM knowledge_nodes WHERE id=?",
+        (knowledge_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return KnowledgeStore._row(row)
+
+
+def _claim_bank(db: Any, claim_id: str) -> str | None:
+    row = db.connect().execute("SELECT bank_id FROM claims WHERE id=?", (claim_id,)).fetchone()
+    if row is None:
+        return None
+    return str(row["bank_id"])
+
+
+def _revisions(db: Any, bank: str, claim_id: str) -> dict[str, int]:
+    claim_head = db.connect().execute(
+        """
+        SELECT revision FROM source_head
+        WHERE source_bank_id=? AND source_object_ref=?
+        """,
+        (bank, claim_id),
+    ).fetchone()
+    sources = db.connect().execute(
+        """
+        SELECT source_bank_id, source_object_ref, source_revision
+        FROM cross_bank_dependency
+        WHERE consumer_bank_id=? AND consumer_instance_id=?
+        ORDER BY dependency_id
+        """,
+        (bank, claim_id),
+    ).fetchall()
+    return {
+        "claim": int(claim_head["revision"]) if claim_head is not None else 0,
+        "sources": {
+            str(row["source_bank_id"]) + ":" + str(row["source_object_ref"]): int(row["source_revision"] or 0)
+            for row in sources
+        },
+    }
+
+
+def _allowed(db: Any, agent_id: str, bank: str, claim_id: str) -> bool:
+    rows = db.connect().execute(
+        """
+        SELECT dependency_id FROM cross_bank_dependency
+        WHERE consumer_bank_id=? AND consumer_instance_id=?
+        ORDER BY dependency_id
+        """,
+        (bank, claim_id),
+    ).fetchall()
+    if not rows:
+        return False
+    try:
+        get_dependency(db, str(rows[0]["dependency_id"]), agent_id=agent_id, admin=False)
+    except FederationError:
+        return False
+    return True
+
+
+def _aggregation(cited: list[str], validation: dict[str, Any]) -> str:
+    if len(cited) == 1:
+        return "all"
+    mode = str(validation.get("aggregation") or "")
+    if mode in {"all", "any"}:
+        return mode
+    return "unknown"
+
+
+def assess_knowledge(db: Any, knowledge_id: str, *, agent_id: str | None) -> dict[str, Any]:
+    """Recompute one knowledge row. A stored validated status is not consulted."""
+    _refuse_production(db)
+    row = _knowledge_row(db, knowledge_id)
+    if row is None:
+        return _hidden()
+    cited = [str(item) for item in row.get("claim_ids") or [] if str(item)]
+    gates = []
+    revisions: dict[str, Any] = {}
+    for claim_id in cited:
+        bank = _claim_bank(db, claim_id)
+        if bank is None:
+            return _hidden()
+        if agent_id is not None and not _allowed(db, agent_id, bank, claim_id):
+            return _hidden()
+        state = read_claim_state(db, bank, claim_id)
+        deps = db.connect().execute(
+            """
+            SELECT 1 FROM cross_bank_dependency
+            WHERE consumer_bank_id=? AND consumer_instance_id=?
+            LIMIT 1
+            """,
+            (bank, claim_id),
+        ).fetchone()
+        if deps is None:
+            state = {
+                "stored_belief": state.get("stored_belief"),
+                "current_belief": None,
+                "propagation_status": "PENDING_REVALIDATION",
+                "verified": False,
+            }
+        gates.append(state)
+        revisions[claim_id] = _revisions(db, bank, claim_id)
+    mode = _aggregation(cited, dict(row.get("validation") or {}))
+    verified = False
+    sync = "UNKNOWN"
+    belief = None
+    propagation = "synced"
+    if any(str(item.get("propagation_status")) == "human_required" for item in gates):
+        sync = "BLOCKED"
+        propagation = "human_required"
+    elif any(str(item.get("propagation_status")) != "synced" for item in gates):
+        sync = "STALE"
+        propagation = "PENDING_REVALIDATION"
+    elif mode == "unknown":
+        sync = "UNKNOWN"
+        propagation = "synced"
+    elif mode == "any":
+        verified = any(bool(item.get("verified")) and item.get("current_belief") == "in" for item in gates)
+        sync = "CURRENT"
+        belief = "in" if verified else None
+    else:
+        verified = bool(gates) and all(
+            bool(item.get("verified")) and item.get("current_belief") == "in" for item in gates
+        )
+        sync = "CURRENT"
+        belief = "in" if verified else None
+    cognitive = "validated" if verified else "proposed"
+    reason = "tms_in" if verified else "propagation_pending" if sync in {"STALE", "BLOCKED"} else "tms_unknown"
+    text = str(row.get("description") or "") if verified else None
+    return {
+        "visible": True,
+        "verified": verified,
+        "belief": belief,
+        "body": None,
+        "text": text,
+        "sync_status": sync,
+        "cognitive_status": cognitive,
+        "propagation_status": propagation,
+        "aggregation": mode,
+        "revisions": revisions,
+        "revalidation_reason": reason,
+        "knowledge_status": str(row.get("status") or ""),
+    }
+
+
+def project_knowledge(
+    db: Any,
+    *,
+    agent_id: str,
+    knowledge_id: str,
+    cache: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Isolated retrieval projection. Cached verified content is not reused."""
+    decision = assess_knowledge(db, knowledge_id, agent_id=agent_id)
+    if cache and (cache.get("verified") or cache.get("body") or cache.get("text")) and not decision["verified"]:
+        decision = dict(decision)
+        decision["cache_rejected"] = True
+    decision.pop("revisions", None)
+    decision.pop("knowledge_status", None)
+    return decision
+
+
+def agent_fragment(db: Any, *, agent_id: str, knowledge_id: str, cache: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Same trust decision as the retrieval projection, shaped as a context fragment."""
+    view = project_knowledge(db, agent_id=agent_id, knowledge_id=knowledge_id, cache=cache)
+    return {
+        "visible": view["visible"],
+        "verified": view["verified"],
+        "belief": view["belief"],
+        "text": view["text"] if view["verified"] else None,
+        "sync_status": view["sync_status"],
+        "cognitive_status": view["cognitive_status"],
+        "propagation_status": view["propagation_status"],
+    }
+
+
+def record_sync(db: Any, knowledge_id: str) -> dict[str, Any]:
+    """Persist sync metadata. Does not promote active and does not delete the row."""
+    _refuse_production(db)
+    decision = assess_knowledge(db, knowledge_id, agent_id=None)
+    if not decision["visible"]:
+        return {"ok": False, "changed": False}
+    row = _knowledge_row(db, knowledge_id)
+    if row is None:
+        return {"ok": False, "changed": False}
+    if str(row.get("status") or "") == KnowledgeStatus.ACTIVE.value:
+        return {"ok": True, "changed": False, "skipped": "active"}
+    validation = dict(row.get("validation") or {})
+    validation["sync_status"] = decision["sync_status"]
+    validation["aggregation"] = decision["aggregation"]
+    validation["claim_revisions"] = decision["revisions"]
+    validation["needs_revalidation"] = not decision["verified"]
+    validation["propagation_status"] = decision["propagation_status"]
+    validation["revalidation_reason"] = decision["revalidation_reason"]
+    validation["tms_status"] = decision["belief"] if decision["verified"] else "unknown"
+    target = KnowledgeStatus.VALIDATED.value if decision["verified"] else KnowledgeStatus.PROPOSED.value
+    encoded = json.dumps(validation, ensure_ascii=False, sort_keys=True)
+    current = json.dumps(row.get("validation") or {}, ensure_ascii=False, sort_keys=True)
+    if target == str(row.get("status") or "") and encoded == current:
+        return {"ok": True, "changed": False, "sync_status": decision["sync_status"]}
+    with db.transaction() as conn:
+        conn.execute(
+            """
+            UPDATE knowledge_nodes
+            SET status=?, validation_json=?, updated_at=datetime('now'), version=version+1
+            WHERE id=? AND status!='active'
+            """,
+            (target, encoded, knowledge_id),
+        )
+    return {"ok": True, "changed": True, "sync_status": decision["sync_status"], "cognitive_status": target}
+
+
+def record_sync_for_banks(db: Any, banks: list[str]) -> list[str]:
+    changed: list[str] = []
+    conn = db.connect()
+    claim_ids: set[str] = set()
+    for bank in banks:
+        rows = conn.execute(
+            "SELECT DISTINCT consumer_instance_id FROM cross_bank_dependency WHERE consumer_bank_id=?",
+            (bank,),
+        ).fetchall()
+        claim_ids.update(str(row["consumer_instance_id"]) for row in rows)
+    if not claim_ids:
+        return changed
+    for knowledge in KnowledgeStore(db).list(limit=200):
+        cited = {str(item) for item in knowledge.get("claim_ids") or []}
+        if not cited & claim_ids:
+            continue
+        result = record_sync(db, str(knowledge["id"]))
+        if result.get("changed"):
+            changed.append(str(knowledge["id"]))
+    return changed
