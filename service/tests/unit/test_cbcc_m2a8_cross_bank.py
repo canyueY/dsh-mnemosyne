@@ -283,9 +283,17 @@ class CrossBankE2ETests(unittest.TestCase):
         self._sync()
         publish_source(self.db, source_bank_id="bank-a", source_object_ref="evd-1", source_object_type="evidence", revision=2, lifecycle="revoked", belief="out")
         crashed = process_bank(self.db, "bank-b", crash_at="during_eval")
-        self.assertTrue(any(item.get("evaluation_status") in {"FAILED", "BLOCKED"} for item in crashed["evaluations"]))
         self.assertEqual(self._belief("clm-1"), "in")
-        replay_event(self.db, crashed["applied"][0], "bank-b")
+        row = self.db.connect().execute(
+            "SELECT result FROM federation_inbox WHERE event_id=?",
+            (crashed["applied"][0],),
+        ).fetchone()
+        self.assertNotEqual(str(row["result"]), "APPLIED")
+        from cognitive_memory.cbcc_federation import read_claim_state
+        gate = read_claim_state(self.db, "bank-b", "clm-1")
+        self.assertFalse(gate["verified"])
+        self.assertNotEqual(gate["current_belief"], "in")
+        process_bank(self.db, "bank-b")
         self.assertEqual(self._belief("clm-1"), "unknown")
 
     def test_m_concurrent_revisions_do_not_lose_the_higher_head(self) -> None:

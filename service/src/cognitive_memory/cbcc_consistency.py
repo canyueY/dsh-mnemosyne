@@ -17,6 +17,7 @@ from cognitive_memory.cbcc_federation import (
     evaluate_claim,
     get_dependency,
     process_bank,
+    read_claim_state,
 )
 from cognitive_memory.knowledge.models import KnowledgeStatus
 from cognitive_memory.knowledge.store import KnowledgeStore
@@ -198,17 +199,21 @@ def _claims(db: Any, bank: str) -> list[str]:
 
 
 def _follow_knowledge(db: Any, banks: list[str]) -> list[str]:
-    """Map a TMS belief onto knowledge status. Unknown is not rewritten as false."""
+    """Map a committed TMS belief onto knowledge. A pending propagation stays proposed."""
     store = KnowledgeStore(db)
     changed: list[str] = []
     conn = db.connect()
     for bank in banks:
-        for claim_id in _claims(conn_db := db, bank):
-            belief = conn.execute(
-                "SELECT status FROM tms_beliefs WHERE node_id=? AND home_bank_id=?",
-                (claim_id, bank),
-            ).fetchone()
-            status = str(belief["status"]) if belief is not None else "unknown"
+        for claim_id in _claims(db, bank):
+            state = read_claim_state(db, bank, claim_id)
+            if not state["verified"]:
+                target = KnowledgeStatus.PROPOSED.value
+                reason = "propagation_pending" if state["propagation_status"] != "synced" else "tms_unknown"
+                status = str(state["current_belief"] or state["stored_belief"] or "unknown")
+            else:
+                status = str(state["current_belief"] or "unknown")
+                target = KnowledgeStatus.VALIDATED.value if status == "in" else KnowledgeStatus.PROPOSED.value
+                reason = "tms_in" if status == "in" else "tms_out" if status == "out" else "tms_unknown"
             rows = conn.execute("SELECT id, claim_ids_json FROM knowledge_nodes").fetchall()
             for row in rows:
                 try:
@@ -217,20 +222,14 @@ def _follow_knowledge(db: Any, banks: list[str]) -> list[str]:
                     cited = set()
                 if claim_id not in cited:
                     continue
-                if status == "in":
-                    target = KnowledgeStatus.VALIDATED.value
-                    reason = "tms_in"
-                elif status == "out":
-                    target = KnowledgeStatus.PROPOSED.value
-                    reason = "tms_out"
-                else:
-                    target = KnowledgeStatus.PROPOSED.value
-                    reason = "tms_unknown"
                 current = store.get(str(row["id"]))
                 validation = dict((current or {}).get("validation") or {})
-                validation["needs_revalidation"] = status != "in"
+                validation["needs_revalidation"] = status != "in" or not state["verified"]
                 validation["tms_status"] = status
+                validation["propagation_status"] = state["propagation_status"]
                 validation["revalidation_reason"] = reason
+                if str((current or {}).get("status") or "") == "active":
+                    continue
                 with db.transaction() as tx:
                     tx.execute(
                         """
@@ -241,7 +240,6 @@ def _follow_knowledge(db: Any, banks: list[str]) -> list[str]:
                         (target, json.dumps(validation, ensure_ascii=False, sort_keys=True), row["id"]),
                     )
                 changed.append(str(row["id"]))
-    _ = conn_db
     return changed
 
 
@@ -277,13 +275,22 @@ def project(
             cached = None
         elif cached and not derived_only:
             return {"visible": True, "cached": True, **cached}
-    belief = db.connect().execute(
-        "SELECT status FROM tms_beliefs WHERE node_id=? AND home_bank_id=?",
-        (claim_id, bank),
-    ).fetchone()
+    belief_row = read_claim_state(db, bank, claim_id)
+    if not belief_row["verified"] and belief_row["propagation_status"] != "synced":
+        return {
+            "visible": True,
+            "belief": None,
+            "stored_belief": belief_row["stored_belief"],
+            "propagation_status": belief_row["propagation_status"],
+            "body": None,
+            "evidence_id": None,
+            "cached": False,
+        }
     answer = {
         "visible": True,
-        "belief": None if belief is None else str(belief["status"]),
+        "belief": belief_row["current_belief"],
+        "stored_belief": belief_row["stored_belief"],
+        "propagation_status": belief_row["propagation_status"],
         "body": None,
         "evidence_id": None,
         "cached": False,
