@@ -198,6 +198,30 @@ class TrustClosureTests(unittest.TestCase):
         self.assertFalse(done["writes_other_bank"])
         self.assertEqual(self._beliefs(), before)
 
+    def test_same_surface_with_different_ast_is_not_exact(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self._support("evd-2", "clm-c", "bank-c")
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE claims SET ast_json=? WHERE id='clm-b'",
+                (json.dumps({"root": {"subject": "user", "predicate": "likes", "arguments": ["tea"]}}),),
+            )
+            conn.execute(
+                "UPDATE claims SET ast_json=? WHERE id='clm-c'",
+                (json.dumps({"root": {"subject": "user", "predicate": "likes", "arguments": ["coffee"]}}),),
+            )
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-b", right_claim="clm-c")
+        self.assertNotEqual(link["relation_type"], "exact")
+
+    def test_case_owner_must_be_one_of_the_link_banks(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self._support("evd-2", "clm-c", "bank-c")
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-b", right_claim="clm-c")
+        rejected = open_case(self.db, agent_id="agent:link", link_id=link["link_id"], owner_bank="bank-a")
+        self.assertFalse(rejected["visible"])
+        count = self.db.connect().execute("SELECT COUNT(*) FROM cbcc_conflict_case").fetchone()[0]
+        self.assertEqual(count, 0)
+
     def test_case_queue_does_not_reveal_the_other_bank(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")
         self._support("evd-2", "clm-c", "bank-c")

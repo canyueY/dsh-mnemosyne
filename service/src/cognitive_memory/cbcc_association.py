@@ -109,6 +109,9 @@ def classify_pair(left: Any, right: Any) -> tuple[str, str]:
         if left_scope != right_scope:
             return "uncertain", "same_surface_different_scope"
         return "semantic_equivalent", "ast_atom"
+    # Surface equality cannot override two structured claims that disagree.
+    if left_atom and right_atom:
+        return "uncertain", "ast_not_equivalent"
     if left_text and left_text == right_text and left_scope == right_scope:
         return "exact", "same_surface_and_scope"
     if left_text and left_text == right_text:
@@ -147,7 +150,7 @@ def open_case(db: Any, *, agent_id: str, link_id: str, owner_bank: str) -> dict[
         if not _sees(conn, agent_id, owner_bank):
             return _hidden()
         link = conn.execute("SELECT * FROM cbcc_semantic_link WHERE link_id=?", (link_id,)).fetchone()
-        if link is None:
+        if link is None or owner_bank not in {str(link["left_bank"]), str(link["right_bank"])}:
             return _hidden()
         other = str(link["right_bank"]) if str(link["left_bank"]) == owner_bank else str(link["left_bank"])
         if not _sees(conn, agent_id, other):
