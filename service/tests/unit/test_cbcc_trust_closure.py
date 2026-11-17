@@ -17,8 +17,9 @@ for key in list(os.environ):
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.cbcc_association import confirm_case, open_case, preview_case, propose_link
 from cognitive_memory.cbcc_consistency import propagate
-from cognitive_memory.cbcc_downstream import apply_object_currentness, mark_retrieval_candidate, project_knowledge, record_sync
-from cognitive_memory.cbcc_federation import process_bank, publish_source, register_dependency
+from cognitive_memory.cbcc_consistency import AnswerCache, project
+from cognitive_memory.cbcc_downstream import apply_object_currentness, claim_selectable, mark_retrieval_candidate, project_knowledge, record_sync
+from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, register_dependency
 from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.knowledge.models import KnowledgeKind
 from cognitive_memory.knowledge.store import KnowledgeStore
@@ -164,6 +165,8 @@ class TrustClosureTests(unittest.TestCase):
         for item in pack.get("items") or []:
             self.assertFalse(item.get("verified"))
             self.assertNotEqual(item.get("currentness"), "current")
+        self.assertNotIn("synthetic-body-evd-1", pack.get("brief") or "")
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(pack.get("fragments") or []))
         held = mark_retrieval_candidate(
             {"content": "synthetic-body-evd-1", "metadata": {"knowledge_id": knowledge_id}},
             self.db,
@@ -234,6 +237,30 @@ class TrustClosureTests(unittest.TestCase):
         )
         self.assertEqual(held["currentness"], "withheld")
         self.assertFalse(held["verified"])
+
+    def test_cache_answer_selection_and_history_do_not_restore_revoked_text(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self.assertTrue(claim_selectable(self.db, "bank-b", "clm-b"))
+        cache = AnswerCache()
+        cache.put("bank-b", "clm-b", 1, {"belief": "in", "body": "synthetic-body-evd-1", "evidence_id": "evd-1"})
+        live = project(self.db, agent_id="agent:link", bank="bank-b", claim_id="clm-b", cache=cache, generation=1)
+        self.assertEqual(live["belief"], "in")
+        publish_source(
+            self.db, source_bank_id="bank-a", source_object_ref="evd-1",
+            source_object_type="evidence", revision=2, lifecycle="revoked", belief="out",
+        )
+        stale = project(self.db, agent_id="agent:link", bank="bank-b", claim_id="clm-b", cache=cache, generation=1)
+        self.assertIsNone(stale["body"])
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(stale))
+        self.assertFalse(claim_selectable(self.db, "bank-b", "clm-b"))
+        self.assertTrue(claim_selectable(self.db, "bank-b", "local-claim-without-dependency"))
+        row = self.db.connect().execute(
+            "SELECT evaluation_id FROM claim_evaluation_record ORDER BY created_at DESC LIMIT 1"
+        ).fetchone()
+        if row is not None:
+            view = get_evaluation(self.db, str(row["evaluation_id"]), agent_id="agent:link")
+            self.assertTrue(view["historical_record"])
+            self.assertFalse(view["current_authority"])
 
 
 if __name__ == "__main__":

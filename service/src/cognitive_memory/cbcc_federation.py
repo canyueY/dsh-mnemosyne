@@ -1314,6 +1314,8 @@ def get_evaluation(db: Any, evaluation_id: str, *, agent_id: str, admin: bool = 
         "current_belief": row["computed_belief"],
         "failure_reason": row["failure_reason"] if admin or row["failure_reason"] in {"", "budget_exceeded"} else "failed",
         "revalidation_required": row["evaluation_status"] != "COMPLETED",
+        "historical_record": True,
+        "current_authority": False,
     }
     if admin:
         view["dependency_snapshot"] = row["dependency_snapshot"]

@@ -230,12 +230,11 @@ def project(
         get_dependency(db, str(deps[0]["dependency_id"]), agent_id=agent_id, admin=False)
     except FederationError:
         return hidden
+    cached = None
     if cache is not None:
         cached = cache.get(bank, claim_id, generation)
         if cached and cached.get("stale"):
             cached = None
-        elif cached and not derived_only:
-            return {"visible": True, "cached": True, **cached}
     belief_row = read_claim_state(db, bank, claim_id)
     if not belief_row["verified"] and belief_row["propagation_status"] != "synced":
         return {
@@ -256,6 +255,13 @@ def project(
         "evidence_id": None,
         "cached": False,
     }
+    if (
+        cached
+        and not derived_only
+        and belief_row["verified"]
+        and cached.get("belief") == belief_row["current_belief"]
+    ):
+        return {"visible": True, "cached": True, **cached}
     if derived_only or not _source_readable(db, agent_id, bank, claim_id) or answer["belief"] != "in":
         return answer
     body, evidence_id = _evidence_body(db, bank, claim_id)

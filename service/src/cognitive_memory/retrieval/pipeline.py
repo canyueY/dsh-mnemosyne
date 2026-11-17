@@ -288,12 +288,21 @@ def run_retrieve(
         # fragments when they contain records filtered out of `items` (expired,
         # unauthorized, or unsafe). One safe snapshot must drive every field.
         if items:
-            safe_ids = {str(it.get("id")) for it in items}
-            ctx.fragments = [
-                frag for frag in (ctx.fragments or [])
-                if str(frag.get("id")) in safe_ids
-            ]
-            ctx.brief = _brief_from_fragments(list(ctx.fragments))
+            stamped = {str(it.get("id")): it for it in items}
+            kept_fragments = []
+            for frag in ctx.fragments or []:
+                item = stamped.get(str(frag.get("id")))
+                if item is None:
+                    continue
+                row = dict(frag)
+                row["verified"] = item.get("verified") is True
+                row["currentness"] = item.get("currentness") or "candidate"
+                row["content"] = item.get("content")
+                kept_fragments.append(row)
+            ctx.fragments = kept_fragments
+            ctx.brief = _brief_from_fragments(
+                [frag for frag in kept_fragments if frag.get("content")]
+            )
         else:
             ctx.fragments = []
             ctx.brief = ""

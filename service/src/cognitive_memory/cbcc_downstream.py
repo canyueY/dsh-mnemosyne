@@ -393,6 +393,27 @@ def _evidence_is_current(db: Any, bank: str, evidence_id: str) -> bool:
     return str(row["lifecycle"]) == "active" and str(row["belief"]) in {"available", "in"}
 
 
+def claim_selectable(db: Any, bank: str, claim_id: str) -> bool:
+    """A local claim with no cross-bank dependency keeps its existing selector.
+
+    A claim that has a dependency is selectable only while read_claim_state is verified.
+    """
+    _refuse_production(db)
+    if not claim_id:
+        return False
+    row = db.connect().execute(
+        """
+        SELECT 1 FROM cross_bank_dependency
+        WHERE consumer_bank_id=? AND consumer_instance_id=?
+        LIMIT 1
+        """,
+        (bank, claim_id),
+    ).fetchone()
+    if row is None:
+        return True
+    return bool(read_claim_state(db, bank, claim_id).get("verified"))
+
+
 def apply_object_currentness(db: Any, env: dict[str, Any], *, agent_id: str | None) -> dict[str, Any]:
     """Stamp a cognitive object envelope from the live gate. Stored status is left in raw_status."""
     _refuse_production(db)

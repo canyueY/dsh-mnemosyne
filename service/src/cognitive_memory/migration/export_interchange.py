@@ -44,14 +44,21 @@ def memories_to_interchange(
         rows, skipped = filter_forwardable_memories(list(rows))
     out: list[InterchangeRecord] = []
     for m in rows:
+        meta = m.metadata if isinstance(m.metadata, dict) else {}
+        text = None if meta.get("knowledge_id") else m.content
         out.append(
             InterchangeRecord(
                 source_system="mnemosyne",
                 source_record_id=m.id,
-                content={"text": m.content, "type": m.type.value, "status": m.status.value},
+                content={"text": text, "type": m.type.value, "status": m.status.value},
                 provenance={"exporter": "memories_to_interchange"},
                 time={"created_at": m.created_at, "updated_at": m.updated_at},
-                extensions={"bank_id": m.bank_id, "metadata": m.metadata},
+                extensions={
+                    "bank_id": m.bank_id,
+                    "metadata": meta,
+                    "verified": False,
+                    "currentness": "withheld" if meta.get("knowledge_id") else "candidate",
+                },
                 tags=[],
             ).with_checksum()
         )

@@ -309,6 +309,30 @@ class AnswerSelectionService:
                 extras={"target": resolved_target},
             )
 
+        if mode == "current":
+            from cognitive_memory.cbcc_downstream import claim_selectable
+
+            kept: list[dict[str, Any]] = []
+            for item in matched:
+                if item.get("role") == "counter":
+                    kept.append(item)
+                    continue
+                if claim_selectable(self.db, bank_id, str(item.get("claim_id") or "")):
+                    kept.append(item)
+            if matched and not any(item.get("role") != "counter" for item in kept):
+                return self._result(
+                    decision_id,
+                    trace_id,
+                    status="unknown",
+                    reason_codes=["currentness_withheld"],
+                    selected=[],
+                    alternatives=[],
+                    budget_usage={"steps": steps, "candidates": len(matched)},
+                    checks_complete=True,
+                    extras={"target": resolved_target},
+                )
+            matched = kept
+
         # 排序：lifecycle 优先；current 模式下较新 validity_from 优先
         life_rank = {"verified": 0, "supported": 1, "proposed": 2}
 
