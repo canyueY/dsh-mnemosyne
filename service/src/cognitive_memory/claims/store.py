@@ -778,6 +778,7 @@ class ClaimStore:
                 and previous.evidence_refs == evidence_refs
                 and previous.status == VerificationStatus.VERIFIED
                 and (not previous.valid_until or previous.valid_until > _now())
+                and previous.claim_version == claim["version"] - 1
                 and previous.policy_version == assessment["policy_version"]):
             return {"ok": True, "claim_id":claim_id, "claim":claim,
                     "record":previous.model_dump(mode="json"), "idempotent":True}

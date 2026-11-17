@@ -12,6 +12,7 @@ from typing import Any
 from cognitive_memory.cbcc_federation import (
     FederationError,
     _refuse_production,
+    _require_grant,
     get_dependency,
     read_claim_state,
 )
@@ -92,7 +93,11 @@ def _allowed(db: Any, agent_id: str, bank: str, claim_id: str) -> bool:
         (bank, claim_id),
     ).fetchall()
     if not rows:
-        return False
+        try:
+            _require_grant(db.connect(), agent_id, bank, "memory.read")
+        except FederationError:
+            return False
+        return True
     try:
         get_dependency(db, str(rows[0]["dependency_id"]), agent_id=agent_id, admin=False)
     except FederationError:
@@ -174,21 +179,6 @@ def assess_knowledge(
         if agent_id is not None and not _allowed(db, agent_id, bank, claim_id):
             return _hidden()
         state = read_claim_state(db, bank, claim_id)
-        deps = db.connect().execute(
-            """
-            SELECT 1 FROM cross_bank_dependency
-            WHERE consumer_bank_id=? AND consumer_instance_id=?
-            LIMIT 1
-            """,
-            (bank, claim_id),
-        ).fetchone()
-        if deps is None:
-            state = {
-                "stored_belief": state.get("stored_belief"),
-                "current_belief": None,
-                "propagation_status": "PENDING_REVALIDATION",
-                "verified": False,
-            }
         gates.append(state)
         revisions[claim_id] = _revisions(db, bank, claim_id)
         for code in _reason_codes(db, bank, claim_id):
@@ -394,23 +384,10 @@ def _evidence_is_current(db: Any, bank: str, evidence_id: str) -> bool:
 
 
 def claim_selectable(db: Any, bank: str, claim_id: str) -> bool:
-    """A local claim with no cross-bank dependency keeps its existing selector.
-
-    A claim that has a dependency is selectable only while read_claim_state is verified.
-    """
+    """Only a current governed claim can be selected as a fact."""
     _refuse_production(db)
     if not claim_id:
         return False
-    row = db.connect().execute(
-        """
-        SELECT 1 FROM cross_bank_dependency
-        WHERE consumer_bank_id=? AND consumer_instance_id=?
-        LIMIT 1
-        """,
-        (bank, claim_id),
-    ).fetchone()
-    if row is None:
-        return True
     return bool(read_claim_state(db, bank, claim_id).get("verified"))
 
 

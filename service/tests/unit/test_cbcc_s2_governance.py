@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 for _key in list(os.environ):
@@ -37,7 +38,14 @@ SERVICE = Path(__file__).resolve().parents[2]
 PY = sys.executable
 
 
+def _window() -> tuple[str, str]:
+    now = datetime.now(timezone.utc)
+    return ((now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
 def _body(mode: str, *, issuer: str, role: str, key_id: str, purpose: str, revision: int = 1) -> dict:
+    start, end = _window()
     return {
         "schema_version": 2,
         "kind": "governance_signature",
@@ -55,8 +63,8 @@ def _body(mode: str, *, issuer: str, role: str, key_id: str, purpose: str, revis
         "database_identity": {"volume": 1, "file_index": 2},
         "database_fingerprint": "finger",
         "expected_changes": {"memory_banks": 1, "evidences": 1, "agent_grants": 0},
-        "valid_from": "2026-11-14T00:00:00Z",
-        "expires_at": "2026-11-15T00:00:00Z",
+        "valid_from": start,
+        "expires_at": end,
         "operation_scope": "cbcc_s2_test_bank_bootstrap",
         "target_environment": "disposable",
     }
@@ -68,14 +76,15 @@ class GovernanceTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         os.environ["CBCC_S2_RECOVERY_LEDGER"] = str(self.root / "recovery.jsonl")
         self.registry = self.root / "registry.json"
+        start, end = _window()
         self.approval_key = enroll_anchor(
             self.registry, purpose="operation_approval", scope="disposable",
-            valid_from="2026-11-14T00:00:00Z", valid_until="2026-11-15T00:00:00Z",
+            valid_from=start, valid_until=end,
             issuer_role="operation_approver",
         )["anchor_id"]
         self.permit_key = enroll_anchor(
             self.registry, purpose="execution_permit", scope="disposable",
-            valid_from="2026-11-14T00:00:00Z", valid_until="2026-11-15T00:00:00Z",
+            valid_from=start, valid_until=end,
             issuer_role="permit_issuer",
         )["anchor_id"]
 

@@ -14,12 +14,15 @@ for key in list(os.environ):
 
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.cbcc_consistency import authorize_reprocess, propagate
-from cognitive_memory.cbcc_downstream import agent_fragment, project_knowledge, record_sync
-from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, register_dependency
+from cognitive_memory.cbcc_downstream import agent_fragment, claim_selectable, project_knowledge, record_sync
+from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, read_claim_state, register_dependency
+from cognitive_memory.claims.store import ClaimStore
+from cognitive_memory.evidence.object_store import EvidenceObjectStore
 from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.knowledge.store import KnowledgeStore
 from cognitive_memory.storage.single_host import SingleHost
 from cognitive_memory.storage.trust_decision import LOCAL_VERIFIED
+from tests.support import seed_evidence
 
 
 class DownstreamTests(unittest.TestCase):
@@ -88,6 +91,9 @@ class DownstreamTests(unittest.TestCase):
         publish_source(self.db, source_bank_id="bank-a", source_object_ref=eid, source_object_type="evidence", revision=1, lifecycle="active", belief="available")
         self._depend(bank, cid, eid, "g-" + cid, key)
         propagate(self.db, [bank], client=self.host.client, policy=LOCAL_VERIFIED)
+        local_ref = seed_evidence(self.db, "local-" + cid, bank=bank)
+        verified = ClaimStore(self.db).submit_verified(cid, evidence_refs=[local_ref], actor="fixture-reviewer")
+        self.assertTrue(verified["ok"], verified)
 
     def _knowledge(self, claims: list[str], *, aggregation: str | None, description: str = "public-summary") -> str:
         created = KnowledgeStore(self.db).from_claims(claims, name="k", description=description)
@@ -144,6 +150,44 @@ class DownstreamTests(unittest.TestCase):
         record_sync(self.db, knowledge_id)
         version_again = self.db.connect().execute("SELECT version FROM knowledge_nodes WHERE id=?", (knowledge_id,)).fetchone()
         self.assertEqual(int(version["version"]), int(version_again["version"]))
+
+    def test_tms_in_alone_does_not_publish_proposed_claim_as_fact(self) -> None:
+        self._evidence("evd-unverified")
+        self._claim("clm-unverified", "bank-b")
+        publish_source(self.db, source_bank_id="bank-a", source_object_ref="evd-unverified",
+                       source_object_type="evidence", revision=1, lifecycle="active", belief="available")
+        self._depend("bank-b", "clm-unverified", "evd-unverified", "g-unverified", "dep-unverified")
+        propagate(self.db, ["bank-b"], client=self.host.client, policy=LOCAL_VERIFIED)
+        state = read_claim_state(self.db, "bank-b", "clm-unverified")
+        self.assertTrue(state["proof_current"])
+        self.assertFalse(state["verified"])
+        self.assertFalse(claim_selectable(self.db, "bank-b", "clm-unverified"))
+        knowledge_id = self._knowledge(["clm-unverified"], aggregation=None)
+        view = project_knowledge(self.db, agent_id="agent:link", knowledge_id=knowledge_id)
+        self.assertFalse(view["verified"])
+        self.assertIsNone(view["text"])
+
+    def test_local_verified_claim_and_revoked_evidence_are_checked_live(self) -> None:
+        self._support("evd-local", "clm-local", "bank-b", "dep-local")
+        with self.db.transaction() as conn:
+            conn.execute("DELETE FROM cross_bank_dependency WHERE consumer_instance_id='clm-local'")
+        self.assertTrue(claim_selectable(self.db, "bank-b", "clm-local"))
+        self.assertFalse(claim_selectable(self.db, "bank-c", "clm-local"))
+        knowledge_id = self._knowledge(["clm-local"], aggregation=None)
+        self.assertTrue(project_knowledge(self.db, agent_id="agent:ops", knowledge_id=knowledge_id)["verified"])
+        EvidenceObjectStore(self.db).assess("local-clm-local", state="revoked", actor="fixture-reviewer")
+        self.assertFalse(claim_selectable(self.db, "bank-b", "clm-local"))
+        view = project_knowledge(self.db, agent_id="agent:ops", knowledge_id=knowledge_id)
+        self.assertFalse(view["verified"])
+        self.assertIsNone(view["text"])
+
+    def test_claim_revision_invalidates_older_verification_record(self) -> None:
+        self._support("evd-revision", "clm-revision", "bank-b", "dep-revision")
+        self.assertTrue(claim_selectable(self.db, "bank-b", "clm-revision"))
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET version=version+1 WHERE id='clm-revision'")
+        self.assertTrue(read_claim_state(self.db, "bank-b", "clm-revision")["proof_current"])
+        self.assertFalse(claim_selectable(self.db, "bank-b", "clm-revision"))
 
     def test_expired_grant_matches_a_missing_row(self) -> None:
         self._support("evd-1", "clm-1", "bank-b", "dep-exp")

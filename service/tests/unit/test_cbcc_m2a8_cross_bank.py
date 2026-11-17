@@ -143,7 +143,7 @@ class CrossBankE2ETests(unittest.TestCase):
         self.assertFalse(result["decision"]["freshness_proven"])
         self.assertEqual(self._belief("clm-1"), "in")
         knowledge = KnowledgeStore(self.db).get(kid)
-        self.assertEqual(knowledge["status"], "validated")
+        self.assertEqual(knowledge["status"], "proposed")
         reader = project(self.db, agent_id="agent:reader", bank="bank-b", claim_id="clm-1", derived_only=True)
         self.assertTrue(reader["visible"])
         self.assertIsNone(reader["body"])

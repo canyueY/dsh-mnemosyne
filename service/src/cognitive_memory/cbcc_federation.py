@@ -1913,6 +1913,63 @@ def _sync_knowledge(db: Any, claim_ids: set[str]) -> None:
                 )
 
 
+def _governed_claim_verified(db: Any, conn: sqlite3.Connection, bank: str, claim_id: str) -> bool:
+    """Recheck the governing record and its evidence at read time."""
+    from datetime import datetime, timezone
+    from cognitive_memory.verification.assessment import POLICY_VERSION, assess_evidence
+
+    claim = conn.execute(
+        "SELECT bank_id, lifecycle, verification_status, version, scope_json, redirects_to, "
+        "validity_from, validity_to, expired_at FROM claims WHERE id=?",
+        (claim_id,),
+    ).fetchone()
+    if (claim is None or str(claim["bank_id"]) != bank
+            or str(claim["lifecycle"]) != "verified"
+            or str(claim["verification_status"]) != "verified"
+            or claim["redirects_to"]):
+        return False
+    now = datetime.now(timezone.utc)
+    for field, is_start in (("validity_from", True), ("validity_to", False), ("expired_at", False)):
+        raw = claim[field]
+        if raw:
+            try:
+                moment = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+                if moment.tzinfo is None or (now < moment if is_start else now >= moment):
+                    return False
+            except (TypeError, ValueError):
+                return False
+    record = conn.execute(
+        "SELECT status, evidence_refs_json, expired_at, detail_json FROM verification_records "
+        "WHERE claim_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        (claim_id,),
+    ).fetchone()
+    if record is None or str(record["status"]) != "verified":
+        return False
+    if record["expired_at"]:
+        try:
+            expiry = datetime.fromisoformat(str(record["expired_at"]).replace("Z", "+00:00"))
+            if expiry.tzinfo is None or now >= expiry:
+                return False
+        except (TypeError, ValueError):
+            return False
+    try:
+        refs = json.loads(record["evidence_refs_json"])
+        detail = json.loads(record["detail_json"])
+        scope = json.loads(claim["scope_json"])
+    except (TypeError, ValueError):
+        return False
+    if (not isinstance(refs, list) or not refs or not all(isinstance(ref, str) for ref in refs)
+            or not isinstance(detail, dict) or detail.get("policy_version") != POLICY_VERSION
+            or not isinstance(scope, dict)):
+        return False
+    try:
+        if int(detail["claim_version"]) != int(claim["version"]) - 1:
+            return False
+    except (KeyError, TypeError, ValueError):
+        return False
+    return bool(assess_evidence(db, {"id": claim_id, "bank_id": bank, "scope": scope}, refs).get("ok"))
+
+
 def read_claim_state(db: Any, bank: str, claim_id: str) -> dict[str, Any]:
     """A stored in is not current while a newer source revision or a dead grant is unapplied."""
     _refuse_production(db)
@@ -1963,7 +2020,10 @@ def read_claim_state(db: Any, bank: str, claim_id: str) -> dict[str, Any]:
         if inbox is not None and str(inbox["result"]) == "BLOCKED":
             human = True
     if human:
-        return {"stored_belief": stored, "current_belief": None, "propagation_status": "human_required", "verified": False}
+        return {"stored_belief": stored, "current_belief": None, "propagation_status": "human_required", "verified": False, "proof_current": False}
     if pending:
-        return {"stored_belief": stored, "current_belief": None, "propagation_status": "PENDING_REVALIDATION", "verified": False}
-    return {"stored_belief": stored, "current_belief": stored, "propagation_status": "synced", "verified": stored == "in"}
+        return {"stored_belief": stored, "current_belief": None, "propagation_status": "PENDING_REVALIDATION", "verified": False, "proof_current": False}
+    proof_current = stored == "in"
+    return {"stored_belief": stored, "current_belief": stored, "propagation_status": "synced",
+            "verified": proof_current and _governed_claim_verified(db, conn, bank, claim_id),
+            "proof_current": proof_current}

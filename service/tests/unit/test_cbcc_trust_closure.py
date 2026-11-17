@@ -20,12 +20,14 @@ from cognitive_memory.cbcc_consistency import propagate
 from cognitive_memory.cbcc_consistency import AnswerCache, project
 from cognitive_memory.cbcc_downstream import apply_object_currentness, claim_selectable, mark_retrieval_candidate, project_knowledge, record_sync
 from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, read_claim_state, register_dependency, set_bank_lifecycle
+from cognitive_memory.claims.store import ClaimStore
 from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.knowledge.models import KnowledgeKind
 from cognitive_memory.knowledge.store import KnowledgeStore
 from cognitive_memory.retrieval.pipeline import run_retrieve
 from cognitive_memory.storage.single_host import SingleHost
 from cognitive_memory.storage.trust_decision import LOCAL_VERIFIED
+from tests.support import seed_evidence
 
 
 class TrustClosureTests(unittest.TestCase):
@@ -82,6 +84,9 @@ class TrustClosureTests(unittest.TestCase):
             dependency_group_id="g", idempotency_key="dep-" + cid,
         )
         propagate(self.db, [bank], client=self.host.client, policy=LOCAL_VERIFIED)
+        local_ref = seed_evidence(self.db, "local-" + cid, bank=bank)
+        verified = ClaimStore(self.db).submit_verified(cid, evidence_refs=[local_ref], actor="fixture-reviewer")
+        self.assertTrue(verified["ok"], verified)
 
     def _beliefs(self) -> list:
         return [
@@ -231,8 +236,9 @@ class TrustClosureTests(unittest.TestCase):
         row = self.db.connect().execute(
             "SELECT left_version, right_version FROM cbcc_semantic_link WHERE link_id=?", (link["link_id"],)
         ).fetchone()
-        self.assertEqual(int(row["left_version"]), 4)
-        self.assertEqual(int(row["right_version"]), 1)
+        for key, claim_id in (("left_version", "clm-b"), ("right_version", "clm-c")):
+            current = self.db.connect().execute("SELECT version FROM claims WHERE id=?", (claim_id,)).fetchone()
+            self.assertEqual(int(row[key]), int(current["version"]))
         with self.db.transaction() as conn:
             conn.execute("UPDATE claims SET version=version+1 WHERE id='clm-b'")
         refreshed = refresh_link(self.db, agent_id="agent:link", link_id=link["link_id"])
@@ -382,7 +388,7 @@ class TrustClosureTests(unittest.TestCase):
         self.assertIsNone(stale["body"])
         self.assertNotIn("synthetic-body-evd-1", json.dumps(stale))
         self.assertFalse(claim_selectable(self.db, "bank-b", "clm-b"))
-        self.assertTrue(claim_selectable(self.db, "bank-b", "local-claim-without-dependency"))
+        self.assertFalse(claim_selectable(self.db, "bank-b", "local-claim-without-dependency"))
         row = self.db.connect().execute(
             "SELECT evaluation_id FROM claim_evaluation_record ORDER BY created_at DESC LIMIT 1"
         ).fetchone()

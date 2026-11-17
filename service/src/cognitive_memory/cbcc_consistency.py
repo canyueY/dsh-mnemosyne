@@ -236,7 +236,7 @@ def project(
         if cached and cached.get("stale"):
             cached = None
     belief_row = read_claim_state(db, bank, claim_id)
-    if not belief_row["verified"] and belief_row["propagation_status"] != "synced":
+    if not belief_row["verified"]:
         return {
             "visible": True,
             "belief": None,
