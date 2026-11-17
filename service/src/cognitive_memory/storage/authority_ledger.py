@@ -27,6 +27,7 @@ class AuthorityLedger:
             raise IsolatedMigrationError("ledger_torn", committed=False)
         try:
             temporary.write_bytes(raw)
+            # os.replace returning is not proof the new bytes survive power loss.
             temporary.replace(self.path)
         except OSError as exc:
             raise IsolatedMigrationError("ledger_not_written", committed=False) from exc
