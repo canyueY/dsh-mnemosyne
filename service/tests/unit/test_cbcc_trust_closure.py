@@ -238,6 +238,23 @@ class TrustClosureTests(unittest.TestCase):
         refreshed = refresh_link(self.db, agent_id="agent:link", link_id=link["link_id"])
         self.assertTrue(refreshed["stale"])
 
+    def test_consumer_can_read_derived_status_without_source_body(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm-b"], name="derived", description="derived-summary")
+        register_agent(self.db, agent_id="agent:consumer", display_name="consumer")
+        issue_grant(
+            self.db, "agent:consumer", permissions=["memory.read"],
+            banks=["bank-b"], expires_in_sec=3600,
+        )
+        view = project_knowledge(
+            self.db, agent_id="agent:consumer", knowledge_id=created["knowledge"]["id"]
+        )
+        self.assertTrue(view["visible"])
+        self.assertTrue(view["verified"])
+        self.assertEqual(view["text"], "derived-summary")
+        self.assertNotIn("evd-1", json.dumps(view))
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(view))
+
     def test_case_queue_does_not_reveal_the_other_bank(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")
         self._support("evd-2", "clm-c", "bank-c")
