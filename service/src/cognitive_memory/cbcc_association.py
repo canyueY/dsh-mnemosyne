@@ -63,7 +63,7 @@ def _sees(conn: Any, agent_id: str, bank: str) -> bool:
 
 def _claim(conn: Any, claim_id: str) -> Any:
     return conn.execute(
-        "SELECT id, bank_id, surface, scope_json, ast_json FROM claims WHERE id=?",
+        "SELECT id, bank_id, version, surface, scope_json, ast_json FROM claims WHERE id=?",
         (claim_id,),
     ).fetchone()
 
@@ -136,9 +136,9 @@ def propose_link(db: Any, *, agent_id: str, left_claim: str, right_claim: str) -
             INSERT INTO cbcc_semantic_link(
               link_id, left_bank, left_claim, left_version, right_bank, right_claim, right_version,
               relation_type, direction, rationale, rule_version, review_status, status, created_at
-            ) VALUES (?, ?, ?, 1, ?, ?, 1, ?, 'forward', ?, 'cbcc-link-1', 'candidate', 'active', datetime('now'))
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'forward', ?, 'cbcc-link-1', 'candidate', 'active', datetime('now'))
             """,
-            (link_id, str(left["bank_id"]), str(left["id"]), str(right["bank_id"]), str(right["id"]), relation, rationale),
+            (link_id, str(left["bank_id"]), str(left["id"]), int(left["version"]), str(right["bank_id"]), str(right["id"]), int(right["version"]), relation, rationale),
         )
     return {"visible": True, "link_id": link_id, "relation_type": relation, "review_status": "candidate", "merged": False}
 
@@ -277,7 +277,14 @@ def refresh_link(db: Any, *, agent_id: str, link_id: str) -> dict[str, Any]:
         rationale = str(link["rationale"] or "")
         if left is not None and right is not None:
             _relation, rationale = classify_pair(left, right)
-            stale = _relation != str(link["relation_type"]) or rationale != str(link["rationale"] or "")
+            stale = (
+                _relation != str(link["relation_type"])
+                or rationale != str(link["rationale"] or "")
+                or int(left["version"]) != int(link["left_version"])
+                or int(right["version"]) != int(link["right_version"])
+                or str(left["bank_id"]) != str(link["left_bank"])
+                or str(right["bank_id"]) != str(link["right_bank"])
+            )
         if stale:
             conn.execute(
                 """

@@ -235,6 +235,22 @@ class TrustClosureTests(unittest.TestCase):
         self.assertFalse(denied["visible"])
         self.assertNotIn("private-text", json.dumps(denied))
 
+    def test_link_tracks_claim_versions_and_stales_on_revision_change(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self._support("evd-2", "clm-c", "bank-c")
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET version=version+3 WHERE id='clm-b'")
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-b", right_claim="clm-c")
+        row = self.db.connect().execute(
+            "SELECT left_version, right_version FROM cbcc_semantic_link WHERE link_id=?", (link["link_id"],)
+        ).fetchone()
+        self.assertEqual(int(row["left_version"]), 4)
+        self.assertEqual(int(row["right_version"]), 1)
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET version=version+1 WHERE id='clm-b'")
+        refreshed = refresh_link(self.db, agent_id="agent:link", link_id=link["link_id"])
+        self.assertTrue(refreshed["stale"])
+
     def test_case_queue_does_not_reveal_the_other_bank(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")
         self._support("evd-2", "clm-c", "bank-c")
