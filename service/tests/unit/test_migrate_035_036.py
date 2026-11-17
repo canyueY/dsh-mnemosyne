@@ -152,6 +152,54 @@ class Migrate035036Tests(unittest.TestCase):
             os.close(fd)
             lock.unlink(missing_ok=True)
 
+    def test_failure_before_036_commit_keeps_035(self) -> None:
+        def phase(name: str) -> None:
+            if name.startswith("before_commit_036"):
+                raise Migration035Error("injected")
+
+        with self.assertRaises(Migration035Error):
+            self._apply(phase=phase)
+        conn = sqlite3.connect(self.db)
+        self.assertEqual(classify_state(conn), "resume_036")
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM claims").fetchone()[0], 1)
+        conn.close()
+        resumed = execute_035_036(self.db, expected_sha256=_sha(self.db), source_label="offline-synthetic")
+        self.assertEqual(resumed["status"], "applied")
+
+    def test_changed_identity_aborts_before_schema_write(self) -> None:
+        import cognitive_memory.storage.migrate_035_036 as mod
+
+        real = mod.file_identity
+        calls = {"n": 0}
+
+        def wrapped(path: Path) -> dict:
+            calls["n"] += 1
+            ident = dict(real(path))
+            if calls["n"] >= 2:
+                ident["size"] = int(ident["size"]) + 1
+            return ident
+
+        mod.file_identity = wrapped
+        try:
+            with self.assertRaises(Migration035Error) as changed:
+                self._apply()
+            self.assertEqual(changed.exception.code, "identity_changed")
+        finally:
+            mod.file_identity = real
+        conn = sqlite3.connect(self.db)
+        self.assertEqual(classify_state(conn), "ready")
+        conn.close()
+
+    def test_hardlink_is_refused(self) -> None:
+        linked = self.db.with_name("linked.db")
+        try:
+            os.link(self.db, linked)
+        except OSError:
+            self.skipTest("hardlink_not_created")
+        with self.assertRaises(Migration035Error) as refused:
+            self._apply()
+        self.assertEqual(refused.exception.code, "hardlink_refused")
+
     def test_restore_uses_the_preimage_and_keeps_the_file_index(self) -> None:
         self._apply()
         backup = next(self.backup.glob("before-035-036-*.db"))
