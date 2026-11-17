@@ -845,6 +845,54 @@ def create_app(
             knowledge_id=str(body.get("knowledge_id") or ""),
         )
 
+    def _case_agent(body: dict[str, Any], access: AccessContext) -> str:
+        agent_id = str(body.get("agent_id") or "")
+        if not access.is_node_admin:
+            agent_id = access.actor_id
+        return agent_id
+
+    @app.post(f"{pref}/cognitive/cases")
+    def cognitive_cases(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.read", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import list_cases
+
+        agent_id = _case_agent(body or {}, access)
+        if not agent_id:
+            return {"visible": False, "items": [], "count": None, "case_id": None, "text": None}
+        return list_cases(service.db, agent_id=agent_id)
+
+    @app.post(f"{pref}/cognitive/cases/preview")
+    def cognitive_case_preview(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.read", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import preview_case
+
+        agent_id = _case_agent(body or {}, access)
+        if not agent_id:
+            return {"visible": False, "case_id": None, "count": None, "text": None}
+        return preview_case(service.db, agent_id=agent_id, case_id=str((body or {}).get("case_id") or ""))
+
+    @app.post(f"{pref}/cognitive/cases/confirm")
+    def cognitive_case_confirm(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import confirm_case
+
+        payload = body or {}
+        agent_id = _case_agent(payload, access)
+        if not agent_id:
+            return {"visible": False, "case_id": None, "count": None, "text": None}
+        return confirm_case(
+            service.db,
+            agent_id=agent_id,
+            case_id=str(payload.get("case_id") or ""),
+            accept=bool(payload.get("accept")),
+        )
+
     @app.post(f"{pref}/retrieve")
     def retrieve(
         request: Request,

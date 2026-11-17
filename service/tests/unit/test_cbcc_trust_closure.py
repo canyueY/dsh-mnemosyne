@@ -198,6 +198,54 @@ class TrustClosureTests(unittest.TestCase):
         self.assertFalse(done["writes_other_bank"])
         self.assertEqual(self._beliefs(), before)
 
+    def test_case_queue_does_not_reveal_the_other_bank(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self._support("evd-2", "clm-c", "bank-c")
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET scope_json=? WHERE id='clm-c'", (json.dumps({"scope": "other"}),))
+        before = self._beliefs()
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-b", right_claim="clm-c")
+        case = open_case(self.db, agent_id="agent:link", link_id=link["link_id"], owner_bank="bank-b")
+        headers = {"x-memory-token": "node-token"}
+        listed = self.http.post("/api/v1/cognitive/cases", headers=headers, json={"agent_id": "agent:link"})
+        self.assertEqual(listed.status_code, 200)
+        queue = listed.json()
+        self.assertEqual(queue["count"], 1)
+        self.assertEqual(queue["items"][0]["case_id"], case["case_id"])
+        self.assertFalse(queue["items"][0]["writes_other_bank"])
+        self.assertNotIn("clm-c", json.dumps(queue))
+        preview = self.http.post(
+            "/api/v1/cognitive/cases/preview",
+            headers=headers,
+            json={"agent_id": "agent:link", "case_id": case["case_id"]},
+        )
+        self.assertFalse(preview.json()["writes_other_bank"])
+        narrow = self.http.post("/api/v1/cognitive/cases", headers=headers, json={"agent_id": "agent:narrow"})
+        self.assertEqual(narrow.json()["count"], 0)
+        self.assertNotIn(case["case_id"], json.dumps(narrow.json()))
+        self.assertNotIn("clm-b", json.dumps(narrow.json()))
+        missing = self.http.post(
+            "/api/v1/cognitive/cases/preview",
+            headers=headers,
+            json={"agent_id": "agent:narrow", "case_id": "missing"},
+        )
+        denied = self.http.post(
+            "/api/v1/cognitive/cases/preview",
+            headers=headers,
+            json={"agent_id": "agent:narrow", "case_id": case["case_id"]},
+        )
+        self.assertEqual(denied.json()["visible"], missing.json()["visible"])
+        self.assertIsNone(denied.json()["case_id"])
+        self.assertNotIn("clm", json.dumps(denied.json()))
+        done = self.http.post(
+            "/api/v1/cognitive/cases/confirm",
+            headers=headers,
+            json={"agent_id": "agent:link", "case_id": case["case_id"], "accept": True},
+        )
+        self.assertEqual(done.json()["case_status"], "resolved")
+        self.assertFalse(done.json()["writes_other_bank"])
+        self.assertEqual(self._beliefs(), before)
+
     def test_object_envelope_uses_the_live_gate_not_the_stored_status(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")
         created = KnowledgeStore(self.db).from_claims(["clm-b"], name="k", description="public-summary")

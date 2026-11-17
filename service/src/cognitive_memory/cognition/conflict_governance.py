@@ -676,7 +676,10 @@ class ConflictGovernance:
                 from cognitive_memory.claims.store import ClaimStore
 
                 store = ClaimStore(self.db)
-                bank = str((_load_entity(self.service, sources[0]) or {}).get("bank_id") or "personal")
+                loaded = _load_entity(self.service, sources[0]) or {}
+                bank = str(loaded.get("bank_id") or "").strip()
+                if not bank or bank == "unknown":
+                    return {"op": kind, "ok": False, "detail": "bank_unknown", "writes_other_bank": False}
                 proposed = store.propose_from_text(content, bank_id=bank, persist_unresolved=True)
                 new_id = proposed.get("claim_id") or (proposed.get("claim") or {}).get("id") or proposed.get("same_as")
                 if not new_id:

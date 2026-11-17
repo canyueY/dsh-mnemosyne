@@ -141,6 +141,28 @@ def open_case(db: Any, *, agent_id: str, link_id: str, owner_bank: str) -> dict[
     return out
 
 
+def list_cases(db: Any, *, agent_id: str) -> dict[str, Any]:
+    """Cases the caller can see. Hidden cases are omitted, including their count."""
+    _refuse_production(db)
+    conn = db.connect()
+    _ensure(conn)
+    items: list[dict[str, Any]] = []
+    for row in conn.execute("SELECT * FROM cbcc_conflict_case ORDER BY created_at, case_id").fetchall():
+        if not _sees(conn, agent_id, str(row["owner_bank"])):
+            continue
+        item = {
+            "case_id": str(row["case_id"]),
+            "case_status": str(row["case_status"]),
+            "owner_bank": str(row["owner_bank"]),
+            "note": str(row["note"]),
+            "writes_other_bank": False,
+        }
+        if str(row["case_class"]) != "permission_invisible":
+            item["case_class"] = str(row["case_class"])
+        items.append(item)
+    return {"visible": True, "items": items, "count": len(items)}
+
+
 def preview_case(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
     _refuse_production(db)
     conn = db.connect()
