@@ -893,6 +893,32 @@ def create_app(
             accept=bool(payload.get("accept")),
         )
 
+    @app.post(f"{pref}/cognitive/cases/plan")
+    def cognitive_case_plan(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.read", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import plan_case
+
+        payload = body or {}
+        agent_id = _case_agent(payload, access)
+        if not agent_id:
+            return {"visible": False, "case_id": None, "count": None, "text": None}
+        return plan_case(service.db, agent_id=agent_id, case_id=str(payload.get("case_id") or ""))
+
+    @app.post(f"{pref}/cognitive/cases/apply")
+    def cognitive_case_apply(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import apply_case_plan
+
+        payload = body or {}
+        agent_id = _case_agent(payload, access)
+        if not agent_id:
+            return {"visible": False, "case_id": None, "count": None, "text": None}
+        return apply_case_plan(service.db, agent_id=agent_id, case_id=str(payload.get("case_id") or ""))
+
     @app.post(f"{pref}/retrieve")
     def retrieve(
         request: Request,

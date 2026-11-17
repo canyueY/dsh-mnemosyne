@@ -245,6 +245,30 @@ class TrustClosureTests(unittest.TestCase):
         self.assertEqual(done.json()["case_status"], "resolved")
         self.assertFalse(done.json()["writes_other_bank"])
         self.assertEqual(self._beliefs(), before)
+        planned = self.http.post(
+            "/api/v1/cognitive/cases/plan",
+            headers=headers,
+            json={"agent_id": "agent:link", "case_id": case["case_id"]},
+        )
+        self.assertEqual(planned.json()["apply"], "refused")
+        self.assertEqual(planned.json()["ops"], [])
+        self.assertFalse(planned.json()["writes_belief"])
+        refused = self.http.post(
+            "/api/v1/cognitive/cases/apply",
+            headers=headers,
+            json={"agent_id": "agent:link", "case_id": case["case_id"]},
+        )
+        self.assertFalse(refused.json()["applied"])
+        self.assertEqual(refused.json()["detail"], "case_plan_does_not_apply")
+        self.assertEqual(self._beliefs(), before)
+        hidden_plan = self.http.post(
+            "/api/v1/cognitive/cases/plan",
+            headers=headers,
+            json={"agent_id": "agent:narrow", "case_id": case["case_id"]},
+        )
+        self.assertFalse(hidden_plan.json()["visible"])
+        self.assertIsNone(hidden_plan.json()["case_id"])
+        self.assertNotIn("clm", json.dumps(hidden_plan.json()))
 
     def test_object_envelope_uses_the_live_gate_not_the_stored_status(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")

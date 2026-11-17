@@ -203,3 +203,47 @@ def confirm_case(db: Any, *, agent_id: str, case_id: str, accept: bool) -> dict[
     if before != after:
         raise FederationError("case_wrote_belief")
     return {"visible": True, "case_id": case_id, "case_status": status, "writes_other_bank": False}
+
+
+def plan_case(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
+    """A case plan has no operations. It does not call ChangePlan apply."""
+    view = preview_case(db, agent_id=agent_id, case_id=case_id)
+    if not view.get("visible"):
+        return _hidden()
+    return {
+        "visible": True,
+        "case_id": case_id,
+        "case_status": view.get("case_status"),
+        "note": view.get("note"),
+        "plan_id": None,
+        "ops": [],
+        "apply": "refused",
+        "writes_other_bank": False,
+        "writes_belief": False,
+    }
+
+
+def apply_case_plan(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
+    """Refuse execution. Beliefs stay as they were."""
+    _refuse_production(db)
+    before = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    view = preview_case(db, agent_id=agent_id, case_id=case_id)
+    after = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    if before != after:
+        raise FederationError("case_wrote_belief")
+    if not view.get("visible"):
+        return _hidden()
+    return {
+        "visible": True,
+        "case_id": case_id,
+        "applied": False,
+        "detail": "case_plan_does_not_apply",
+        "writes_other_bank": False,
+        "writes_belief": False,
+    }
