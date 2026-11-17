@@ -332,10 +332,14 @@ def execute_035_036(
             backup.write_bytes(target.read_bytes())
         else:
             backup = None
+        hook("after_preflight")
         again = file_identity(target)
         if again["file_index"] != first["identity"]["file_index"] or again["size"] != first["identity"]["size"]:
             raise Migration035Error("identity_changed")
-        conn = _connect(target)
+        try:
+            conn = _connect(target)
+        except sqlite3.OperationalError as exc:
+            raise Migration035Error("write_denied") from exc
         try:
             _integrity(conn)
             _baseline(conn)
@@ -356,9 +360,12 @@ def execute_035_036(
             before_counts = _counts(conn)
             before_digest = _digest(conn)
             before_scopes = _knowledge_scopes(conn)
-            if state == "ready":
-                _apply_step(conn, STEP_035, phase=hook)
-            _apply_step(conn, STEP_036, phase=hook)
+            try:
+                if state == "ready":
+                    _apply_step(conn, STEP_035, phase=hook)
+                _apply_step(conn, STEP_036, phase=hook)
+            except sqlite3.OperationalError as exc:
+                raise Migration035Error("write_denied") from exc
             _integrity(conn)
             if classify_state(conn) != "applied":
                 raise Migration035Error("mixed_stop", committed=True)
