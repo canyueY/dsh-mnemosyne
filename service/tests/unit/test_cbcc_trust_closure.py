@@ -17,7 +17,7 @@ for key in list(os.environ):
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.cbcc_association import confirm_case, open_case, preview_case, propose_link
 from cognitive_memory.cbcc_consistency import propagate
-from cognitive_memory.cbcc_downstream import mark_retrieval_candidate, project_knowledge, record_sync
+from cognitive_memory.cbcc_downstream import apply_object_currentness, mark_retrieval_candidate, project_knowledge, record_sync
 from cognitive_memory.cbcc_federation import process_bank, publish_source, register_dependency
 from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.knowledge.models import KnowledgeKind
@@ -194,6 +194,46 @@ class TrustClosureTests(unittest.TestCase):
         self.assertEqual(done["case_status"], "resolved")
         self.assertFalse(done["writes_other_bank"])
         self.assertEqual(self._beliefs(), before)
+
+    def test_object_envelope_uses_the_live_gate_not_the_stored_status(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm-b"], name="k", description="public-summary")
+        knowledge_id = created["knowledge"]["id"]
+        record_sync(self.db, knowledge_id)
+        from cognitive_memory.governance.access import AccessContext
+        from cognitive_memory.objects.read_model import CognitiveObjectStore
+
+        store = CognitiveObjectStore(self.db)
+        admin = AccessContext(kind="node", actor_id="node:admin", permissions=["memory.read"])
+        live = store.get(knowledge_id, admin)
+        self.assertTrue(live["verified"])
+        self.assertEqual(live["currentness"], "current")
+        self.assertEqual(live["content"], "public-summary")
+        self.assertEqual(live["raw_status"], "validated")
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(live))
+        publish_source(
+            self.db, source_bank_id="bank-a", source_object_ref="evd-1",
+            source_object_type="evidence", revision=2, lifecycle="revoked", belief="out",
+        )
+        stale = store.get(knowledge_id, admin)
+        self.assertFalse(stale["verified"])
+        self.assertEqual(stale["currentness"], "withheld")
+        self.assertEqual(stale["raw_status"], "validated")
+        process_bank(self.db, "bank-b")
+        followed = store.get(knowledge_id, admin)
+        self.assertEqual(followed["raw_status"], "proposed")
+        self.assertEqual(followed["currentness"], "withheld")
+        listed = store.list(admin, kind="Knowledge")
+        row = next(item for item in listed["items"] if item["ref"]["authority_id"] == knowledge_id)
+        self.assertEqual(row["currentness"], "withheld")
+        self.assertFalse(row["verified"])
+        held = apply_object_currentness(
+            self.db,
+            {"ref": {"kind": "Evidence", "authority_id": "evd-1", "bank_id": "bank-a"}, "content": "synthetic-body-evd-1"},
+            agent_id=None,
+        )
+        self.assertEqual(held["currentness"], "withheld")
+        self.assertFalse(held["verified"])
 
 
 if __name__ == "__main__":

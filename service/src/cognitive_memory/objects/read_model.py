@@ -115,7 +115,7 @@ class CognitiveObjectStore:
                 raise ObjectUnavailable()
         env["disclosure"] = _disclosure(access)
         env["permissions"] = {"read": True, "write": "memory.write" in (access.permissions or []) or access.is_node_admin}
-        return env
+        return self._stamp(env, access)
 
     def list(
         self,
@@ -184,7 +184,7 @@ class CognitiveObjectStore:
                 items.extend(fetch(use_cursor, need))
                 cursor = ""
         truncated = len(items) > limit
-        page = items[:limit]
+        page = [self._stamp(item, access) for item in items[:limit]]
         next_cursor = page[-1]["ref"]["authority_id"] if truncated and page else None
         return {
             "ok": True,
@@ -321,6 +321,15 @@ class CognitiveObjectStore:
                 )
             )
         return {"ok": True, "object_id": object_id, "items": events, "disclosure": _disclosure(access)}
+
+    def _stamp(self, env: dict[str, Any], access: AccessContext) -> dict[str, Any]:
+        from cognitive_memory.cbcc_downstream import apply_object_currentness
+
+        return apply_object_currentness(
+            self.db,
+            env,
+            agent_id=None if access.is_node_admin else access.actor_id,
+        )
 
     def _load(self, object_id: str) -> dict[str, Any] | None:
         kind, table = kind_from_id(object_id)

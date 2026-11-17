@@ -376,3 +376,52 @@ def mark_retrieval_candidate(item: dict[str, Any], db: Any | None = None, agent_
     item["currentness"] = "current"
     item["content"] = view["text"]
     return item
+
+
+def _evidence_is_current(db: Any, bank: str, evidence_id: str) -> bool:
+    if not bank or bank == "unknown":
+        return False
+    row = db.connect().execute(
+        """
+        SELECT lifecycle, belief FROM source_head
+        WHERE source_bank_id=? AND source_object_ref=?
+        """,
+        (bank, evidence_id),
+    ).fetchone()
+    if row is None:
+        return False
+    return str(row["lifecycle"]) == "active" and str(row["belief"]) in {"available", "in"}
+
+
+def apply_object_currentness(db: Any, env: dict[str, Any], *, agent_id: str | None) -> dict[str, Any]:
+    """Stamp a cognitive object envelope from the live gate. Stored status is left in raw_status."""
+    _refuse_production(db)
+    if not isinstance(env, dict):
+        return env
+    ref = env.get("ref") if isinstance(env.get("ref"), dict) else {}
+    kind = str(ref.get("kind") or "")
+    object_id = str(ref.get("authority_id") or "")
+    if kind not in {"Knowledge", "Claim", "Evidence"} or not object_id:
+        return env
+    out = dict(env)
+    current = False
+    if kind == "Knowledge":
+        decision = assess_knowledge(db, object_id, agent_id=agent_id)
+        current = bool(decision.get("visible") and decision.get("verified") and decision.get("text"))
+        if not decision.get("visible"):
+            out["content"] = None
+            out["summary"] = None
+            out["title"] = None
+            out["evidence_refs"] = []
+        elif current:
+            out["content"] = decision.get("text")
+            out["summary"] = (decision.get("text") or "")[:240] or None
+    elif kind == "Claim":
+        bank = str(ref.get("bank_id") or "")
+        if bank and bank != "unknown":
+            current = bool(read_claim_state(db, bank, object_id).get("verified"))
+    else:
+        current = _evidence_is_current(db, str(ref.get("bank_id") or ""), object_id)
+    out["verified"] = current
+    out["currentness"] = "current" if current else "withheld"
+    return out
