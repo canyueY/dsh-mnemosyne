@@ -15,7 +15,7 @@ for key in list(os.environ):
         os.environ.pop(key, None)
 
 from cognitive_memory.bootstrap import build_context
-from cognitive_memory.cbcc_association import confirm_case, open_case, preview_case, propose_link, refresh_link
+from cognitive_memory.cbcc_association import confirm_case, list_cases, open_case, preview_case, propose_link, refresh_link
 from cognitive_memory.cbcc_consistency import propagate
 from cognitive_memory.cbcc_consistency import AnswerCache, project
 from cognitive_memory.cbcc_downstream import apply_object_currentness, claim_selectable, mark_retrieval_candidate, project_knowledge, record_sync
@@ -226,6 +226,23 @@ class TrustClosureTests(unittest.TestCase):
         self.assertFalse(rejected["visible"])
         count = self.db.connect().execute("SELECT COUNT(*) FROM cbcc_conflict_case").fetchone()[0]
         self.assertEqual(count, 0)
+
+    def test_case_preview_rechecks_claim_versions_and_proof(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self._support("evd-2", "clm-c", "bank-c")
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-b", right_claim="clm-c")
+        case = open_case(self.db, agent_id="agent:link", link_id=link["link_id"], owner_bank="bank-b")
+        self.assertEqual(preview_case(self.db, agent_id="agent:link", case_id=case["case_id"])["link_currentness"], "current")
+        register_agent(self.db, agent_id="agent:case-reader", display_name="case reader")
+        issue_grant(self.db, "agent:case-reader", permissions=["memory.read"], banks=["bank-b"], expires_in_sec=3600)
+        limited = preview_case(self.db, agent_id="agent:case-reader", case_id=case["case_id"])
+        self.assertEqual(limited["link_currentness"], "unknown")
+        self.assertNotIn("clm-c", json.dumps(limited))
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET version=version+1 WHERE id='clm-c'")
+        self.assertEqual(preview_case(self.db, agent_id="agent:link", case_id=case["case_id"])["link_currentness"], "stale")
+        self.assertEqual(list_cases(self.db, agent_id="agent:link")["items"][0]["link_currentness"], "stale")
+        self.assertEqual(list_cases(self.db, agent_id="agent:narrow")["count"], 0)
 
     def test_link_tracks_claim_versions_and_stales_on_revision_change(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")

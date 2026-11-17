@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from cognitive_memory.cbcc_federation import FederationError, _refuse_production, grant_block_reason, _grant_row
+from cognitive_memory.cbcc_federation import FederationError, _refuse_production, grant_block_reason, _grant_row, read_claim_state
 from cognitive_memory.storage.ids import new_id
 
 
@@ -36,6 +36,26 @@ def _claim(conn: Any, claim_id: str) -> Any:
         "SELECT id, bank_id, version, surface, scope_json, ast_json FROM claims WHERE id=?",
         (claim_id,),
     ).fetchone()
+
+
+def _case_currentness(db: Any, conn: Any, case: Any, agent_id: str) -> str:
+    """A case never turns a stored link or another Bank's belief into a current fact."""
+    link = conn.execute("SELECT * FROM cbcc_semantic_link WHERE link_id=?", (case["link_id"],)).fetchone()
+    if link is None:
+        return "stale"
+    if not (_sees(conn, agent_id, str(link["left_bank"])) and _sees(conn, agent_id, str(link["right_bank"]))):
+        return "unknown"
+    if str(link["status"]) != "active":
+        return "stale"
+    for side in ("left", "right"):
+        bank = str(link[side + "_bank"])
+        claim_id = str(link[side + "_claim"])
+        claim = _claim(conn, claim_id)
+        if claim is None or str(claim["bank_id"]) != bank or int(claim["version"]) != int(link[side + "_version"]):
+            return "stale"
+        if not read_claim_state(db, bank, claim_id)["verified"]:
+            return "unknown"
+    return "current"
 
 
 def _atom(row: Any) -> dict[str, Any]:
@@ -180,6 +200,7 @@ def list_cases(db: Any, *, agent_id: str) -> dict[str, Any]:
             "owner_bank": str(row["owner_bank"]),
             "note": str(row["note"]),
             "writes_other_bank": False,
+            "link_currentness": _case_currentness(db, conn, row, agent_id),
         }
         if str(row["case_class"]) != "permission_invisible":
             item["case_class"] = str(row["case_class"])
@@ -199,6 +220,7 @@ def preview_case(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
         "case_id": case_id,
         "case_status": str(row["case_status"]),
         "note": str(row["note"]),
+        "link_currentness": _case_currentness(db, conn, row, agent_id),
         "writes_other_bank": False,
     }
 
