@@ -1,0 +1,200 @@
+# -*- coding: utf-8 -*-
+"""Cross-bank currentness: multi-hop knowledge, HTTP projection, links and cases."""
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+for key in list(os.environ):
+    if key.startswith("DSH_MEMORY") or key == "M2A81_CRASH":
+        os.environ.pop(key, None)
+
+from cognitive_memory.bootstrap import build_context
+from cognitive_memory.cbcc_association import confirm_case, open_case, preview_case, propose_link
+from cognitive_memory.cbcc_consistency import propagate
+from cognitive_memory.cbcc_downstream import mark_retrieval_candidate, project_knowledge, record_sync
+from cognitive_memory.cbcc_federation import process_bank, publish_source, register_dependency
+from cognitive_memory.identity import issue_grant, register_agent
+from cognitive_memory.knowledge.models import KnowledgeKind
+from cognitive_memory.knowledge.store import KnowledgeStore
+from cognitive_memory.retrieval.pipeline import run_retrieve
+from cognitive_memory.storage.single_host import SingleHost
+from cognitive_memory.storage.trust_decision import LOCAL_VERIFIED
+
+
+class TrustClosureTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.ctx = build_context(data_dir=self.tmp.name, token="node-token")
+        self.db = self.ctx.db
+        now = "2026-11-17T00:00:00Z"
+        with self.db.transaction() as conn:
+            for bank in ("bank-a", "bank-b", "bank-c"):
+                conn.execute(
+                    "INSERT OR IGNORE INTO memory_banks(id, name, description, metadata_json, created_at, updated_at) VALUES (?, ?, '', '{}', ?, ?)",
+                    (bank, bank, now, now),
+                )
+        register_agent(self.db, agent_id="agent:link", display_name="link")
+        issue_grant(self.db, "agent:link", permissions=["memory.read", "memory.write"], banks=["bank-a", "bank-b", "bank-c"], expires_in_sec=3600)
+        register_agent(self.db, agent_id="agent:narrow", display_name="narrow")
+        issue_grant(self.db, "agent:narrow", permissions=["memory.read"], banks=["bank-c"], expires_in_sec=3600)
+        self.host = SingleHost(Path(self.tmp.name) / "trust")
+        self.host.initialize()
+        self.http = TestClient(self.ctx.app)
+
+    def tearDown(self) -> None:
+        self.db.close()
+        self.tmp.cleanup()
+
+    def _support(self, eid: str, cid: str, bank: str) -> None:
+        now = "2026-11-17T00:00:00Z"
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO evidences(
+                  id, bank_id, source_type, source_ref, fingerprint, provenance_status,
+                  independence_key, root_source_id, producer, role_hint, validation_state,
+                  security_json, chain_json, metadata_json, created_at, updated_at
+                ) VALUES (?, 'bank-a', 'synthetic', '', ?, 'partial', ?, '', 'test', 'support',
+                         'unverified', '{}', '[]', ?, ?, ?)
+                """,
+                (eid, "fp-" + eid, "ind-" + eid, json.dumps({"summary": "synthetic-body-" + eid}), now, now),
+            )
+            conn.execute(
+                """
+                INSERT INTO claims(
+                  id, bank_id, ast_version, ast_json, surface, normalized_hash, lifecycle,
+                  verification_status, scope_json, created_at, updated_at
+                ) VALUES (?, ?, 'v1', '{}', ?, ?, 'proposed', 'unverified', '{}', ?, ?)
+                """,
+                (cid, bank, "same-surface", "h-" + cid, now, now),
+            )
+        publish_source(self.db, source_bank_id="bank-a", source_object_ref=eid, source_object_type="evidence", revision=1, lifecycle="active", belief="available")
+        register_dependency(
+            self.db, agent_id="agent:link", consumer_bank_id=bank, consumer_instance_id=cid,
+            source_bank_id="bank-a", source_object_ref=eid, source_object_type="evidence",
+            dependency_group_id="g", idempotency_key="dep-" + cid,
+        )
+        propagate(self.db, [bank], client=self.host.client, policy=LOCAL_VERIFIED)
+
+    def _beliefs(self) -> list:
+        return [
+            tuple(row)
+            for row in self.db.connect().execute(
+                "SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id"
+            ).fetchall()
+        ]
+
+    def test_knowledge_hop_follows_the_claim_gate_and_a_cycle_does_not(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        lower = KnowledgeStore(self.db).from_claims(["clm-b"], name="lower", description="lower-text")
+        lower_id = lower["knowledge"]["id"]
+        record_sync(self.db, lower_id)
+        upper = KnowledgeStore(self.db).propose(
+            kind=KnowledgeKind.STRUCTURAL.value, name="upper", description="upper-text",
+            payload={"source": "upstream"},
+        )
+        upper_id = upper["knowledge"]["id"]
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE knowledge_nodes SET validation_json=? WHERE id=?",
+                (json.dumps({"aggregation": "all", "upstream_knowledge": [lower_id]}, sort_keys=True), upper_id),
+            )
+        record_sync(self.db, upper_id)
+        view = project_knowledge(self.db, agent_id="agent:link", knowledge_id=upper_id)
+        self.assertTrue(view["verified"])
+        self.assertEqual(view["text"], "upper-text")
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(view))
+        publish_source(self.db, source_bank_id="bank-a", source_object_ref="evd-1", source_object_type="evidence", revision=2, lifecycle="revoked", belief="out")
+        process_bank(self.db, "bank-b")
+        record_sync(self.db, lower_id)
+        record_sync(self.db, upper_id)
+        after = project_knowledge(self.db, agent_id="agent:link", knowledge_id=upper_id)
+        self.assertFalse(after["verified"])
+        self.assertIsNone(after["belief"])
+        self.assertNotEqual(after["belief"], False)
+        left = KnowledgeStore(self.db).propose(kind=KnowledgeKind.STRUCTURAL.value, name="loop-a", payload={"source": "loop"})
+        right = KnowledgeStore(self.db).propose(kind=KnowledgeKind.STRUCTURAL.value, name="loop-b", payload={"source": "loop"})
+        with self.db.transaction() as conn:
+            conn.execute(
+                "UPDATE knowledge_nodes SET validation_json=? WHERE id=?",
+                (json.dumps({"upstream_knowledge": [right["knowledge"]["id"]]}), left["knowledge"]["id"]),
+            )
+            conn.execute(
+                "UPDATE knowledge_nodes SET validation_json=? WHERE id=?",
+                (json.dumps({"upstream_knowledge": [left["knowledge"]["id"]]}), right["knowledge"]["id"]),
+            )
+        cycle = project_knowledge(self.db, agent_id="agent:link", knowledge_id=left["knowledge"]["id"])
+        self.assertFalse(cycle["verified"])
+        self.assertIn("cycle", cycle.get("reason_codes") or [])
+
+    def test_http_current_projection_and_retrieval_are_not_verified_after_revoke(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm-b"], name="k", description="public-summary")
+        knowledge_id = created["knowledge"]["id"]
+        record_sync(self.db, knowledge_id)
+        headers = {"x-memory-token": "node-token"}
+        live = self.http.post("/api/v1/cognitive/current", headers=headers, json={"agent_id": "agent:link", "knowledge_id": knowledge_id})
+        self.assertEqual(live.status_code, 200)
+        self.assertTrue(live.json()["verified"])
+        publish_source(self.db, source_bank_id="bank-a", source_object_ref="evd-1", source_object_type="evidence", revision=2, lifecycle="revoked", belief="out")
+        stale = self.http.post("/api/v1/cognitive/current", headers=headers, json={"agent_id": "agent:link", "knowledge_id": knowledge_id})
+        body = stale.json()
+        self.assertFalse(body["verified"])
+        self.assertIsNone(body["belief"])
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(body))
+        denied = self.http.post("/api/v1/cognitive/current", headers=headers, json={"agent_id": "agent:narrow", "knowledge_id": knowledge_id})
+        missing = self.http.post("/api/v1/cognitive/current", headers=headers, json={"agent_id": "agent:narrow", "knowledge_id": "missing"})
+        self.assertEqual(denied.json()["visible"], missing.json()["visible"])
+        self.assertNotIn("clm-b", json.dumps(denied.json()))
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO memories(id, type, status, content, metadata_json, created_at, updated_at)
+                VALUES ('mem-1', 'semantic', 'active', 'synthetic-body-evd-1', ?, '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z')
+                """,
+                (json.dumps({"knowledge_id": knowledge_id, "bank_id": "bank-b"}),),
+            )
+        pack = run_retrieve(self.ctx.service, query="synthetic", force=True, semantic_assist=False)
+        for item in pack.get("items") or []:
+            self.assertFalse(item.get("verified"))
+            self.assertNotEqual(item.get("currentness"), "current")
+        held = mark_retrieval_candidate(
+            {"content": "synthetic-body-evd-1", "metadata": {"knowledge_id": knowledge_id}},
+            self.db,
+            "agent:link",
+        )
+        self.assertFalse(held["verified"])
+        self.assertIsNone(held["content"])
+
+    def test_semantic_link_and_case_do_not_rewrite_either_bank(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        self._support("evd-2", "clm-c", "bank-c")
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET scope_json=? WHERE id='clm-c'", (json.dumps({"scope": "other"}),))
+        before = self._beliefs()
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-b", right_claim="clm-c")
+        self.assertTrue(link["visible"])
+        self.assertFalse(link["merged"])
+        self.assertEqual(link["relation_type"], "uncertain")
+        self.assertEqual(self._beliefs(), before)
+        hidden = propose_link(self.db, agent_id="agent:narrow", left_claim="clm-b", right_claim="clm-c")
+        self.assertFalse(hidden["visible"])
+        self.assertIsNone(hidden["count"])
+        self.assertNotIn("clm-c", json.dumps(hidden))
+        case = open_case(self.db, agent_id="agent:link", link_id=link["link_id"], owner_bank="bank-b")
+        preview = preview_case(self.db, agent_id="agent:link", case_id=case["case_id"])
+        self.assertFalse(preview["writes_other_bank"])
+        done = confirm_case(self.db, agent_id="agent:link", case_id=case["case_id"], accept=True)
+        self.assertEqual(done["case_status"], "resolved")
+        self.assertFalse(done["writes_other_bank"])
+        self.assertEqual(self._beliefs(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

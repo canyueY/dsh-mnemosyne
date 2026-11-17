@@ -826,6 +826,25 @@ def create_app(
     def contexts(body: ContextBuildIn, _: None = Depends(require_token)) -> dict[str, Any]:
         return service.build_context(body).model_dump()
 
+    @app.post(f"{pref}/cognitive/current")
+    def cognitive_current(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.read", resource="retrieve")),
+    ) -> dict[str, Any]:
+        """Current fact projection. Historical rows are not returned as verified."""
+        from cognitive_memory.cbcc_downstream import project_knowledge
+
+        agent_id = str(body.get("agent_id") or "")
+        if not access.is_node_admin:
+            agent_id = access.actor_id
+        if not agent_id:
+            return {"visible": False, "verified": False, "belief": None, "body": None, "text": None}
+        return project_knowledge(
+            service.db,
+            agent_id=agent_id,
+            knowledge_id=str(body.get("knowledge_id") or ""),
+        )
+
     @app.post(f"{pref}/retrieve")
     def retrieve(
         request: Request,

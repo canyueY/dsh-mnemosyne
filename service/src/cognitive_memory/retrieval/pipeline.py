@@ -265,6 +265,10 @@ def run_retrieve(
                     "counterevidence_independent": True,
                 }
             )
+        from cognitive_memory.cbcc_downstream import mark_retrieval_candidate
+
+        for it in items:
+            mark_retrieval_candidate(it, service.db, "")
 
         # 复用 context 打包（与 brief 一致）
         ctx = service.build_context(

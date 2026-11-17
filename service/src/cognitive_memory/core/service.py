@@ -1000,15 +1000,18 @@ class MemoryService:
                 tags.append("expiry")
             if m.source_ids:
                 tags.append("sourced")
+            linked = str((m.metadata or {}).get("knowledge_id") or "")
             frag = {
                 "id": m.id,
                 "type": m.type.value,
                 "status": m.status.value,
-                "content": m.content,
                 "version": m.version,
                 "source_ids": list(m.source_ids or []),
                 "expires_at": m.expires_at,
                 "epistemic_status": epistemic,
+                "verified": False,
+                "currentness": "withheld" if linked else "candidate",
+                "content": None if linked else m.content,
                 "confidence_kind": "uncalibrated",
                 "tags": tags,
                 "spatiotemporal_score": spatiotemporal_score(

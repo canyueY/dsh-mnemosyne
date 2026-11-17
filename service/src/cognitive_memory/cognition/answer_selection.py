@@ -155,6 +155,21 @@ class AnswerSelectionService:
                     reason_codes=["bank_denied"],
                     budget_usage={"steps": 0, "candidates": 0},
                 )
+        knowledge_id = str(ctx.get("knowledge_id") or "")
+        agent_id = str(ctx.get("agent_id") or "")
+        if knowledge_id:
+            from cognitive_memory.cbcc_downstream import project_knowledge
+
+            view = project_knowledge(self.db, agent_id=agent_id, knowledge_id=knowledge_id) if agent_id else {"verified": False}
+            if not view.get("verified"):
+                return self._result(
+                    decision_id,
+                    trace_id,
+                    status="unknown",
+                    reason_codes=["currentness_withheld"],
+                    budget_usage={"steps": 0, "candidates": 0},
+                    checks_complete=True,
+                )
 
         resolved_target, parse_meta = self._resolve_target(query=query, target=target)
         if resolved_target is None:

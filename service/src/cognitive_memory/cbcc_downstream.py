@@ -100,8 +100,8 @@ def _allowed(db: Any, agent_id: str, bank: str, claim_id: str) -> bool:
     return True
 
 
-def _aggregation(cited: list[str], validation: dict[str, Any]) -> str:
-    if len(cited) == 1:
+def _aggregation(cited: list[str], upstream: list[str], validation: dict[str, Any]) -> str:
+    if len(cited) + len(upstream) <= 1:
         return "all"
     mode = str(validation.get("aggregation") or "")
     if mode in {"all", "any"}:
@@ -109,15 +109,64 @@ def _aggregation(cited: list[str], validation: dict[str, Any]) -> str:
     return "unknown"
 
 
-def assess_knowledge(db: Any, knowledge_id: str, *, agent_id: str | None) -> dict[str, Any]:
+def _reason_codes(db: Any, bank: str, claim_id: str) -> list[str]:
+    rows = db.connect().execute(
+        """
+        SELECT dependency_status FROM cross_bank_dependency
+        WHERE consumer_bank_id=? AND consumer_instance_id=?
+        """,
+        (bank, claim_id),
+    ).fetchall()
+    mapping = {
+        "RETIRED": "SOURCE_INVALIDATED",
+        "SOURCE_REVOKED": "SOURCE_REVOKED",
+        "SOURCE_EXPIRED": "SOURCE_EXPIRED",
+        "ACCESS_UNAVAILABLE": "ACCESS_UNAVAILABLE",
+        "STALE": "STALE",
+        "REVALIDATION_REQUIRED": "STALE",
+    }
+    found = []
+    for row in rows:
+        code = mapping.get(str(row["dependency_status"]))
+        if code and code not in found:
+            found.append(code)
+    return found
+
+
+def assess_knowledge(
+    db: Any,
+    knowledge_id: str,
+    *,
+    agent_id: str | None,
+    _stack: tuple[str, ...] = (),
+) -> dict[str, Any]:
     """Recompute one knowledge row. A stored validated status is not consulted."""
     _refuse_production(db)
+    if knowledge_id in _stack:
+        return {
+            "visible": True,
+            "verified": False,
+            "belief": None,
+            "body": None,
+            "text": None,
+            "sync_status": "UNKNOWN",
+            "cognitive_status": "proposed",
+            "propagation_status": "synced",
+            "aggregation": "unknown",
+            "revisions": {},
+            "revalidation_reason": "cycle",
+            "reason_codes": ["cycle"],
+            "knowledge_status": "",
+        }
     row = _knowledge_row(db, knowledge_id)
     if row is None:
         return _hidden()
+    validation = dict(row.get("validation") or {})
     cited = [str(item) for item in row.get("claim_ids") or [] if str(item)]
+    upstream = [str(item) for item in validation.get("upstream_knowledge") or [] if str(item)]
     gates = []
     revisions: dict[str, Any] = {}
+    reasons: list[str] = []
     for claim_id in cited:
         bank = _claim_bank(db, claim_id)
         if bank is None:
@@ -142,32 +191,53 @@ def assess_knowledge(db: Any, knowledge_id: str, *, agent_id: str | None) -> dic
             }
         gates.append(state)
         revisions[claim_id] = _revisions(db, bank, claim_id)
-    mode = _aggregation(cited, dict(row.get("validation") or {}))
+        for code in _reason_codes(db, bank, claim_id):
+            if code not in reasons:
+                reasons.append(code)
+    upstream_views = []
+    for item_id in upstream:
+        child = assess_knowledge(db, item_id, agent_id=agent_id, _stack=_stack + (knowledge_id,))
+        if not child["visible"]:
+            return _hidden()
+        upstream_views.append(child)
+        revisions[item_id] = {"sync_status": child["sync_status"], "verified": child["verified"]}
+    mode = _aggregation(cited, upstream, validation)
+    supports = [
+        bool(item.get("verified")) and item.get("current_belief") == "in" for item in gates
+    ] + [bool(item.get("verified")) for item in upstream_views]
     verified = False
     sync = "UNKNOWN"
     belief = None
     propagation = "synced"
-    if any(str(item.get("propagation_status")) == "human_required" for item in gates):
+    if any(str(item.get("propagation_status")) == "human_required" for item in gates) or any(
+        item.get("sync_status") == "BLOCKED" for item in upstream_views
+    ):
         sync = "BLOCKED"
         propagation = "human_required"
-    elif any(str(item.get("propagation_status")) != "synced" for item in gates):
+        if "BLOCKED" not in reasons:
+            reasons.append("BLOCKED")
+    elif any(str(item.get("propagation_status")) != "synced" for item in gates) or any(
+        item.get("sync_status") == "STALE" for item in upstream_views
+    ):
         sync = "STALE"
         propagation = "PENDING_REVALIDATION"
-    elif mode == "unknown":
+        if "STALE" not in reasons:
+            reasons.append("STALE")
+    elif mode == "unknown" or "cycle" in reasons or any("cycle" in (item.get("reason_codes") or []) for item in upstream_views):
         sync = "UNKNOWN"
         propagation = "synced"
+        if any("cycle" in (item.get("reason_codes") or []) for item in upstream_views) and "cycle" not in reasons:
+            reasons.append("cycle")
     elif mode == "any":
-        verified = any(bool(item.get("verified")) and item.get("current_belief") == "in" for item in gates)
+        verified = any(supports)
         sync = "CURRENT"
         belief = "in" if verified else None
     else:
-        verified = bool(gates) and all(
-            bool(item.get("verified")) and item.get("current_belief") == "in" for item in gates
-        )
+        verified = bool(supports) and all(supports)
         sync = "CURRENT"
         belief = "in" if verified else None
     cognitive = "validated" if verified else "proposed"
-    reason = "tms_in" if verified else "propagation_pending" if sync in {"STALE", "BLOCKED"} else "tms_unknown"
+    reason = "tms_in" if verified else "propagation_pending" if sync in {"STALE", "BLOCKED"} else "cycle" if "cycle" in reasons else "tms_unknown"
     text = str(row.get("description") or "") if verified else None
     return {
         "visible": True,
@@ -181,6 +251,7 @@ def assess_knowledge(db: Any, knowledge_id: str, *, agent_id: str | None) -> dic
         "aggregation": mode,
         "revisions": revisions,
         "revalidation_reason": reason,
+        "reason_codes": reasons,
         "knowledge_status": str(row.get("status") or ""),
     }
 
@@ -271,4 +342,37 @@ def record_sync_for_banks(db: Any, banks: list[str]) -> list[str]:
         result = record_sync(db, str(knowledge["id"]))
         if result.get("changed"):
             changed.append(str(knowledge["id"]))
+    for knowledge in KnowledgeStore(db).list(limit=200):
+        upstream = (knowledge.get("validation") or {}).get("upstream_knowledge") or []
+        if not upstream:
+            continue
+        result = record_sync(db, str(knowledge["id"]))
+        if result.get("changed"):
+            changed.append(str(knowledge["id"]))
     return changed
+
+
+def mark_retrieval_candidate(item: dict[str, Any], db: Any | None = None, agent_id: str = "") -> dict[str, Any]:
+    """A lexical or semantic hit is a candidate until the claim gate says otherwise."""
+    item["verified"] = False
+    item["currentness"] = "candidate"
+    item["truth_status"] = "unverified_record"
+    knowledge_id = str((item.get("metadata") or {}).get("knowledge_id") or "")
+    if not knowledge_id:
+        return item
+    if db is None or not agent_id:
+        item["content"] = None
+        item["currentness"] = "withheld"
+        item["knowledge_id"] = None
+        return item
+    view = project_knowledge(db, agent_id=agent_id, knowledge_id=knowledge_id)
+    if not view["verified"]:
+        item["content"] = None
+        item["text"] = None
+        item["currentness"] = "withheld"
+        item["knowledge_id"] = None
+        return item
+    item["verified"] = True
+    item["currentness"] = "current"
+    item["content"] = view["text"]
+    return item
