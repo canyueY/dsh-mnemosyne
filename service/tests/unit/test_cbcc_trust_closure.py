@@ -15,11 +15,11 @@ for key in list(os.environ):
         os.environ.pop(key, None)
 
 from cognitive_memory.bootstrap import build_context
-from cognitive_memory.cbcc_association import confirm_case, open_case, preview_case, propose_link
+from cognitive_memory.cbcc_association import confirm_case, open_case, preview_case, propose_link, refresh_link
 from cognitive_memory.cbcc_consistency import propagate
 from cognitive_memory.cbcc_consistency import AnswerCache, project
 from cognitive_memory.cbcc_downstream import apply_object_currentness, claim_selectable, mark_retrieval_candidate, project_knowledge, record_sync
-from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, register_dependency
+from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, read_claim_state, register_dependency, set_bank_lifecycle
 from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.knowledge.models import KnowledgeKind
 from cognitive_memory.knowledge.store import KnowledgeStore
@@ -333,6 +333,43 @@ class TrustClosureTests(unittest.TestCase):
             view = get_evaluation(self.db, str(row["evaluation_id"]), agent_id="agent:link")
             self.assertTrue(view["historical_record"])
             self.assertFalse(view["current_authority"])
+
+
+    def test_suspended_bank_and_polarity_link_do_not_restore_beliefs(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        before = self._beliefs()
+        set_bank_lifecycle(self.db, "bank-a", "suspended", reason="operator")
+        state = read_claim_state(self.db, "bank-b", "clm-b")
+        self.assertFalse(state["verified"])
+        self.assertIsNone(state["current_belief"])
+        self.assertNotEqual(state["current_belief"], False)
+        self.assertEqual(self._beliefs(), before)
+        now = "2026-11-17T00:00:00Z"
+        positive = json.dumps({"root": {"subject": "user", "predicate": "likes", "arguments": ["tea"], "negated": False}})
+        negative = json.dumps({"root": {"subject": "user", "predicate": "likes", "arguments": ["tea"], "negated": True}})
+        with self.db.transaction() as conn:
+            for cid, bank, ast in (("clm-pos", "bank-b", positive), ("clm-neg", "bank-c", negative)):
+                conn.execute(
+                    """
+                    INSERT INTO claims(
+                      id, bank_id, ast_version, ast_json, surface, normalized_hash, lifecycle,
+                      verification_status, scope_json, created_at, updated_at
+                    ) VALUES (?, ?, 'v1', ?, 'different-surface', ?, 'proposed', 'unverified', '{}', ?, ?)
+                    """,
+                    (cid, bank, ast, "h-" + cid, now, now),
+                )
+        link = propose_link(self.db, agent_id="agent:link", left_claim="clm-pos", right_claim="clm-neg")
+        self.assertEqual(link["relation_type"], "contradicts")
+        self.assertFalse(link["merged"])
+        case = open_case(self.db, agent_id="agent:link", link_id=link["link_id"], owner_bank="bank-b")
+        self.assertEqual(case["case_class"], "simultaneous_conflict")
+        self.assertNotIn("clm-neg", case["note"])
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE claims SET ast_json=? WHERE id='clm-neg'", (positive,))
+        refreshed = refresh_link(self.db, agent_id="agent:link", link_id=link["link_id"])
+        self.assertTrue(refreshed["stale"])
+        self.assertFalse(refreshed["merged"])
+        self.assertEqual(self._beliefs(), before)
 
 
 if __name__ == "__main__":

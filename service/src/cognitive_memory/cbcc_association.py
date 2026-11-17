@@ -68,6 +68,17 @@ def _claim(conn: Any, claim_id: str) -> Any:
     ).fetchone()
 
 
+def _atom(row: Any) -> dict[str, Any]:
+    try:
+        ast = json.loads(row["ast_json"] or "{}")
+    except json.JSONDecodeError:
+        ast = {}
+    if not isinstance(ast, dict):
+        return {}
+    root = ast.get("root")
+    return root if isinstance(root, dict) else ast
+
+
 def classify_pair(left: Any, right: Any) -> tuple[str, str]:
     """Text equality is only a candidate class. It does not merge claims."""
     if str(left["bank_id"]) == str(right["bank_id"]) and str(left["id"]) == str(right["id"]):
@@ -76,6 +87,28 @@ def classify_pair(left: Any, right: Any) -> tuple[str, str]:
     right_scope = str(right["scope_json"] or "")
     left_text = str(left["surface"] or "")
     right_text = str(right["surface"] or "")
+    left_atom = _atom(left)
+    right_atom = _atom(right)
+    left_subject = str(left_atom.get("subject") or "")
+    right_subject = str(right_atom.get("subject") or "")
+    left_predicate = str(left_atom.get("predicate") or "")
+    right_predicate = str(right_atom.get("predicate") or "")
+    if left_subject and right_subject and left_predicate and right_predicate and left_subject == right_subject and left_predicate == right_predicate:
+        left_args = [str(item) for item in (left_atom.get("arguments") or [])]
+        right_args = [str(item) for item in (right_atom.get("arguments") or [])]
+        if left_args != right_args:
+            return "partial", "different_arguments"
+        if bool(left_atom.get("negated")) != bool(right_atom.get("negated")):
+            return "contradicts", "polarity"
+        if str(left_atom.get("modality") or "") != str(right_atom.get("modality") or ""):
+            return "qualifies", "modality"
+        left_time = str(left_atom.get("valid_time") or "")
+        right_time = str(right_atom.get("valid_time") or "")
+        if left_time != right_time:
+            return "uncertain", "valid_time_differs"
+        if left_scope != right_scope:
+            return "uncertain", "same_surface_different_scope"
+        return "semantic_equivalent", "ast_atom"
     if left_text and left_text == right_text and left_scope == right_scope:
         return "exact", "same_surface_and_scope"
     if left_text and left_text == right_text:
@@ -120,12 +153,30 @@ def open_case(db: Any, *, agent_id: str, link_id: str, owner_bank: str) -> dict[
         if not _sees(conn, agent_id, other):
             case_class = "permission_invisible"
             note = "无法判断本 Bank 的外部依赖"
-        elif str(link["relation_type"]) == "uncertain":
-            case_class = "semantic_uncertain"
-            note = "关联尚未确认"
         else:
-            case_class = "needs_review"
-            note = "两侧结论保持独立"
+            rationale = str(link["rationale"] or "")
+            relation = str(link["relation_type"] or "")
+            if rationale == "same_surface_different_scope":
+                case_class = "scope_difference"
+                note = "作用域不同，两侧结论保持独立"
+            elif rationale == "valid_time_differs":
+                case_class = "temporal_change"
+                note = "有效时间不同，两侧结论保持独立"
+            elif relation == "contradicts":
+                case_class = "simultaneous_conflict"
+                note = "极性不同，两侧结论保持独立"
+            elif relation == "qualifies":
+                case_class = "modality_difference"
+                note = "条件或模态不同，两侧结论保持独立"
+            elif relation == "partial":
+                case_class = "different_object"
+                note = "宾语不同，两侧结论保持独立"
+            elif relation == "uncertain":
+                case_class = "semantic_uncertain"
+                note = "关联尚未确认"
+            else:
+                case_class = "needs_review"
+                note = "两侧结论保持独立"
         case_id = new_id("case")
         conn.execute(
             """
@@ -203,6 +254,43 @@ def confirm_case(db: Any, *, agent_id: str, case_id: str, accept: bool) -> dict[
     if before != after:
         raise FederationError("case_wrote_belief")
     return {"visible": True, "case_id": case_id, "case_status": status, "writes_other_bank": False}
+
+
+def refresh_link(db: Any, *, agent_id: str, link_id: str) -> dict[str, Any]:
+    """Reclassify a link after a claim change. The old row stays, and beliefs do not move."""
+    _refuse_production(db)
+    before = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    with db.transaction() as conn:
+        _ensure(conn)
+        link = conn.execute("SELECT * FROM cbcc_semantic_link WHERE link_id=?", (link_id,)).fetchone()
+        if link is None or not _sees(conn, agent_id, str(link["left_bank"])) or not _sees(conn, agent_id, str(link["right_bank"])):
+            return _hidden()
+        left = _claim(conn, str(link["left_claim"]))
+        right = _claim(conn, str(link["right_claim"]))
+        stale = left is None or right is None
+        rationale = str(link["rationale"] or "")
+        if left is not None and right is not None:
+            _relation, rationale = classify_pair(left, right)
+            stale = _relation != str(link["relation_type"]) or rationale != str(link["rationale"] or "")
+        if stale:
+            conn.execute(
+                """
+                UPDATE cbcc_semantic_link
+                SET status='stale', review_status='needs_review', rationale=?
+                WHERE link_id=?
+                """,
+                (rationale, link_id),
+            )
+    after = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    if before != after:
+        raise FederationError("case_wrote_belief")
+    return {"visible": True, "link_id": link_id, "stale": stale, "merged": False, "writes_other_bank": False}
 
 
 def plan_case(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:

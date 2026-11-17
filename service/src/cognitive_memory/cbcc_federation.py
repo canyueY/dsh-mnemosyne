@@ -1924,6 +1924,8 @@ def read_claim_state(db: Any, bank: str, claim_id: str) -> dict[str, Any]:
     stored = None if belief is None else str(belief["status"])
     pending = False
     human = False
+    if _bank_lifecycle(conn, bank) == "suspended":
+        pending = True
     deps = conn.execute(
         "SELECT * FROM cross_bank_dependency WHERE consumer_bank_id=? AND consumer_instance_id=?",
         (bank, claim_id),
@@ -1942,6 +1944,8 @@ def read_claim_state(db: Any, bank: str, claim_id: str) -> dict[str, Any]:
         if stored == "in" and not _access_ok(conn, dep):
             pending = True
         if stored == "in" and str(dep["dependency_status"]) in {"SOURCE_REVOKED", "SOURCE_EXPIRED", "ACCESS_UNAVAILABLE", "STALE", "REVALIDATION_REQUIRED"}:
+            pending = True
+        if _bank_lifecycle(conn, str(dep["source_bank_id"])) == "suspended":
             pending = True
         inbox = conn.execute(
             """
