@@ -18,6 +18,7 @@ from cognitive_memory.cbcc_federation import (
     get_dependency,
     process_bank,
     read_claim_state,
+    release_blocked_event,
 )
 from cognitive_memory.knowledge.models import KnowledgeStatus
 from cognitive_memory.knowledge.store import KnowledgeStore
@@ -372,6 +373,32 @@ def cycle_result(db: Any, claim_ids: list[str]) -> dict[str, Any]:
         "budget_exhausted": result.budget_exhausted,
         "reason_codes": list(result.reason_codes),
     }
+
+
+def authorize_reprocess(
+    db: Any,
+    *,
+    operator_id: str,
+    consumer_bank_id: str,
+    event_id: str,
+    reason: str,
+    expected_processed_at: str,
+    expected_source_revision: int,
+    client: Any,
+    policy: str = LOCAL_VERIFIED,
+) -> dict[str, Any]:
+    """Authorize another process_bank pass. The TMS result is not chosen here."""
+    decision = trust_decision(client, policy)
+    return release_blocked_event(
+        db,
+        operator_id=operator_id,
+        consumer_bank_id=consumer_bank_id,
+        event_id=event_id,
+        reason=reason,
+        expected_processed_at=expected_processed_at,
+        expected_source_revision=expected_source_revision,
+        decision=decision,
+    )
 
 
 def replay_event(db: Any, event_id: str, consumer_bank_id: str) -> dict[str, Any]:

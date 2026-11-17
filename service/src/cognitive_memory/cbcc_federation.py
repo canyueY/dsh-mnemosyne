@@ -679,6 +679,7 @@ def process_bank(
         claims.update(touched)
         if crash_at == "after_apply":
             _crash_point(crash_at, "after_apply")
+    held = _blocked_claims(conn, consumer_bank_id)
     pending = conn.execute(
         """
         SELECT DISTINCT consumer_instance_id FROM cross_bank_dependency
@@ -687,11 +688,13 @@ def process_bank(
         """,
         (consumer_bank_id,),
     ).fetchall()
-    claims.update(str(row["consumer_instance_id"]) for row in pending)
+    claims.update(str(row["consumer_instance_id"]) for row in pending if str(row["consumer_instance_id"]) not in held)
     for dep in conn.execute(
         "SELECT * FROM cross_bank_dependency WHERE consumer_bank_id=?",
         (consumer_bank_id,),
     ).fetchall():
+        if str(dep["consumer_instance_id"]) in held:
+            continue
         if str(dep["dependency_status"]) == "ACCESS_UNAVAILABLE":
             continue
         if not _access_ok(conn, dep):
@@ -1537,6 +1540,147 @@ def propagate_hops(db: Any, banks: list[str], *, max_depth: int = 8, max_claims:
     return {"hops": hops, "claims": used}
 
 
+def _blocked_claims(conn: sqlite3.Connection, consumer_bank_id: str) -> set[str]:
+    """A BLOCKED inbox is a human boundary. Ordinary pending scans do not cross it."""
+    held: set[str] = set()
+    rows = conn.execute(
+        """
+        SELECT consumer_instance_id, source_object_ref
+        FROM cross_bank_dependency
+        WHERE consumer_bank_id=?
+        """,
+        (consumer_bank_id,),
+    ).fetchall()
+    for row in rows:
+        inbox = conn.execute(
+            """
+            SELECT result FROM federation_inbox
+            JOIN events ON events.event_id = federation_inbox.event_id
+            WHERE federation_inbox.consumer_bank_id=?
+              AND json_extract(events.payload_json, '$.source_object_ref')=?
+            ORDER BY federation_inbox.processed_at DESC, federation_inbox.event_id DESC
+            LIMIT 1
+            """,
+            (consumer_bank_id, row["source_object_ref"]),
+        ).fetchone()
+        if inbox is not None and str(inbox["result"]) == "BLOCKED":
+            held.add(str(row["consumer_instance_id"]))
+    return held
+
+
+def _audit_operator(conn: sqlite3.Connection, operator_id: str, decision: str, detail: dict[str, Any]) -> None:
+    conn.execute(
+        """
+        INSERT INTO agent_audit(id, agent_id, action, resource, decision, detail_json, created_at)
+        VALUES (?, ?, 'cbcc.reprocess', ?, ?, ?, ?)
+        """,
+        (
+            new_id("audit"),
+            operator_id,
+            str(detail.get("consumer_bank_id") or ""),
+            decision,
+            json.dumps(detail, ensure_ascii=False, sort_keys=True),
+            _now(),
+        ),
+    )
+
+
+def release_blocked_event(
+    db: Any,
+    *,
+    operator_id: str,
+    consumer_bank_id: str,
+    event_id: str,
+    reason: str,
+    expected_processed_at: str,
+    expected_source_revision: int,
+    decision: Any,
+) -> dict[str, Any]:
+    """Move BLOCKED to RETRY_REQUIRED. This does not write a claim belief."""
+    _refuse_production(db)
+    from cognitive_memory.storage.trust_client_api import TRUSTED
+
+    detail = {
+        "operator_id": operator_id,
+        "consumer_bank_id": consumer_bank_id,
+        "event_id": event_id,
+        "reason": reason,
+        "expected_processed_at": expected_processed_at,
+        "expected_source_revision": int(expected_source_revision),
+    }
+    if not str(reason or "").strip():
+        detail["failure"] = "reason_required"
+        with db.transaction() as conn:
+            _audit_operator(conn, operator_id, "deny", detail)
+        raise FederationError("reason_required")
+    if decision is None or not getattr(decision, "allowed", False) or getattr(decision, "status", "") != TRUSTED:
+        with db.transaction() as conn:
+            detail["failure"] = "trust_refused"
+            _audit_operator(conn, operator_id, "deny", detail)
+        raise FederationError("trust_refused")
+    before = _belief_fingerprint(db)
+    outcome: dict[str, Any] = {}
+    failure = ""
+    with db.transaction() as conn:
+        try:
+            _require_grant(conn, operator_id, consumer_bank_id, "memory.write")
+        except FederationError as exc:
+            failure = exc.code
+        event = conn.execute("SELECT payload_json FROM events WHERE event_id=?", (event_id,)).fetchone()
+        inbox = conn.execute(
+            "SELECT result, processed_at FROM federation_inbox WHERE event_id=? AND consumer_bank_id=?",
+            (event_id, consumer_bank_id),
+        ).fetchone()
+        if not failure and (event is None or inbox is None):
+            failure = "event_not_found"
+        payload = _loads(event["payload_json"], {}) if event is not None else {}
+        if not failure and int(payload.get("source_revision") or 0) != int(expected_source_revision):
+            failure = "stale_revision"
+            detail["source_revision"] = int(payload.get("source_revision") or 0)
+        current = "" if inbox is None else str(inbox["result"])
+        if not failure and current == "APPLIED":
+            failure = "already_applied"
+        if not failure and current == "RETRY_REQUIRED" and str(inbox["processed_at"]) != str(expected_processed_at):
+            failure = "conflict"
+        if not failure and current not in {"RETRY_REQUIRED", "BLOCKED"}:
+            failure = "conflict"
+        if not failure and current == "BLOCKED" and str(inbox["processed_at"]) != str(expected_processed_at):
+            failure = "conflict"
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        if failure:
+            detail["failure"] = failure
+            detail["previous_result"] = current
+            _audit_operator(conn, operator_id, "deny", detail)
+        elif current == "RETRY_REQUIRED":
+            detail["previous_result"] = current
+            detail["result"] = current
+            _audit_operator(conn, operator_id, "idempotent", detail)
+            outcome = {"previous_result": current, "result": current, "processed_at": str(inbox["processed_at"]), "idempotent": True}
+        else:
+            updated = conn.execute(
+                """
+                UPDATE federation_inbox
+                SET result='RETRY_REQUIRED', processed_at=?
+                WHERE event_id=? AND consumer_bank_id=? AND result='BLOCKED' AND processed_at=?
+                """,
+                (now, event_id, consumer_bank_id, expected_processed_at),
+            )
+            if int(updated.rowcount or 0) != 1:
+                failure = "conflict"
+                detail["failure"] = failure
+                _audit_operator(conn, operator_id, "deny", detail)
+            else:
+                detail["previous_result"] = "BLOCKED"
+                detail["result"] = "RETRY_REQUIRED"
+                _audit_operator(conn, operator_id, "allow", detail)
+                outcome = {"previous_result": "BLOCKED", "result": "RETRY_REQUIRED", "processed_at": now, "idempotent": False}
+    if failure:
+        raise FederationError(failure)
+    if _belief_fingerprint(db) != before:
+        raise FederationError("reprocess_wrote_belief")
+    return outcome
+
+
 def _mark_inbox(db: Any, event_ids: list[str], consumer_bank_id: str, result: str) -> None:
     if not event_ids:
         return
@@ -1573,12 +1717,14 @@ def _component(conn: sqlite3.Connection, seeds: set[str], budget: int) -> tuple[
         seen.append(node)
         rows = conn.execute(
             """
-            SELECT consumer_instance_id, source_object_ref FROM cross_bank_dependency
+            SELECT * FROM cross_bank_dependency
             WHERE source_object_type='claim' AND (consumer_instance_id=? OR source_object_ref=?)
             """,
             (node, node),
         ).fetchall()
         for row in rows:
+            if not _access_ok(conn, row):
+                continue
             stack.append(str(row["consumer_instance_id"]))
             stack.append(str(row["source_object_ref"]))
     return seen, truncated
@@ -1675,19 +1821,32 @@ def _evaluate_component(db: Any, nodes: list[str], home_bank: str) -> list[dict[
             )
             published = status if status in {"in", "out", "unknown"} else "unknown"
             lifecycle = "active" if status == "in" else "unknown"
-            tx.execute(
+            prior_head = tx.execute(
                 """
-                INSERT INTO source_head(
-                  source_bank_id, source_object_ref, source_object_type, revision, lifecycle, belief, updated_at
-                ) VALUES (?, ?, 'claim', 1, ?, ?, ?)
-                ON CONFLICT(source_bank_id, source_object_ref) DO UPDATE SET
-                  revision=source_head.revision+1,
-                  lifecycle=excluded.lifecycle,
-                  belief=excluded.belief,
-                  updated_at=excluded.updated_at
+                SELECT lifecycle, belief FROM source_head
+                WHERE source_bank_id=? AND source_object_ref=?
                 """,
-                (str(home["bank_id"]), claim_id, lifecycle, published, now),
+                (str(home["bank_id"]), claim_id),
+            ).fetchone()
+            unchanged = (
+                prior_head is not None
+                and str(prior_head["belief"]) == published
+                and str(prior_head["lifecycle"]) == lifecycle
             )
+            if not unchanged:
+                tx.execute(
+                    """
+                    INSERT INTO source_head(
+                      source_bank_id, source_object_ref, source_object_type, revision, lifecycle, belief, updated_at
+                    ) VALUES (?, ?, 'claim', 1, ?, ?, ?)
+                    ON CONFLICT(source_bank_id, source_object_ref) DO UPDATE SET
+                      revision=source_head.revision+1,
+                      lifecycle=excluded.lifecycle,
+                      belief=excluded.belief,
+                      updated_at=excluded.updated_at
+                    """,
+                    (str(home["bank_id"]), claim_id, lifecycle, published, now),
+                )
             head = tx.execute(
                 """
                 SELECT revision, lifecycle, belief FROM source_head
@@ -1695,16 +1854,17 @@ def _evaluate_component(db: Any, nodes: list[str], home_bank: str) -> list[dict[
                 """,
                 (str(home["bank_id"]), claim_id),
             ).fetchone()
-            _emit_scoped_belief(tx, {
-                "source_bank_id": str(home["bank_id"]),
-                "source_object_ref": claim_id,
-                "source_object_type": "claim",
-                "source_revision": int(head["revision"]),
-                "lifecycle": str(head["lifecycle"]),
-                "belief": published,
-                "consumer_instance_id": claim_id,
-                "evaluation_status": "COMPLETED",
-            })
+            if not unchanged:
+                _emit_scoped_belief(tx, {
+                    "source_bank_id": str(home["bank_id"]),
+                    "source_object_ref": claim_id,
+                    "source_object_type": "claim",
+                    "source_revision": int(head["revision"]),
+                    "lifecycle": str(head["lifecycle"]),
+                    "belief": published,
+                    "consumer_instance_id": claim_id,
+                    "evaluation_status": "COMPLETED",
+                })
         public = {"in": "IN", "out": "OUT", "unknown": "UNKNOWN"}[status]
         results.append({
             "evaluation_status": "COMPLETED",
@@ -1787,7 +1947,7 @@ def read_claim_state(db: Any, bank: str, claim_id: str) -> dict[str, Any]:
             JOIN events ON events.event_id = federation_inbox.event_id
             WHERE federation_inbox.consumer_bank_id=?
               AND json_extract(events.payload_json, '$.source_object_ref')=?
-            ORDER BY federation_inbox.processed_at DESC
+            ORDER BY federation_inbox.processed_at DESC, federation_inbox.event_id DESC
             LIMIT 1
             """,
             (bank, dep["source_object_ref"]),
