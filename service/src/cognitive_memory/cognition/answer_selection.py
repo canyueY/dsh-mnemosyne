@@ -310,15 +310,18 @@ class AnswerSelectionService:
             )
 
         if mode == "current":
-            from cognitive_memory.cbcc_downstream import claim_selectable
+            from cognitive_memory.cbcc_federation import read_claim_state
 
             kept: list[dict[str, Any]] = []
             for item in matched:
                 if item.get("role") == "counter":
                     kept.append(item)
                     continue
-                if claim_selectable(self.db, bank_id, str(item.get("claim_id") or "")):
-                    kept.append(item)
+                state = read_claim_state(self.db, bank_id, str(item.get("claim_id") or ""))
+                stored = state.get("stored_belief")
+                if state.get("propagation_status") in {"PENDING_REVALIDATION", "human_required"} or stored not in {None, "in"}:
+                    continue
+                kept.append(item)
             if matched and not any(item.get("role") != "counter" for item in kept):
                 return self._result(
                     decision_id,

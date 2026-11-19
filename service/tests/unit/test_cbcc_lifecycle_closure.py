@@ -44,6 +44,7 @@ class LifecycleClosureTests(unittest.TestCase):
         env = os.environ.copy()
         env["PYTHONPATH"] = str(SERVICE / "src")
         env["CBCC_DATA_DIR"] = self.tmp.name
+        env["PYTHONIOENCODING"] = "utf-8"
         proc = subprocess.Popen(
             [PY, "-c",
              "import os\n"
@@ -51,7 +52,8 @@ class LifecycleClosureTests(unittest.TestCase):
              "from cognitive_memory.mcp.server import run_mcp_stdio\n"
              "ctx = build_context(data_dir=os.environ['CBCC_DATA_DIR'], token='node-token')\n"
              "run_mcp_stdio(ctx.service)\n"],
-            cwd=str(SERVICE), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            cwd=str(SERVICE), env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, encoding="utf-8", errors="replace",
         )
         args = {"agent_id": agent, "agent_token": token}
         args.update(arguments or {})

@@ -123,7 +123,7 @@ def resolve_access(
                 status_code=401,
                 detail={"code": "unauthorized", "message": "invalid token"},
             )
-        from cognitive_memory.identity.grants import _reject_if_access_blocked, AgentAccessError
+        from cognitive_memory.identity.grants import _reject_if_access_blocked
 
         try:
             _reject_if_access_blocked(service.db, "node:admin")

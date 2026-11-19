@@ -49,6 +49,21 @@ class P6KnowledgeValueRlTests(unittest.TestCase):
         self.assertEqual(pat["knowledge"]["kind"], "pattern_knowledge")
 
     def test_knowledge_active_note(self) -> None:
+        now = "2026-11-19T00:00:00Z"
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO claims(
+                  id, bank_id, ast_version, ast_json, surface, normalized_hash, lifecycle,
+                  verification_status, scope_json, created_at, updated_at
+                ) VALUES ('c1','personal','v1','{}','','hc1','verified','verified','{}',?,?)
+                """,
+                (now, now),
+            )
+            conn.execute(
+                "INSERT INTO claim_evidence(id, claim_id, evidence_ref, role, independent, created_at) VALUES ('ce1','c1','evd-1','support',1,?)",
+                (now,),
+            )
         kid = self.kn.from_claims(["c1"], name="k")["knowledge"]["id"]
         act = self.kn.set_status(kid, "active")
         self.assertTrue(act["ok"])

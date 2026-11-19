@@ -5,6 +5,7 @@ import unittest
 from fastapi.testclient import TestClient
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.domain.models import MemoryProposeIn, SearchQuery
+from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.mcp.server import _dispatch
 
 
@@ -55,12 +56,16 @@ class ScopedBankSearchTests(unittest.TestCase):
         self.assertEqual(self.svc.search(SearchQuery(query="coffee", mode="historical"))[0].id, record.id)
 
     def test_api_and_mcp_preserve_scopes(self):
-        target = self.add(metadata={"user_id": "alice"})
-        self.add(metadata={"user_id": "bob"})
+        target = self.add(metadata={"user_id": "alice", "agent_id": "agent:scope"})
+        self.add(metadata={"user_id": "bob", "agent_id": "agent:scope"})
         with TestClient(self.ctx.app) as client:
             response = client.post("/api/v1/memories/search", json={"query": "coffee", "user_id": "alice"}, headers={"Authorization": "Bearer test-scoped-search"})
             self.assertEqual(response.status_code, 200, response.text)
             self.assertIn(target.id, response.text)
             self.assertNotIn('"user_id":"bob"', response.text)
-        out = _dispatch(self.svc, "memory_search", {"query": "coffee", "user_id": "alice"})
+        register_agent(self.svc.db, agent_id="agent:scope", display_name="scope")
+        token = issue_grant(
+            self.svc.db, "agent:scope", permissions=["memory.read"], banks=["personal"], expires_in_sec=600,
+        )["agent_token"]
+        out = _dispatch(self.svc, "memory_search", {"query": "coffee", "user_id": "alice", "agent_id": "agent:scope", "agent_token": token})
         self.assertEqual([m["id"] for m in out["items"]], [target.id])

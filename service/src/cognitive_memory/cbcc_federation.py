@@ -673,6 +673,17 @@ def process_bank(
             db, consumer_bank_id, event["event_id"], payload,
             event_type=str(event["event_type"]), crash_at=crash_at,
         )
+        if not target and not touched:
+            owned = conn.execute(
+                """
+                SELECT 1 FROM cross_bank_dependency
+                WHERE consumer_bank_id=? AND source_bank_id=? AND source_object_ref=?
+                LIMIT 1
+                """,
+                (consumer_bank_id, str(payload.get("source_bank_id") or ""), str(payload.get("source_object_ref") or "")),
+            ).fetchone()
+            if owned is None:
+                continue
         _phase("after_processing")
         _phase("after_dependency")
         applied.append(event["event_id"])

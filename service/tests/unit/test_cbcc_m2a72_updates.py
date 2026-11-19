@@ -125,7 +125,7 @@ class UpdateGranularityTests(unittest.TestCase):
         foreign = self.db.connect().execute(
             """
             SELECT COUNT(*) AS n FROM federation_inbox
-            WHERE consumer_bank_id='bank-c' AND result NOT IN ('ignored', 'unscoped_belief')
+            WHERE consumer_bank_id='bank-c' AND result NOT IN ('ignored', 'IGNORED', 'unscoped_belief')
             """
         ).fetchone()["n"]
         self.assertEqual(foreign, 0)
