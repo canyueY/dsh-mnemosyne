@@ -230,6 +230,7 @@ class ContextBuildIn(BaseModel):
     envelope: dict[str, Any] | None = None
     """sections: stable_prefix/tools/history/header_tags/output_reserve；budget_config 等。"""
     has_accurate_tokenizer: bool = False
+    agent_id: str = ""
 
 
 class ContextBuildOut(BaseModel):
@@ -262,6 +263,8 @@ class RetrieveIn(BaseModel):
     ab_subject_key: str = ""
     token_budget: int | None = None
     types: list[MemoryType] | None = None
+    agent_id: str = ""
+    task_context_id: str = ""
 
 
 class TaskCreateIn(BaseModel):

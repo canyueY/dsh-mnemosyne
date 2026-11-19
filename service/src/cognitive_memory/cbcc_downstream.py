@@ -343,28 +343,39 @@ def record_sync_for_banks(db: Any, banks: list[str]) -> list[str]:
 
 
 def mark_retrieval_candidate(item: dict[str, Any], db: Any | None = None, agent_id: str = "") -> dict[str, Any]:
-    """A lexical or semantic hit is a candidate until the claim gate says otherwise."""
+    """A hit stays a candidate until the claim or local knowledge gate says it is current."""
     item["verified"] = False
     item["currentness"] = "candidate"
     item["truth_status"] = "unverified_record"
-    knowledge_id = str((item.get("metadata") or {}).get("knowledge_id") or "")
-    if not knowledge_id:
+    meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+    knowledge_id = str(meta.get("knowledge_id") or item.get("knowledge_id") or "")
+    claim_id = str(meta.get("claim_id") or "")
+    bank = str(meta.get("bank_id") or "")
+    if knowledge_id:
+        if db is None or not agent_id:
+            item["content"] = None
+            item["currentness"] = "withheld"
+            item["knowledge_id"] = None
+            return item
+        view = project_knowledge(db, agent_id=agent_id, knowledge_id=knowledge_id)
+        if not view.get("verified") or not view.get("text"):
+            item["content"] = None
+            item["text"] = None
+            item["currentness"] = "withheld"
+            item["knowledge_id"] = None
+            return item
+        item["verified"] = True
+        item["currentness"] = "current"
+        item["content"] = view["text"]
+        item["knowledge_id"] = knowledge_id
         return item
-    if db is None or not agent_id:
-        item["content"] = None
-        item["currentness"] = "withheld"
-        item["knowledge_id"] = None
-        return item
-    view = project_knowledge(db, agent_id=agent_id, knowledge_id=knowledge_id)
-    if not view["verified"]:
-        item["content"] = None
-        item["text"] = None
-        item["currentness"] = "withheld"
-        item["knowledge_id"] = None
-        return item
-    item["verified"] = True
-    item["currentness"] = "current"
-    item["content"] = view["text"]
+    if claim_id and bank:
+        if db is None or not claim_selectable(db, bank, claim_id):
+            item["content"] = None
+            item["currentness"] = "withheld"
+            return item
+        item["verified"] = True
+        item["currentness"] = "current"
     return item
 
 
@@ -423,3 +434,47 @@ def apply_object_currentness(db: Any, env: dict[str, Any], *, agent_id: str | No
     out["verified"] = current
     out["currentness"] = "current" if current else "withheld"
     return out
+
+
+_PROJECTION_CACHE: dict[str, dict[str, Any]] = {}
+_SUSPENDED_CACHE: set[str] = set()
+
+
+def remember_projection(knowledge_id: str, text: str, *, verified: bool) -> None:
+    """Store a projection. A later read still has to pass the live gate."""
+    _PROJECTION_CACHE[str(knowledge_id)] = {"text": text, "verified": bool(verified)}
+
+
+def cached_projection(db: Any, *, agent_id: str, knowledge_id: str) -> dict[str, Any]:
+    """Return cached text only when the live projection is still verified."""
+    key = str(knowledge_id)
+    cached = _PROJECTION_CACHE.get(key)
+    live = project_knowledge(db, agent_id=agent_id, knowledge_id=key)
+    if not cached:
+        return {"hit": False, "verified": bool(live.get("verified")), "text": live.get("text") if live.get("verified") else None}
+    if not live.get("verified"):
+        _SUSPENDED_CACHE.add(key)
+        return {"hit": True, "verified": False, "text": None, "cache_rejected": True}
+    _SUSPENDED_CACHE.discard(key)
+    return {"hit": True, "verified": True, "text": live.get("text"), "cache_rejected": False}
+
+
+def read_trust_metrics(db: Any) -> dict[str, Any]:
+    """Counts only. Missing tables stay null. This does not open a production file by itself."""
+    conn = db.connect()
+    names = {str(row[0]) for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+    def _count(table: str, where: str) -> int | None:
+        if table not in names:
+            return None
+        return int(conn.execute(f"SELECT COUNT(*) FROM {table} WHERE {where}").fetchone()[0])
+
+    return {
+        "stale_dependencies": _count(
+            "cross_bank_dependency",
+            "dependency_status IN ('RETIRED', 'SOURCE_REVOKED', 'SOURCE_EXPIRED', 'ACCESS_UNAVAILABLE')",
+        ),
+        "blocked_inbox": _count("cbcc_propagation_journal", "processing_status='BLOCKED'"),
+        "grant_denials": _count("agent_audit", "decision IN ('deny', 'denied')"),
+        "suspended_verified_projection": len(_SUSPENDED_CACHE),
+    }

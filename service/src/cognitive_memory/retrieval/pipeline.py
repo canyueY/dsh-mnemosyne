@@ -82,6 +82,7 @@ def run_retrieve(
     token_budget: int | None = None,
     types: list | None = None,
     domain: str | None = None,
+    agent_id: str = "",
 ) -> dict[str, Any]:
     t0 = time.perf_counter()
     plan = plan_retrieval(
@@ -268,7 +269,7 @@ def run_retrieve(
         from cognitive_memory.cbcc_downstream import mark_retrieval_candidate
 
         for it in items:
-            mark_retrieval_candidate(it, service.db, "")
+            mark_retrieval_candidate(it, service.db, agent_id)
 
         # 复用 context 打包（与 brief 一致）
         ctx = service.build_context(
@@ -281,6 +282,7 @@ def run_retrieve(
                 spatiotemporal_rerank=spatiotemporal_rerank,
                 emotion_rerank=emotion_rerank,
                 domain=domain,
+                agent_id=agent_id,
             )
         )
 

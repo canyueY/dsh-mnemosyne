@@ -165,10 +165,70 @@ TOOLS = [
         "description": "服务健康检查",
         "inputSchema": {"type": "object", "properties": {}},
     },
+    {
+        "name": "memory.search",
+        "description": "只读搜索。结果不是已验证事实，除非当前门禁另行标明。",
+        "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+    },
+    {
+        "name": "memory.retrieve",
+        "description": "只读获取一条记忆。",
+        "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+    },
+    {
+        "name": "knowledge.query",
+        "description": "按当前门禁读取一条 Knowledge。未当前时不返回正文。",
+        "inputSchema": {"type": "object", "properties": {"knowledge_id": {"type": "string"}}, "required": ["knowledge_id"]},
+    },
+    {
+        "name": "conflict.preview",
+        "description": "只读案件预览。不执行 ChangePlan。",
+        "inputSchema": {"type": "object", "properties": {"case_id": {"type": "string"}}, "required": ["case_id"]},
+    },
+    {
+        "name": "claim.propose",
+        "description": "把文本写成候选 Claim。不能写成 verified。须 confirm=true。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"content": {"type": "string"}, "bank_id": {"type": "string"}, "confirm": {"type": "boolean"}},
+            "required": ["content", "confirm"],
+        },
+    },
+    {
+        "name": "claim.inspect",
+        "description": "NOT AVAILABLE",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "evidence.lookup",
+        "description": "NOT AVAILABLE",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "dependency.inspect",
+        "description": "NOT AVAILABLE",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
 ]
 
 
-_READS = {"memory_search", "memory_get", "memory_context", "memory_health", "memory_task_status", "memory_import_preview"}
+_READS = {
+    "memory_search",
+    "memory_get",
+    "memory_context",
+    "memory_health",
+    "memory_task_status",
+    "memory_import_preview",
+    "memory.search",
+    "memory.retrieve",
+    "knowledge.query",
+    "conflict.preview",
+    "claim.inspect",
+    "evidence.lookup",
+    "dependency.inspect",
+}
+_ALIASES = {"memory.search": "memory_search", "memory.retrieve": "memory_get"}
+_NOT_AVAILABLE = {"claim.inspect", "evidence.lookup", "dependency.inspect"}
 
 
 def _authorize(service: MemoryService, name: str, args: dict[str, Any]) -> None:
@@ -189,6 +249,9 @@ def _authorize(service: MemoryService, name: str, args: dict[str, Any]) -> None:
 
 def _dispatch(service: MemoryService, name: str, args: dict[str, Any]) -> Any:
     _authorize(service, name, args)
+    if name in _NOT_AVAILABLE:
+        return {"available": False, "detail": "NOT AVAILABLE"}
+    name = _ALIASES.get(name, name)
     if name == "memory_search":
         types = None
         if args.get("types"):
@@ -198,13 +261,75 @@ def _dispatch(service: MemoryService, name: str, args: dict[str, Any]) -> Any:
                         user_id=args.get("user_id"), agent_id=args.get("agent_id"),
                         run_id=args.get("run_id"), banks=args.get("banks"), mode=args.get("mode") or "current")
         )
-        return {"items": [m.model_dump() for m in rows]}
+        from cognitive_memory.cbcc_downstream import mark_retrieval_candidate
+
+        items = []
+        for row in rows:
+            item = row.model_dump()
+            mark_retrieval_candidate(item, service.db, str(args.get("agent_id") or ""))
+            items.append(item)
+        return {"items": items}
     if name == "memory_get":
         return service.get_memory(args["id"], include_evidence=bool(args.get("include_evidence")))
     if name == "memory_context":
         return service.build_context(
-            ContextBuildIn(query=args["query"], token_budget=args.get("token_budget"))
+            ContextBuildIn(
+                query=args["query"],
+                token_budget=args.get("token_budget"),
+                agent_id=str(args.get("agent_id") or ""),
+            )
         ).model_dump()
+    if name == "knowledge.query":
+        from cognitive_memory.cbcc_downstream import project_knowledge
+
+        view = project_knowledge(
+            service.db,
+            agent_id=str(args.get("agent_id") or ""),
+            knowledge_id=str(args.get("knowledge_id") or ""),
+        )
+        if not view.get("visible"):
+            return {"visible": False, "verified": False, "text": None, "belief": None}
+        return {
+            "visible": True,
+            "verified": bool(view.get("verified")),
+            "text": view.get("text") if view.get("verified") else None,
+            "belief": view.get("belief") if view.get("verified") else None,
+        }
+    if name == "conflict.preview":
+        from cognitive_memory.cbcc_association import preview_case
+
+        view = preview_case(
+            service.db,
+            agent_id=str(args.get("agent_id") or ""),
+            case_id=str(args.get("case_id") or ""),
+        )
+        if not view.get("visible"):
+            return {"visible": False, "case_id": None, "text": None, "apply": "refused"}
+        return {
+            "visible": True,
+            "case_id": view.get("case_id"),
+            "case_status": view.get("case_status"),
+            "note": view.get("note"),
+            "apply": "refused",
+            "writes_belief": False,
+        }
+    if name == "claim.propose":
+        if not bool(args.get("confirm")):
+            raise ValueError("confirm_required: claim.propose requires confirm=true")
+        from cognitive_memory.claims.store import ClaimStore
+
+        proposed = ClaimStore(service.db).propose_from_text(
+            str(args.get("content") or ""),
+            bank_id=str(args.get("bank_id") or "personal"),
+        )
+        claim = proposed.get("claim") or {}
+        return {
+            "ok": True,
+            "persisted": bool(proposed.get("persisted")),
+            "lifecycle": str(claim.get("lifecycle") or "proposed"),
+            "verification_status": str(claim.get("verification_status") or "unverified"),
+            "verified": False,
+        }
     if name == "memory_observe":
         if not bool(args.get("confirm")):
             raise ValueError("confirm_required: memory_observe requires confirm=true")

@@ -235,6 +235,61 @@ class IsolationTests(unittest.TestCase):
             ).fetchone()[0], 0)
             conn.close()
 
+    def test_full_migrator_does_not_append_038_to_an_existing_ledger(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "memory.db"
+            _seed(path)
+            conn = sqlite3.connect(path)
+            conn.executemany(
+                "INSERT INTO schema_migrations(id, applied_at) VALUES (?, '2020-01-01T00:00:00Z')",
+                [
+                    ("033_scenario_membership_object_index",),
+                    ("035_cross_bank_dependency",),
+                    ("036_execution_context_and_cursor",),
+                    ("037_events_recorded_index",),
+                ],
+            )
+            conn.commit()
+            with self.assertRaises(ProductionMigrationForbidden) as caught:
+                apply_migrations(conn)
+            self.assertIn("schema_038_not_in_full_migrator", str(caught.exception))
+            self.assertIsNone(conn.execute(
+                "SELECT 1 FROM schema_migrations WHERE id='038_cbcc_relationships_and_journal'"
+            ).fetchone())
+            conn.close()
+
+    def test_isolated_038_applies_on_a_copy_and_refuses_the_live_file(self) -> None:
+        from cognitive_memory.storage.isolated_038 import STEP, apply_038
+
+        with self.assertRaises(ProductionMigrationForbidden):
+            apply_038(LIVE_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "memory.db"
+            _seed(path)
+            conn = sqlite3.connect(path)
+            conn.executemany(
+                "INSERT OR IGNORE INTO schema_migrations(id, applied_at) VALUES (?, '2020-01-01T00:00:00Z')",
+                [
+                    ("033_scenario_membership_object_index",),
+                    ("035_cross_bank_dependency",),
+                    ("036_execution_context_and_cursor",),
+                    ("037_events_recorded_index",),
+                ],
+            )
+            conn.commit()
+            conn.close()
+            result = apply_038(path)
+            self.assertEqual(result["status"], "applied")
+            conn = sqlite3.connect(path)
+            self.assertIsNotNone(conn.execute(
+                "SELECT 1 FROM schema_migrations WHERE id=?",
+                (STEP,),
+            ).fetchone())
+            self.assertIsNotNone(conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='cbcc_semantic_link'"
+            ).fetchone())
+            conn.close()
+
     def test_apply_migrations_refuses_a_marked_live_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "memory.db"

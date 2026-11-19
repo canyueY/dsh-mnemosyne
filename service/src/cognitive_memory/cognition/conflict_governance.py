@@ -569,6 +569,8 @@ class ConflictGovernance:
     def commit(self, case_id: str, payload: dict[str, Any], *, actor: str, confirm: bool) -> dict[str, Any]:
         if not confirm:
             return {"ok": False, "detail": "confirm_required"}
+        if str(payload.get("verification_status") or "").lower() == "verified":
+            return {"ok": False, "detail": "conflict_commit_cannot_verify", "verification_status": "unverified"}
         preview = self.preview(case_id, payload)
         if not preview.get("ok"):
             return preview
@@ -746,7 +748,7 @@ class ConflictGovernance:
             edit["unresolved"] = True
         meta["claim_edit"] = edit
         meta["last_editor"] = actor
-        content = fields["content"] if "content" in fields else live.get("content")
+        content = live.get("content")
         status = None
         if fields.get("status") in {s.value for s in MemoryStatus}:
             status = MemoryStatus(fields["status"])

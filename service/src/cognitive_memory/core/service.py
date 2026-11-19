@@ -1000,7 +1000,7 @@ class MemoryService:
                 tags.append("expiry")
             if m.source_ids:
                 tags.append("sourced")
-            linked = str((m.metadata or {}).get("knowledge_id") or "")
+            linked = str((m.metadata or {}).get("knowledge_id") or (m.metadata or {}).get("claim_id") or "")
             frag = {
                 "id": m.id,
                 "type": m.type.value,
@@ -1010,8 +1010,9 @@ class MemoryService:
                 "expires_at": m.expires_at,
                 "epistemic_status": epistemic,
                 "verified": False,
-                "currentness": "withheld" if linked else "candidate",
+                "currentness": "candidate",
                 "content": None if linked else m.content,
+                "metadata": dict(m.metadata or {}),
                 "confidence_kind": "uncalibrated",
                 "tags": tags,
                 "spatiotemporal_score": spatiotemporal_score(
@@ -1028,6 +1029,10 @@ class MemoryService:
                 if emo_rerank
                 else None,
             }
+            if linked:
+                from cognitive_memory.cbcc_downstream import mark_retrieval_candidate
+
+                mark_retrieval_candidate(frag, self.db, str(body.agent_id or ""))
             if via:
                 frag["via_relation"] = via
             if isinstance(st, dict):
@@ -1086,7 +1091,8 @@ class MemoryService:
                 tag = f"{tag}|neg"
             if frag.get("expires_at"):
                 tag = f"{tag}|exp"
-            lines.append(f"- [{tag}] {frag.get('content')}")
+            if frag.get("content"):
+                lines.append(f"- [{tag}] {frag.get('content')}")
 
         fits = envelope.get("fits")
         status = str(envelope.get("status") or ("ok" if fits else "incompatible"))

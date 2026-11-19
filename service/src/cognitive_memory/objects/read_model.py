@@ -194,13 +194,50 @@ class CognitiveObjectStore:
             "disclosure": _disclosure(access, truncated=truncated, reason="page_cap" if truncated else None),
         }
 
+    def _stamp_relation(self, env: dict[str, Any], access: AccessContext) -> dict[str, Any]:
+        """An edge is a current fact only when both ends are current governed objects."""
+        out = dict(env)
+        ends: list[dict[str, Any] | None] = []
+        fact_ends = 0
+        for end in (str(env.get("from") or ""), str(env.get("to") or "")):
+            if not end:
+                ends.append(None)
+                continue
+            try:
+                node = self.get(end, access)
+            except ObjectUnavailable:
+                node = None
+            ends.append(node)
+            kind = str(((node or {}).get("ref") or {}).get("kind") or "")
+            if kind in {"Knowledge", "Claim", "Evidence"}:
+                fact_ends += 1
+        if fact_ends == 0:
+            out["verified"] = False
+            out["currentness"] = "candidate"
+            return out
+        current = len(ends) == 2 and all(
+            node is not None and node.get("verified") is True and node.get("currentness") == "current"
+            for node in ends
+        )
+        out["verified"] = current
+        out["currentness"] = "current" if current else "withheld"
+        if not current:
+            out["note"] = None
+            out["evidence_ids"] = []
+            out["source_refs"] = []
+            meta = dict(out.get("metadata") or {})
+            for key in ("summary", "content", "text", "title", "body"):
+                meta.pop(key, None)
+            out["metadata"] = meta
+        return out
+
     def relations(self, object_id: str, access: AccessContext) -> dict[str, Any]:
         self.get(object_id, access)
         rows = self._rows(
             "SELECT * FROM memory_relations WHERE (from_id=? OR to_id=?) AND (deleted_at IS NULL OR deleted_at='') ORDER BY id LIMIT 200",
             (object_id, object_id),
         )
-        items = [relation_envelope(r) for r in rows]
+        items = [self._stamp_relation(relation_envelope(r), access) for r in rows]
         return {
             "ok": True,
             "items": items,
@@ -227,7 +264,7 @@ class CognitiveObjectStore:
                     (oid, oid, NEIGHBORHOOD_CAP),
                 )
                 for row in rels:
-                    env = relation_envelope(row)
+                    env = self._stamp_relation(relation_envelope(row), access)
                     edges.append(env)
                     for end in (env["from"], env["to"]):
                         if not end or end in seen:

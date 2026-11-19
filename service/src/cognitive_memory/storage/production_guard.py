@@ -205,3 +205,10 @@ def refuse_production_shaped(conn) -> None:
         and "036_execution_context_and_cursor" not in applied
     ):
         raise ProductionMigrationForbidden("production_shaped_database")
+    if (
+        "034_tms_home_bank_grant_revision" in applied
+        and "033_scenario_membership_object_index" in applied
+        and "035_cross_bank_dependency" in applied
+        and "038_cbcc_relationships_and_journal" not in applied
+    ):
+        raise ProductionMigrationForbidden("schema_038_not_in_full_migrator")

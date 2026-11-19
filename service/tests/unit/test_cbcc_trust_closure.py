@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
+import urllib.request
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -21,6 +25,7 @@ from cognitive_memory.cbcc_consistency import AnswerCache, project
 from cognitive_memory.cbcc_downstream import apply_object_currentness, claim_selectable, mark_retrieval_candidate, project_knowledge, record_sync
 from cognitive_memory.cbcc_federation import get_evaluation, process_bank, publish_source, read_claim_state, register_dependency, set_bank_lifecycle
 from cognitive_memory.claims.store import ClaimStore
+from cognitive_memory.domain.models import ContextBuildIn
 from cognitive_memory.identity import issue_grant, register_agent
 from cognitive_memory.knowledge.models import KnowledgeKind
 from cognitive_memory.knowledge.store import KnowledgeStore
@@ -179,6 +184,295 @@ class TrustClosureTests(unittest.TestCase):
         )
         self.assertFalse(held["verified"])
         self.assertIsNone(held["content"])
+
+    def test_current_record_enters_fact_context_without_raw_evidence(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm-b"], name="k", description="public-summary")
+        knowledge_id = created["knowledge"]["id"]
+        record_sync(self.db, knowledge_id)
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO memories(id, type, status, content, metadata_json, created_at, updated_at)
+                VALUES
+                  ('mem-k', 'semantic', 'active', 'synthetic-body-evd-1', ?, '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z'),
+                  ('mem-c', 'semantic', 'active', 'synthetic-claim-record', ?, '2026-11-17T00:00:00Z', '2026-11-17T00:00:00Z')
+                """,
+                (
+                    json.dumps({"knowledge_id": knowledge_id, "bank_id": "bank-b"}),
+                    json.dumps({"claim_id": "clm-b", "bank_id": "bank-b"}),
+                ),
+            )
+        opened = run_retrieve(
+            self.ctx.service, query="synthetic", force=True, semantic_assist=False, agent_id="agent:link"
+        )
+        by_id = {item["id"]: item for item in opened.get("items") or []}
+        self.assertEqual(by_id["mem-k"]["content"], "public-summary")
+        self.assertTrue(by_id["mem-k"]["verified"])
+        self.assertEqual(by_id["mem-k"]["currentness"], "current")
+        self.assertEqual(by_id["mem-c"]["content"], "synthetic-claim-record")
+        self.assertTrue(by_id["mem-c"]["verified"])
+        self.assertEqual(by_id["mem-c"]["currentness"], "current")
+        rendered = json.dumps({"brief": opened.get("brief"), "fragments": opened.get("fragments"), "items": opened.get("items")})
+        self.assertIn("public-summary", opened.get("brief") or "")
+        self.assertNotIn("synthetic-body-evd-1", rendered)
+        anonymous = run_retrieve(self.ctx.service, query="synthetic", force=True, semantic_assist=False)
+        hidden = {item["id"]: item for item in anonymous.get("items") or []}
+        self.assertIsNone(hidden["mem-k"]["content"])
+        self.assertNotEqual(hidden["mem-k"]["currentness"], "current")
+        self.assertNotIn("public-summary", anonymous.get("brief") or "")
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(anonymous))
+        built = self.ctx.service.build_context(ContextBuildIn(query="synthetic", agent_id="agent:link"))
+        self.assertIn("public-summary", built.brief)
+        self.assertNotIn("synthetic-body-evd-1", built.brief)
+        http_pack = self.http.post(
+            "/api/v1/retrieve",
+            headers={"x-memory-token": "node-token"},
+            json={"query": "synthetic", "force": True, "semantic_assist": False, "agent_id": "agent:link"},
+        )
+        self.assertEqual(http_pack.status_code, 200, http_pack.text)
+        import importlib.util
+        from pathlib import Path
+
+        spec = importlib.util.spec_from_file_location(
+            "ws_current_host",
+            Path(r"D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\tools\ws_current.py"),
+        )
+        host = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(host)
+        shown = host.withhold_unverified(http_pack.json())
+        shown_ids = {item["id"]: item for item in shown["items"]}
+        self.assertEqual(shown_ids["mem-k"]["content"], "public-summary")
+        self.assertEqual(shown_ids["mem-c"]["content"], "synthetic-claim-record")
+        self.assertTrue(shown_ids["mem-c"]["verified"])
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(shown))
+        publish_source(
+            self.db, source_bank_id="bank-a", source_object_ref="evd-1",
+            source_object_type="evidence", revision=2, lifecycle="revoked", belief="out",
+        )
+        closed = run_retrieve(
+            self.ctx.service, query="synthetic", force=True, semantic_assist=False, agent_id="agent:link"
+        )
+        after = {item["id"]: item for item in closed.get("items") or []}
+        self.assertIsNone(after["mem-k"]["content"])
+        self.assertIsNone(after["mem-c"]["content"])
+        self.assertFalse(after["mem-k"]["verified"])
+        self.assertFalse(after["mem-c"]["verified"])
+        self.assertNotEqual(after["mem-k"]["currentness"], "current")
+        self.assertNotEqual(after["mem-c"]["currentness"], "current")
+        self.assertNotIn("public-summary", closed.get("brief") or "")
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(closed))
+
+    def test_loadable_relation_is_current_only_while_both_ends_are(self) -> None:
+        self._support("evd-rel", "clm_rel", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm_rel"], name="k", description="public-summary")
+        knowledge_id = created["knowledge"]["id"]
+        record_sync(self.db, knowledge_id)
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO memory_relations(from_id, to_id, relation, note, created_at)
+                VALUES (?, 'clm_rel', 'supports', 'link-note', '2026-11-17T00:00:00Z')
+                """,
+                (knowledge_id,),
+            )
+        from cognitive_memory.governance.access import AccessContext
+        from cognitive_memory.objects.read_model import CognitiveObjectStore
+
+        store = CognitiveObjectStore(self.db)
+        admin = AccessContext(kind="node", actor_id="node:admin", permissions=["memory.read"])
+        edge = store.relations(knowledge_id, admin)["items"][0]
+        self.assertTrue(edge["verified"], edge)
+        self.assertEqual(edge["currentness"], "current")
+        self.assertEqual(edge["note"], "link-note")
+        self.assertNotIn("synthetic-body-evd-rel", json.dumps(edge))
+        publish_source(
+            self.db, source_bank_id="bank-a", source_object_ref="evd-rel",
+            source_object_type="evidence", revision=2, lifecycle="revoked", belief="out",
+        )
+        closed = store.relations(knowledge_id, admin)["items"][0]
+        self.assertFalse(closed["verified"])
+        self.assertEqual(closed["currentness"], "withheld")
+        self.assertIsNone(closed["note"])
+
+    def test_mcp_knowledge_query_follows_the_live_gate(self) -> None:
+        self._support("evd-1", "clm-b", "bank-b")
+        created = KnowledgeStore(self.db).from_claims(["clm-b"], name="k", description="public-summary")
+        knowledge_id = created["knowledge"]["id"]
+        record_sync(self.db, knowledge_id)
+        issued = issue_grant(
+            self.db, "agent:link", permissions=["memory.read", "memory.write"],
+            banks=["bank-a", "bank-b", "bank-c"], expires_in_sec=3600,
+        )
+        from cognitive_memory.mcp.server import _dispatch
+
+        auth = {"agent_id": "agent:link", "agent_token": issued["agent_token"]}
+        live = _dispatch(self.ctx.service, "knowledge.query", {**auth, "knowledge_id": knowledge_id})
+        self.assertTrue(live["verified"])
+        self.assertEqual(live["text"], "public-summary")
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(live))
+        with self.db.transaction() as conn:
+            conn.execute("UPDATE knowledge_nodes SET status='validated' WHERE id=?", (knowledge_id,))
+            conn.execute(
+                "UPDATE claims SET lifecycle='verified', verification_status='verified' WHERE id='clm-b'"
+            )
+        publish_source(
+            self.db, source_bank_id="bank-a", source_object_ref="evd-1",
+            source_object_type="evidence", revision=2, lifecycle="revoked", belief="out",
+        )
+        stale = _dispatch(self.ctx.service, "knowledge.query", {**auth, "knowledge_id": knowledge_id})
+        self.assertFalse(stale["verified"])
+        self.assertIsNone(stale["text"])
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(stale))
+        from cognitive_memory.cbcc_downstream import cached_projection, read_trust_metrics, remember_projection
+
+        remember_projection(knowledge_id, "synthetic-body-evd-1", verified=True)
+        cached = cached_projection(self.db, agent_id="agent:link", knowledge_id=knowledge_id)
+        self.assertTrue(cached["cache_rejected"])
+        self.assertIsNone(cached["text"])
+        self.assertGreaterEqual(read_trust_metrics(self.db)["suspended_verified_projection"], 1)
+        narrow = issue_grant(self.db, "agent:narrow", permissions=["memory.read"], banks=["bank-c"], expires_in_sec=3600)
+        hidden = _dispatch(
+            self.ctx.service,
+            "knowledge.query",
+            {"agent_id": "agent:narrow", "agent_token": narrow["agent_token"], "knowledge_id": knowledge_id},
+        )
+        self.assertFalse(hidden["visible"])
+        self.assertIsNone(hidden["text"])
+        self.assertNotIn("clm-b", json.dumps(hidden))
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(hidden))
+
+    def test_temp_process_retrieve_reaches_the_host_filter(self) -> None:
+        raw = tempfile.mkdtemp(prefix="m-fact-http-")
+        ctx = build_context(data_dir=raw, token="rehearsal-token")
+        saved = (self.db, self.ctx, self.host)
+        self.db = ctx.db
+        self.ctx = ctx
+        self.host = SingleHost(Path(raw) / "trust")
+        self.host.initialize()
+        proc = None
+        try:
+            now = "2026-11-17T00:00:00Z"
+            with self.db.transaction() as conn:
+                conn.execute(
+                    "INSERT OR IGNORE INTO memory_banks(id, name, description, metadata_json, created_at, updated_at) VALUES ('bank-a', 'bank-a', '', '{}', ?, ?)",
+                    (now, now),
+                )
+                conn.execute(
+                    "INSERT OR IGNORE INTO memory_banks(id, name, description, metadata_json, created_at, updated_at) VALUES ('bank-b', 'bank-b', '', '{}', ?, ?)",
+                    (now, now),
+                )
+            register_agent(self.db, agent_id="agent:link", display_name="link")
+            issue_grant(self.db, "agent:link", permissions=["memory.read", "memory.write"], banks=["bank-a", "bank-b"], expires_in_sec=3600)
+            self._support("evd-1", "clm-b", "bank-b")
+            created = KnowledgeStore(self.db).from_claims(["clm-b"], name="k", description="public-summary")
+            knowledge_id = created["knowledge"]["id"]
+            record_sync(self.db, knowledge_id)
+            with self.db.transaction() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO memories(id, type, status, content, metadata_json, created_at, updated_at)
+                    VALUES ('mem-k', 'semantic', 'active', 'synthetic-body-evd-1', ?, ?, ?)
+                    """,
+                    (json.dumps({"knowledge_id": knowledge_id, "bank_id": "bank-b"}), now, now),
+                )
+            self.db.close()
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2] / "src")
+            env.pop("DSH_MEMORY_DATA_DIR", None)
+            proc = subprocess.Popen(
+                [
+                    sys.executable, "-m", "cognitive_memory.main",
+                    "--data-dir", raw, "--port", "0", "--token", "rehearsal-token", "--no-dispatcher",
+                ],
+                cwd=str(Path(__file__).resolve().parents[2]),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+            bound = ""
+            output: list[str] = []
+            deadline = time.time() + 25
+            assert proc.stdout is not None
+            while time.time() < deadline:
+                line = proc.stdout.readline()
+                if line:
+                    output.append(line)
+                    if line.startswith("DSH_MEMORY_BOUND "):
+                        bound = line.split()[1].strip()
+                        break
+                elif proc.poll() is not None:
+                    break
+            self.assertTrue(bound, "".join(output))
+            request = urllib.request.Request(
+                f"http://{bound}/api/v1/retrieve",
+                data=json.dumps({
+                    "query": "synthetic",
+                    "force": True,
+                    "semantic_assist": False,
+                    "agent_id": "agent:link",
+                }).encode(),
+                headers={"content-type": "application/json", "x-memory-token": "rehearsal-token"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=20) as response:
+                pack = json.loads(response.read().decode())
+            import importlib.util
+
+            spec = importlib.util.spec_from_file_location(
+                "ws_current_host_proc",
+                Path(r"D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\tools\ws_current.py"),
+            )
+            host = importlib.util.module_from_spec(spec)
+            assert spec.loader is not None
+            spec.loader.exec_module(host)
+            shown = host.withhold_unverified(pack)
+            by_id = {item["id"]: item for item in shown.get("items") or []}
+            self.assertEqual(by_id["mem-k"]["content"], "public-summary")
+            self.assertTrue(by_id["mem-k"]["verified"])
+            self.assertEqual(by_id["mem-k"]["currentness"], "current")
+            self.assertNotIn("synthetic-body-evd-1", json.dumps(shown))
+            spec_read = importlib.util.spec_from_file_location(
+                "cognitive_read_host_proc",
+                Path(r"D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\modules\legacy\murasame\agent\tools\cognitive_read.py"),
+            )
+            reader = importlib.util.module_from_spec(spec_read)
+            assert spec_read.loader is not None
+            spec_read.loader.exec_module(reader)
+            remote = reader.http_cognitive_remote(
+                "http://" + bound, token="rehearsal-token", agent_id="agent:link",
+            )
+            queried = remote("knowledge.query", {"knowledge_id": knowledge_id})
+            self.assertEqual(queried["text"], "public-summary")
+            self.assertTrue(queried["verified"])
+            searched = remote("memory.search", {"query": "synthetic"})
+            contents = [item.get("content") for item in searched["items"]]
+            self.assertIn("public-summary", contents)
+            self.assertNotIn("synthetic-body-evd-1", contents)
+            self.assertNotIn("synthetic-body-evd-1", json.dumps({"query": queried, "search": searched}))
+            self.assertEqual(remote("claim.propose", {"content": "用户 喜欢 茶", "confirm": True})["verified"], False)
+            with self.assertRaises(ValueError):
+                reader.http_cognitive_remote(
+                    r"C:\Users\残月Y\AppData\Local\Mnemosyne Memory Bank\data\memory.db",
+                    token="rehearsal-token",
+                    agent_id="agent:link",
+                )
+        finally:
+            if self.db is not saved[0]:
+                try:
+                    self.db.close()
+                except Exception:
+                    pass
+            self.db, self.ctx, self.host = saved
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            import shutil
+            shutil.rmtree(raw, ignore_errors=True)
 
     def test_semantic_link_and_case_do_not_rewrite_either_bank(self) -> None:
         self._support("evd-1", "clm-b", "bank-b")
@@ -341,6 +635,35 @@ class TrustClosureTests(unittest.TestCase):
         self.assertFalse(refused.json()["applied"])
         self.assertEqual(refused.json()["detail"], "case_plan_does_not_apply")
         self.assertEqual(self._beliefs(), before)
+        reviewed = self.http.post(
+            "/api/v1/cognitive/cases/review",
+            headers=headers,
+            json={"agent_id": "agent:link", "case_id": case["case_id"]},
+        )
+        self.assertTrue(reviewed.json()["reviewed"])
+        self.assertEqual(reviewed.json()["apply"], "refused")
+        self.assertFalse(reviewed.json()["writes_belief"])
+        rolled = self.http.post(
+            "/api/v1/cognitive/cases/rollback",
+            headers=headers,
+            json={"agent_id": "agent:link", "case_id": case["case_id"]},
+        )
+        self.assertFalse(rolled.json()["rolled_back"])
+        self.assertEqual(rolled.json()["detail"], "nothing_applied")
+        self.assertEqual(self._beliefs(), before)
+        from cognitive_memory.cbcc_downstream import read_trust_metrics
+
+        metrics = read_trust_metrics(self.db)
+        self.assertIsInstance(metrics["stale_dependencies"], int)
+        self.assertIsInstance(metrics["suspended_verified_projection"], int)
+        from cognitive_memory.cbcc_downstream import cached_projection, remember_projection
+
+        remember_projection("kn-missing", "public-summary", verified=True)
+        rejected = cached_projection(self.db, agent_id="agent:link", knowledge_id="kn-missing")
+        self.assertTrue(rejected["cache_rejected"])
+        self.assertIsNone(rejected["text"])
+        self.assertNotIn("public-summary", json.dumps(rejected))
+        self.assertGreaterEqual(read_trust_metrics(self.db)["suspended_verified_projection"], 1)
         hidden_plan = self.http.post(
             "/api/v1/cognitive/cases/plan",
             headers=headers,
@@ -366,6 +689,17 @@ class TrustClosureTests(unittest.TestCase):
         self.assertEqual(live["content"], "public-summary")
         self.assertEqual(live["raw_status"], "validated")
         self.assertNotIn("synthetic-body-evd-1", json.dumps(live))
+        with self.db.transaction() as conn:
+            conn.execute(
+                "INSERT INTO memory_relations(from_id, to_id, relation, note, created_at) VALUES (?, ?, 'supports', ?, ?)",
+                (knowledge_id, "clm-b", "synthetic-body-evd-1", "2026-11-17T00:00:00Z"),
+            )
+        linked = store.relations(knowledge_id, admin)
+        edge = linked["items"][0]
+        self.assertFalse(edge["verified"])
+        self.assertEqual(edge["currentness"], "withheld")
+        self.assertIsNone(edge["note"])
+        self.assertNotIn("synthetic-body-evd-1", json.dumps(edge))
         publish_source(
             self.db, source_bank_id="bank-a", source_object_ref="evd-1",
             source_object_type="evidence", revision=2, lifecycle="revoked", belief="out",
@@ -374,6 +708,10 @@ class TrustClosureTests(unittest.TestCase):
         self.assertFalse(stale["verified"])
         self.assertEqual(stale["currentness"], "withheld")
         self.assertEqual(stale["raw_status"], "validated")
+        stale_edge = store.relations(knowledge_id, admin)["items"][0]
+        self.assertFalse(stale_edge["verified"])
+        self.assertEqual(stale_edge["currentness"], "withheld")
+        self.assertIsNone(stale_edge["note"])
         process_bank(self.db, "bank-b")
         followed = store.get(knowledge_id, admin)
         self.assertEqual(followed["raw_status"], "proposed")

@@ -919,6 +919,32 @@ def create_app(
             return {"visible": False, "case_id": None, "count": None, "text": None}
         return apply_case_plan(service.db, agent_id=agent_id, case_id=str(payload.get("case_id") or ""))
 
+    @app.post(f"{pref}/cognitive/cases/review")
+    def cognitive_case_review(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.read", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import review_case
+
+        payload = body or {}
+        agent_id = _case_agent(payload, access)
+        if not agent_id:
+            return {"visible": False, "case_id": None, "count": None, "text": None}
+        return review_case(service.db, agent_id=agent_id, case_id=str(payload.get("case_id") or ""))
+
+    @app.post(f"{pref}/cognitive/cases/rollback")
+    def cognitive_case_rollback(
+        body: dict[str, Any],
+        access: AccessContext = Depends(make_access_dep(permission="memory.read", resource="retrieve")),
+    ) -> dict[str, Any]:
+        from cognitive_memory.cbcc_association import rollback_case_plan
+
+        payload = body or {}
+        agent_id = _case_agent(payload, access)
+        if not agent_id:
+            return {"visible": False, "case_id": None, "count": None, "text": None}
+        return rollback_case_plan(service.db, agent_id=agent_id, case_id=str(payload.get("case_id") or ""))
+
     @app.post(f"{pref}/retrieve")
     def retrieve(
         request: Request,
@@ -941,12 +967,16 @@ def create_app(
                 "items": [],
                 "note": "no_default_global_context",
             }
+        agent_id = str(body.agent_id or "")
+        if not access.is_node_admin:
+            agent_id = access.actor_id
         pack = run_retrieve(
             service,
             query=body.query,
             force=body.force,
             limit=body.limit,
             mode=body.mode,
+            agent_id=agent_id,
             spatiotemporal_rerank=body.spatiotemporal_rerank,
             emotion_rerank=body.emotion_rerank,
             semantic_assist=bool(body.semantic_assist),

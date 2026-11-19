@@ -337,3 +337,88 @@ def apply_case_plan(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
         "writes_other_bank": False,
         "writes_belief": False,
     }
+
+
+def review_case(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
+    """A person can review the refused plan. The review does not write beliefs."""
+    _refuse_production(db)
+    before = _belief_rows(db)
+    view = plan_case(db, agent_id=agent_id, case_id=case_id)
+    if _belief_rows(db) != before:
+        raise FederationError("case_wrote_belief")
+    if not view.get("visible"):
+        return _hidden()
+    return {**view, "reviewed": True, "writes_belief": False}
+
+
+def rollback_case_plan(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
+    """No plan was applied, so there is nothing to restore."""
+    _refuse_production(db)
+    before = _belief_rows(db)
+    view = preview_case(db, agent_id=agent_id, case_id=case_id)
+    if _belief_rows(db) != before:
+        raise FederationError("case_wrote_belief")
+    if not view.get("visible"):
+        return _hidden()
+    return {
+        "visible": True,
+        "case_id": case_id,
+        "rolled_back": False,
+        "detail": "nothing_applied",
+        "writes_belief": False,
+        "writes_other_bank": False,
+    }
+
+
+def _belief_rows(db: Any) -> list:
+    return [
+        tuple(row)
+        for row in db.connect().execute(
+            "SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id"
+        ).fetchall()
+    ]
+
+
+def review_case(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
+    """A person can review the refused plan. The review does not write beliefs."""
+    _refuse_production(db)
+    before = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    view = plan_case(db, agent_id=agent_id, case_id=case_id)
+    after = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    if before != after:
+        raise FederationError("case_wrote_belief")
+    if not view.get("visible"):
+        return _hidden()
+    return {**view, "reviewed": True, "writes_belief": False}
+
+
+def rollback_case_plan(db: Any, *, agent_id: str, case_id: str) -> dict[str, Any]:
+    """No plan was applied, so there is nothing to restore."""
+    _refuse_production(db)
+    before = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    view = preview_case(db, agent_id=agent_id, case_id=case_id)
+    after = [
+        tuple(row)
+        for row in db.connect().execute("SELECT node_id, status, home_bank_id FROM tms_beliefs ORDER BY node_id").fetchall()
+    ]
+    if before != after:
+        raise FederationError("case_wrote_belief")
+    if not view.get("visible"):
+        return _hidden()
+    return {
+        "visible": True,
+        "case_id": case_id,
+        "rolled_back": False,
+        "detail": "nothing_applied",
+        "writes_belief": False,
+        "writes_other_bank": False,
+    }
