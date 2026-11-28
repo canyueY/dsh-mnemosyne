@@ -43,7 +43,8 @@ class Trajectory:
 def conditional_trajectory(records: Iterable[Attempt], *, conditions: TaskConditions, as_of: datetime,
                            enabled: bool, visible: Callable[[Attempt], bool], recheck: Callable[[], bool],
                            min_roots: int, scan_limit: int, prior_alpha: float, prior_beta: float,
-                           since: datetime | None = None, withdrawn: frozenset[str] = frozenset()) -> Trajectory | None:
+                           since: datetime | None = None, withdrawn: frozenset[str] = frozenset(),
+                           withdrawn_origins: frozenset[str] = frozenset()) -> Trajectory | None:
     at = _utc(as_of)
     lower = _utc(since) if since is not None else None
     if (min(min_roots, scan_limit) < 1 or lower is not None and lower > at
@@ -56,7 +57,7 @@ def conditional_trajectory(records: Iterable[Attempt], *, conditions: TaskCondit
     for i, row in enumerate(records, 1):
         if i > scan_limit:
             return None
-        if row.conditions != conditions or row.ref in withdrawn or not visible(row):
+        if row.conditions != conditions or row.ref in withdrawn or row.origin in withdrawn_origins or not visible(row):
             continue
         timestamp = _utc(row.observed_at)
         recorded = _utc(row.recorded_at)

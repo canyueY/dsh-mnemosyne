@@ -45,6 +45,7 @@ def project_preference(records: Iterable[PreferenceRecord], *, scope: ProfileSco
                        as_of: datetime, enabled: bool, min_roots: int, scan_limit: int,
                        visible: Callable[[PreferenceRecord], bool], recheck: Callable[[], bool],
                        withdrawn: frozenset[str] = frozenset(),
+                       withdrawn_origins: frozenset[str] = frozenset(),
                        superseded_refs: frozenset[str] = frozenset()) -> PreferenceView | None:
     """Caller provides the current authorized snapshot and governed withdrawal references.
 
@@ -62,7 +63,8 @@ def project_preference(records: Iterable[PreferenceRecord], *, scope: ProfileSco
     for i, row in enumerate(records, 1):
         if i > scan_limit:
             return None
-        if (row.scope != scope or row.topic != topic or row.ref in withdrawn or row.source == "inference"
+        if (row.scope != scope or row.topic != topic or row.ref in withdrawn or row.origin in withdrawn_origins
+                or row.source == "inference"
                 or not visible(row) or _utc(row.recorded_at) > at):
             continue
         if not row.ref.strip() or not row.origin.strip() or not row.value.strip():
