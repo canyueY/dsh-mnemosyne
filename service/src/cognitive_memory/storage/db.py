@@ -82,6 +82,10 @@ class Database:
                 return []
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             applied = {r[0] for r in conn.execute("SELECT id FROM schema_migrations")} if "schema_migrations" in tables else set()
+            known = {mid for mid, _ in MIGRATIONS}
+            newer = sorted(applied - known)
+            if newer:
+                raise StartupReadOnlyError("schema_newer:" + newer[0])
             pending = [mid for mid, _ in MIGRATIONS if mid not in applied]
             if pending and tables:
                 if conn.in_transaction:

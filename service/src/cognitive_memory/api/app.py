@@ -816,20 +816,43 @@ def create_app(
     ) -> dict[str, Any]:
         """统一检索：Planner → 召回/过滤/排序；结果态含 NOT_NEEDED/FAILED。"""
         from cognitive_memory.retrieval.pipeline import run_retrieve
+        from cognitive_memory.retrieval.result import finalize_retrieval
         from cognitive_memory.scenario.store import ScenarioStore
+
+        def _denied(detail: str) -> dict[str, Any]:
+            return finalize_retrieval({
+                "ok": False,
+                "status": "NOT_NEEDED",
+                "detail": detail,
+                "context_status": "unavailable",
+                "items": [],
+                "fragments": [],
+                "count": 0,
+                "brief": "",
+                "token_estimate": 0,
+                "retrieval_ready": False,
+                "note": detail,
+            })
 
         header_tid = (request.headers.get("x-task-context-id") or "").strip()
         tid = header_tid or str(body.task_context_id or "").strip()
         scn = ScenarioStore(service.db)
         ctx = scn.get_task_context(tid) if tid else None
-        if ctx is None and not access.is_node_admin:
-            return {
-                "ok": False,
-                "status": "NOT_NEEDED",
-                "detail": "scenario_required",
-                "items": [],
-                "note": "no_default_global_context",
-            }
+        if not access.is_node_admin:
+            denial = scn.bind_task_context(access, ctx)
+            if denial:
+                return _denied(denial)
+        from cognitive_memory.context.request import request_context
+        from cognitive_memory.retrieval.packing import pack_snapshot
+
+        req_ctx = request_context(
+            access,
+            request_id=(request.headers.get("x-request-id") or "").strip(),
+            task_context_id=tid,
+            token_budget=body.token_budget,
+            experience_refs=list(body.experience_refs or []),
+            strategy_refs=list(body.strategy_refs or []),
+        )
         pack = run_retrieve(
             service,
             query=body.query,
@@ -845,14 +868,45 @@ def create_app(
             token_budget=body.token_budget,
             types=body.types,
             domain=body.domain,
+            scene_id=body.scene_id,
+            scene_version=body.scene_version,
+            banks=None if access.is_node_admin else list(access.banks or []),
         )
+        pack["request"] = req_ctx.to_dict()
         if ctx is None:
             pack["scope"] = "node_admin_unscoped_not_scenario"
-            return pack
-        gated = scn.filter_items(pack.get("items") or [], ctx)
+            return finalize_retrieval(pack)
+        gated = scn.filter_items(
+            pack.get("items") or [],
+            ctx,
+            grant_banks=None if access.is_node_admin else list(access.banks or []),
+        )
+        if gated.get("ok") is False:
+            return _denied(str(gated.get("detail") or "scenario_required"))
         pack["items"] = gated.get("items") or []
+        packed = pack_snapshot(
+            pack["items"],
+            token_budget=body.token_budget
+            if body.token_budget is not None
+            else int(getattr(service, "context_token_budget", 1200) or 1200),
+        )
+        if pack["items"] and packed.get("fits") is False and not packed.get("fragments"):
+            pack["items"] = []
+            pack["count"] = 0
+            pack["fragments"] = []
+            pack["brief"] = ""
+            pack["token_estimate"] = 0
+            pack["retrieval_ready"] = False
+            pack["status"] = "CONTEXT_UNAVAILABLE"
+            pack["detail"] = "budget_insufficient"
+            pack["context_status"] = "unavailable"
+        else:
+            pack["fragments"] = packed["fragments"]
+            pack["brief"] = "" if packed.get("brief") is None else str(packed.get("brief"))
+            pack["token_estimate"] = 0 if packed.get("token_estimate") is None else int(packed["token_estimate"])
+            pack["count"] = len(pack["items"])
         pack["scenario_gate"] = {k: gated[k] for k in gated if k != "items"}
-        return pack
+        return finalize_retrieval(pack)
 
     @app.post(f"{pref}/tasks")
     def create_task(body: TaskCreateIn, _: None = Depends(require_token)) -> dict[str, Any]:
@@ -1352,7 +1406,7 @@ def create_app(
             make_access_dep(permission="memory.write", resource="claims.transition")
         ),
     ) -> dict[str, Any]:
-        return _claim_store().transition(
+        result = _claim_store().transition(
             claim_id,
             body.target_status,
             expected_version=body.expected_version,
@@ -1362,6 +1416,9 @@ def create_app(
             replacement_claim_id=body.replacement_claim_id,
             confidence=body.confidence,
         )
+        if not result.get("ok") and result.get("detail") == "version_conflict":
+            raise HTTPException(status_code=409, detail=result)
+        return result
 
     @app.get(f"{pref}/claims/{{claim_id}}/as-of")
     def claim_as_of(claim_id: str, at: str,
@@ -2070,6 +2127,20 @@ def create_app(
 
         _ = access
         return KnowledgeStore(service.db).set_status(knowledge_id, body.status)
+
+    @app.post(f"{pref}/knowledge/activate-eligible")
+    def knowledge_activate_eligible(
+        body: dict[str, Any] = Body(default_factory=dict),
+        access: AccessContext = Depends(
+            make_access_dep(permission="memory.write", resource="knowledge.activate_eligible")
+        ),
+    ) -> dict[str, Any]:
+        from cognitive_memory.knowledge.store import KnowledgeStore
+
+        _ = access
+        if not access.is_node_admin:
+            raise HTTPException(status_code=403, detail="node_admin_required")
+        return KnowledgeStore(service.db).activate_eligible(confirm=bool(body.get("confirm")))
 
     @app.post(f"{pref}/knowledge/batch-from-memories")
     def knowledge_batch_from_memories(
@@ -2946,6 +3017,9 @@ def create_app(
     from cognitive_memory.objects.routes import register_object_routes
     from cognitive_memory.scenario.routes import register_scenario_routes
 
+    from cognitive_memory.cognition.http_routes import register_cognition_http_routes
+
+    register_cognition_http_routes(app, service, pref)
     register_metacog_routes(app, service, pref)
     register_object_routes(app, service, pref)
     register_scenario_routes(app, service, pref)

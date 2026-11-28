@@ -45,6 +45,22 @@ def register_scenario_routes(app: FastAPI, service: MemoryService, pref: str) ->
         items = store().list_scenarios(limit=limit)
         return {"ok": True, "items": items, "count": len(items), "note": "scenario_is_not_bank"}
 
+    @app.post(f"{pref}/scenarios/import-memberships")
+    def scenarios_import_memberships(
+        body: dict[str, Any] = Body(default_factory=dict),
+        access: AccessContext = Depends(
+            make_access_dep(permission="memory.write", resource="scenarios.import_memberships")
+        ),
+    ) -> dict[str, Any]:
+        _ = access
+        return store().import_objects(
+            list(body.get("scenario_ids") or []),
+            confirm=bool(body.get("confirm")),
+            status=str(body.get("status") or "confirmed"),
+            source=str(body.get("source") or "user_authorized_bulk"),
+            include=list(body.get("include") or ["memories"]),
+        )
+
     @app.post(f"{pref}/scenarios/{{scenario_id}}/status")
     def scenarios_status(
         scenario_id: str,
@@ -68,7 +84,9 @@ def register_scenario_routes(app: FastAPI, service: MemoryService, pref: str) ->
         item = store().get_scenario(scenario_id)
         if not item:
             raise HTTPException(status_code=404, detail="scenario_not_found")
-        item["memberships"] = store().list_memberships(scenario_id)
+        item["memberships"] = store().list_memberships(scenario_id, limit=50)
+        item["membership_count"] = store().count_memberships(scenario_id)
+        item["memberships_truncated"] = item["membership_count"] > len(item["memberships"])
         return {"ok": True, "scenario": item}
 
     @app.post(f"{pref}/scenarios/{{scenario_id}}/memberships")

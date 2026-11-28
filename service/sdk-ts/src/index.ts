@@ -95,6 +95,16 @@ export class MnemosyneClient {
     });
   }
 
+  async retrieve(query: string, extra: Record<string, unknown> = {}) {
+    const body: Record<string, unknown> = { query };
+    for (const key of ["limit", "mode", "token_budget", "scene_id", "scene_version", "force", "domain", "task_context_id"]) {
+      const value = extra[key];
+      if (value !== undefined && value !== null && value !== "") body[key] = value;
+    }
+    const result = await this.request<Record<string, unknown>>("POST", "/api/v1/retrieve", body);
+    return normalizeRetrieval(result);
+  }
+
   feedback(memoryId: string, opts: { useful?: boolean; incorrect?: boolean; note?: string; feedbackKind?: string }) {
     return this.request<Record<string, unknown>>("POST", "/api/v1/feedback", {
       memory_id: memoryId,
@@ -205,4 +215,39 @@ export class MnemosyneClient {
   recordProfileHypothesis(payload: Record<string, unknown>) {
     return this.request<Record<string, unknown>>("POST", "/api/v1/cognition/profile-hypotheses", payload);
   }
+}
+
+export type RetrievalResult = {
+  status: string;
+  brief: string;
+  count: number;
+  token_estimate: number;
+  items: unknown[];
+  fragments: unknown[];
+  retrieval_ready: boolean;
+  context_usable: boolean;
+  detail?: string;
+  context_status?: string;
+};
+
+export function normalizeRetrieval(result: Record<string, unknown> | null | undefined): RetrievalResult {
+  const raw = result ?? {};
+  const status = String(raw.status ?? "");
+  const blocked = status === "CONTEXT_UNAVAILABLE";
+  const brief = blocked || raw.brief == null ? "" : String(raw.brief);
+  const count = blocked || raw.count == null ? 0 : Number(raw.count);
+  const tokenEstimate = blocked || raw.token_estimate == null ? 0 : Number(raw.token_estimate);
+  return {
+    ...raw,
+    status,
+    brief,
+    count: Number.isFinite(count) ? count : 0,
+    token_estimate: Number.isFinite(tokenEstimate) ? tokenEstimate : 0,
+    items: blocked || !Array.isArray(raw.items) ? [] : raw.items,
+    fragments: blocked || !Array.isArray(raw.fragments) ? [] : raw.fragments,
+    retrieval_ready: blocked ? false : Boolean(raw.retrieval_ready),
+    context_usable: blocked ? false : brief.length > 0,
+    detail: blocked ? String(raw.detail ?? "budget_insufficient") : raw.detail as string | undefined,
+    context_status: blocked ? String(raw.context_status ?? "unavailable") : raw.context_status as string | undefined,
+  };
 }

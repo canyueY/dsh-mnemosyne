@@ -902,6 +902,287 @@ class ClaimStore:
             "tms": tms_pack,
         }
 
+    def _certify_support_evidence(self, refs: list[str], *, actor: str) -> dict[str, Any]:
+        """Official Evidence.assess(valid) when the source row still exists. Never invents refs."""
+        from cognitive_memory.evidence.object_store import EvidenceObjectStore
+
+        estore = EvidenceObjectStore(self.db)
+        certified = 0
+        already_valid = 0
+        failed: list[dict[str, str]] = []
+        usable: list[str] = []
+        for ref in refs:
+            ev = estore.get(ref)
+            if not ev:
+                failed.append({"evidence_id": ref, "detail": "evidence_missing"})
+                continue
+            if ev["validation_state"] in {"valid", "validated", "verified", "active"}:
+                already_valid += 1
+                certified += 1
+                usable.append(ref)
+                continue
+            src = str(ev.get("source_ref") or "").strip()
+            st = str(ev.get("source_type") or "")
+            chain = ev.get("chain") if isinstance(ev.get("chain"), list) else []
+            if not src:
+                failed.append({"evidence_id": ref, "detail": "source_ref_required"})
+                continue
+            if not chain:
+                chain = [{"step": st or "source", "ref": src}]
+            with self.db.exclusive() as conn:
+                if st == "observation":
+                    exists = conn.execute(
+                        "SELECT 1 FROM observations WHERE id=?", (src,)
+                    ).fetchone()
+                elif st == "memory":
+                    exists = conn.execute(
+                        "SELECT 1 FROM memories WHERE id=?", (src,)
+                    ).fetchone()
+                else:
+                    exists = True
+            if exists is None:
+                failed.append({"evidence_id": ref, "detail": "source_missing"})
+                continue
+            pack = estore.assess(
+                ref, state="valid", actor=actor, provenance_chain=chain
+            )
+            if pack.get("ok"):
+                certified += 1
+                usable.append(ref)
+            else:
+                failed.append(
+                    {
+                        "evidence_id": ref,
+                        "detail": str(pack.get("detail") or "assess_failed"),
+                    }
+                )
+        return {
+            "certified": certified,
+            "already_valid": already_valid,
+            "usable": usable,
+            "failed": failed,
+        }
+
+    def submit_verified_eligible(
+        self,
+        *,
+        confirm: bool,
+        actor: str = "node_admin_submit_verified",
+        limit: int = 5000,
+        after_id: str = "",
+    ) -> dict[str, Any]:
+        """Sole bulk path: Evidence.assess then ClaimStore.submit_verified. No SQL Verified."""
+        if not confirm:
+            return {"ok": False, "detail": "confirm_required"}
+        lim = max(1, min(int(limit or 5000), 5000))
+        with self.db.exclusive() as conn:
+            sql = """
+                SELECT c.id
+                  FROM claims c
+                 WHERE COALESCE(c.verification_status, '') != 'verified'
+                   AND COALESCE(c.redirects_to, '') = ''
+                   AND COALESCE(c.lifecycle, '') NOT IN ('rejected','retracted','superseded','disputed')
+                   AND EXISTS (
+                         SELECT 1 FROM claim_evidence ce
+                          WHERE ce.claim_id = c.id
+                            AND ce.role IN ('support', 'supports')
+                       )
+            """
+            args: list[Any] = []
+            if after_id:
+                sql += " AND c.id > ?"
+                args.append(after_id)
+            sql += " ORDER BY c.id LIMIT ?"
+            args.append(lim)
+            rows = conn.execute(sql, tuple(args)).fetchall()
+
+        verified: list[str] = []
+        blocked: dict[str, int] = {}
+        evidence_certified = 0
+        evidence_assess_failed = 0
+        samples: list[dict[str, Any]] = []
+        last = after_id
+        for row in rows:
+            cid = str(row["id"])
+            last = cid
+            links = self.list_evidence(cid)
+            refs = [
+                str(x["evidence_ref"])
+                for x in links
+                if str(x.get("role") or "") in {"support", "supports"}
+                and str(x.get("evidence_ref") or "").startswith("evd_")
+            ]
+            if not refs:
+                key = "verified_requires_evidence_refs"
+                blocked[key] = blocked.get(key, 0) + 1
+                continue
+            cert = self._certify_support_evidence(refs, actor=actor)
+            evidence_certified += int(cert["certified"])
+            evidence_assess_failed += len(cert["failed"])
+            if not cert["usable"]:
+                key = "evidence_not_valid"
+                blocked[key] = blocked.get(key, 0) + 1
+                continue
+            pack = self.submit_verified(
+                cid,
+                evidence_refs=list(cert["usable"]),
+                actor=actor,
+                authorized=True,
+                evidence_still_valid=True,
+            )
+            if pack.get("ok"):
+                verified.append(cid)
+                if len(samples) < 8:
+                    samples.append(
+                        {
+                            "claim_id": cid,
+                            "evidence_refs": list(cert["usable"])[:4],
+                            "idempotent": bool(pack.get("idempotent")),
+                        }
+                    )
+            else:
+                key = str(pack.get("detail") or "verify_denied")
+                blocked[key] = blocked.get(key, 0) + 1
+        return {
+            "ok": True,
+            "scanned": len(rows),
+            "verified": len(verified),
+            "verified_ids": verified[:50],
+            "blocked": blocked,
+            "evidence_certified": evidence_certified,
+            "evidence_assess_failed": evidence_assess_failed,
+            "last_id": last,
+            "samples": samples,
+            "note": "Verified via submit_verified only; Verified is not absolute truth",
+        }
+
+    def reparse_unresolved(
+        self,
+        *,
+        confirm: bool,
+        actor: str = "node_admin_reparse",
+        limit: int = 5000,
+        after_id: str = "",
+        assist: str = "",
+        assist_batch: int = 8,
+    ) -> dict[str, Any]:
+        """Deterministic re-parse of unresolved Claims. Never sets Verified."""
+        if not confirm:
+            return {"ok": False, "detail": "confirm_required"}
+        lim = max(1, min(int(limit or 5000), 5000))
+        assist_mode = str(assist or "").strip().lower()
+        batch_n = max(1, min(int(assist_batch or 8), 16))
+        with self.db.exclusive() as conn:
+            sql = """
+                SELECT id FROM claims
+                 WHERE json_extract(ast_json, '$.root.kind') = 'unresolved'
+                   AND COALESCE(verification_status, '') != 'verified'
+            """
+            args: list[Any] = []
+            if after_id:
+                sql += " AND id > ?"
+                args.append(after_id)
+            sql += " ORDER BY id LIMIT ?"
+            args.append(lim)
+            rows = conn.execute(sql, tuple(args)).fetchall()
+
+        resolved = 0
+        unchanged = 0
+        assisted = 0
+        samples: list[dict[str, Any]] = []
+        last = after_id
+        now = _now()
+        pending: list[dict[str, str]] = []
+
+        def _commit(cid: str, ast: Any, parse_status: str, via: str) -> None:
+            nonlocal resolved
+            nh = normalized_hash(ast)
+            with self.db.transaction() as conn:
+                conn.execute(
+                    """
+                    UPDATE claims
+                       SET ast_json=?, ast_version=?, normalized_hash=?,
+                           parser_version=?, scope_json=?, updated_at=?,
+                           version=version+1
+                     WHERE id=? AND COALESCE(verification_status,'') != 'verified'
+                    """,
+                    (
+                        json.dumps(ast.model_dump(), ensure_ascii=False),
+                        ast.ast_version,
+                        nh,
+                        PARSER_VERSION,
+                        json.dumps(ast.scope or {}, ensure_ascii=False),
+                        now,
+                        cid,
+                    ),
+                )
+            self._record_trace(
+                "claim.reparse",
+                input_refs=[cid],
+                output_refs=[cid],
+                reason_codes=["reparse_unresolved", parse_status, via],
+            )
+            resolved += 1
+            if len(samples) < 8:
+                samples.append(
+                    {
+                        "claim_id": cid,
+                        "root_kind": ast.root.kind,
+                        "predicate": getattr(ast.root, "predicate", None),
+                        "parse_status": parse_status,
+                        "via": via,
+                    }
+                )
+
+        def _flush_assist() -> None:
+            nonlocal assisted, unchanged, pending
+            if not pending:
+                return
+            from cognitive_memory.claims.dsh_assist import assist_parse_batch
+
+            got = assist_parse_batch(pending)
+            for item in pending:
+                cid = item["id"]
+                ast = got.get(cid)
+                if ast is None or ast.is_unresolved():
+                    unchanged += 1
+                    continue
+                assisted += 1
+                _commit(cid, ast, "dsh_assist", "dsh")
+            pending = []
+
+        for row in rows:
+            cid = str(row["id"])
+            last = cid
+            claim = self.get(cid, follow_redirect=False)
+            if not claim:
+                unchanged += 1
+                continue
+            parsed = parse_memory_text(str(claim.get("surface") or ""))
+            ast = parsed.ast
+            if not ast.is_unresolved():
+                _commit(cid, ast, parsed.status, "rule")
+                continue
+            if assist_mode == "dsh":
+                pending.append({"id": cid, "text": str(claim.get("surface") or "")})
+                if len(pending) >= batch_n:
+                    _flush_assist()
+                continue
+            unchanged += 1
+        _flush_assist()
+        return {
+            "ok": True,
+            "scanned": len(rows),
+            "resolved": resolved,
+            "unchanged": unchanged,
+            "assisted": assisted,
+            "assist": assist_mode or None,
+            "last_id": last,
+            "samples": samples,
+            "parser_version": PARSER_VERSION,
+            "note": "Reparse does not verify; DSH assist is inferred and not absolute truth",
+        }
+
     @atomic_mutation
     def redirect(self, source_id: str, target_id: str, *, reason: str = "merge") -> dict[str, Any]:
         src = self.get(source_id, follow_redirect=False)

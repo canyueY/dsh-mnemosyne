@@ -1,0 +1,570 @@
+running egg_info
+writing src\mnemosyne.egg-info\PKG-INFO
+writing dependency_links to src\mnemosyne.egg-info\dependency_links.txt
+writing entry points to src\mnemosyne.egg-info\entry_points.txt
+writing requirements to src\mnemosyne.egg-info\requires.txt
+writing top-level names to src\mnemosyne.egg-info\top_level.txt
+reading manifest file 'src\mnemosyne.egg-info\SOURCES.txt'
+adding license file 'LICENSE'
+writing manifest file 'src\mnemosyne.egg-info\SOURCES.txt'
+running bdist_wheel
+running build
+running build_py
+copying src\cognitive_memory\cli.py -> build\lib\cognitive_memory
+copying src\cognitive_memory\core\service.py -> build\lib\cognitive_memory\core
+running egg_info
+writing src\mnemosyne.egg-info\PKG-INFO
+writing dependency_links to src\mnemosyne.egg-info\dependency_links.txt
+writing entry points to src\mnemosyne.egg-info\entry_points.txt
+writing requirements to src\mnemosyne.egg-info\requires.txt
+writing top-level names to src\mnemosyne.egg-info\top_level.txt
+reading manifest file 'src\mnemosyne.egg-info\SOURCES.txt'
+adding license file 'LICENSE'
+writing manifest file 'src\mnemosyne.egg-info\SOURCES.txt'
+installing to build\bdist.win-amd64\wheel
+running install
+running install_lib
+creating build\bdist.win-amd64\wheel
+creating build\bdist.win-amd64\wheel\cognitive_memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\adapters
+copying build\lib\cognitive_memory\adapters\dsh_http.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\adapters
+copying build\lib\cognitive_memory\adapters\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\adapters
+creating build\bdist.win-amd64\wheel\cognitive_memory\api
+copying build\lib\cognitive_memory\api\app.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\api
+copying build\lib\cognitive_memory\api\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\api
+creating build\bdist.win-amd64\wheel\cognitive_memory\autonomy
+copying build\lib\cognitive_memory\autonomy\routes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\autonomy
+copying build\lib\cognitive_memory\autonomy\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\autonomy
+copying build\lib\cognitive_memory\autonomy\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\autonomy
+copying build\lib\cognitive_memory\bootstrap.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\ast.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\dsh_assist.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\lifecycle.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\normalize.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\parser.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\shadow_replay.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\claims\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\claims
+copying build\lib\cognitive_memory\cli.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\answer_selection.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\attributed_feedback.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\change_detect.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\change_plan.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\conflict.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\conflict_governance.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\consolidate.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\consolidation_round.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\emotion_assess.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\emotion_extract.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\emotion_patterns.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\execution_receipts.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\feedback_learning.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\loops.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\loop_models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\metacognition.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\persistence.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\promote.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\reevaluate.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\schema_discovery.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\schema_evolution.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\schema_network.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\schema_ops.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\session_checkpoint.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+copying build\lib\cognitive_memory\cognition\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\cognition
+creating build\bdist.win-amd64\wheel\cognitive_memory\components
+copying build\lib\cognitive_memory\components\contract.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\components
+copying build\lib\cognitive_memory\components\manager.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\components
+copying build\lib\cognitive_memory\components\manifest.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\components
+copying build\lib\cognitive_memory\components\profiles.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\components
+copying build\lib\cognitive_memory\components\resolver.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\components
+copying build\lib\cognitive_memory\components\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\components
+creating build\bdist.win-amd64\wheel\cognitive_memory\context
+copying build\lib\cognitive_memory\context\request.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\context
+copying build\lib\cognitive_memory\context\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\context
+creating build\bdist.win-amd64\wheel\cognitive_memory\core
+copying build\lib\cognitive_memory\core\service.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\core
+copying build\lib\cognitive_memory\core\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\core
+creating build\bdist.win-amd64\wheel\cognitive_memory\domain
+copying build\lib\cognitive_memory\domain\emotion.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domain
+copying build\lib\cognitive_memory\domain\entity.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domain
+copying build\lib\cognitive_memory\domain\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domain
+copying build\lib\cognitive_memory\domain\spatiotemporal.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domain
+copying build\lib\cognitive_memory\domain\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domain
+creating build\bdist.win-amd64\wheel\cognitive_memory\domains
+copying build\lib\cognitive_memory\domains\pack.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domains
+copying build\lib\cognitive_memory\domains\registrar.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domains
+copying build\lib\cognitive_memory\domains\retrieval.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domains
+copying build\lib\cognitive_memory\domains\text_book.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domains
+copying build\lib\cognitive_memory\domains\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\domains
+creating build\bdist.win-amd64\wheel\cognitive_memory\events
+copying build\lib\cognitive_memory\events\bus.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\events
+copying build\lib\cognitive_memory\events\contract.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\events
+copying build\lib\cognitive_memory\events\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\events
+creating build\bdist.win-amd64\wheel\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\derivation.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\from_sources.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\object_store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\source_contract.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+copying build\lib\cognitive_memory\evidence\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evidence
+creating build\bdist.win-amd64\wheel\cognitive_memory\evolution
+copying build\lib\cognitive_memory\evolution\routes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evolution
+copying build\lib\cognitive_memory\evolution\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evolution
+copying build\lib\cognitive_memory\evolution\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\evolution
+creating build\bdist.win-amd64\wheel\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\inject.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\invariants.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\pipeline.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\repair.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\rollback.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\validation.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+copying build\lib\cognitive_memory\fault\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\fault
+creating build\bdist.win-amd64\wheel\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\ab_experiment.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\access.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\authority.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\capability_gate.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\cutover.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\ingestion.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\policy.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\reinforcement_learning.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\schema_governance.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\value_system.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\workspace.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+copying build\lib\cognitive_memory\governance\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\governance
+creating build\bdist.win-amd64\wheel\cognitive_memory\identity
+copying build\lib\cognitive_memory\identity\grants.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\identity
+copying build\lib\cognitive_memory\identity\grant_cache.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\identity
+copying build\lib\cognitive_memory\identity\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\identity
+copying build\lib\cognitive_memory\identity\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\identity
+copying build\lib\cognitive_memory\identity\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\identity
+creating build\bdist.win-amd64\wheel\cognitive_memory\ingestion
+copying build\lib\cognitive_memory\ingestion\normalize.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\ingestion
+copying build\lib\cognitive_memory\ingestion\pipeline.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\ingestion
+copying build\lib\cognitive_memory\ingestion\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\ingestion
+creating build\bdist.win-amd64\wheel\cognitive_memory\jobs
+copying build\lib\cognitive_memory\jobs\dispatcher.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\jobs
+copying build\lib\cognitive_memory\jobs\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\jobs
+creating build\bdist.win-amd64\wheel\cognitive_memory\judgment
+copying build\lib\cognitive_memory\judgment\relations.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\judgment
+copying build\lib\cognitive_memory\judgment\truth_value.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\judgment
+copying build\lib\cognitive_memory\judgment\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\judgment
+creating build\bdist.win-amd64\wheel\cognitive_memory\knowledge
+copying build\lib\cognitive_memory\knowledge\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\knowledge
+copying build\lib\cognitive_memory\knowledge\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\knowledge
+copying build\lib\cognitive_memory\knowledge\upgrade.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\knowledge
+copying build\lib\cognitive_memory\knowledge\validator.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\knowledge
+copying build\lib\cognitive_memory\knowledge\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\knowledge
+copying build\lib\cognitive_memory\main.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\mcp
+copying build\lib\cognitive_memory\mcp\server.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\mcp
+copying build\lib\cognitive_memory\mcp\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\mcp
+creating build\bdist.win-amd64\wheel\cognitive_memory\media
+copying build\lib\cognitive_memory\media\routes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\media
+copying build\lib\cognitive_memory\media\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\media
+copying build\lib\cognitive_memory\media\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\media
+creating build\bdist.win-amd64\wheel\cognitive_memory\memory
+copying build\lib\cognitive_memory\memory\banks.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\memory
+copying build\lib\cognitive_memory\memory\contract.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\memory
+copying build\lib\cognitive_memory\memory\shallow.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\memory
+copying build\lib\cognitive_memory\memory\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\loop.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\online.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\roles.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\routes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\rubrics.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+copying build\lib\cognitive_memory\metacognition\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\metacognition
+creating build\bdist.win-amd64\wheel\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\checkpoint.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\claim_dry_run.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\claim_trial.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\compat_gateway.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\engine.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\export_interchange.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\importers.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\interchange.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\manager.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\mapping.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\mem0_adapter.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\sink.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\sources.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\staging.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\text_book_import.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+copying build\lib\cognitive_memory\migration\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration
+creating build\bdist.win-amd64\wheel\cognitive_memory\migration_spike
+copying build\lib\cognitive_memory\migration_spike\cli.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration_spike
+copying build\lib\cognitive_memory\migration_spike\runner.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration_spike
+copying build\lib\cognitive_memory\migration_spike\sampler.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration_spike
+copying build\lib\cognitive_memory\migration_spike\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\migration_spike
+copying build\lib\cognitive_memory\node_cli.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+copying build\lib\cognitive_memory\node_config.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\objects
+copying build\lib\cognitive_memory\objects\envelope.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\objects
+copying build\lib\cognitive_memory\objects\read_model.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\objects
+copying build\lib\cognitive_memory\objects\relations.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\objects
+copying build\lib\cognitive_memory\objects\routes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\objects
+copying build\lib\cognitive_memory\objects\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\objects
+copying build\lib\cognitive_memory\onboarding.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+copying build\lib\cognitive_memory\onboarding_contract.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+creating build\bdist.win-amd64\wheel\cognitive_memory\resources
+copying build\lib\cognitive_memory\resources\mnemosyne.manifest.json -> build\bdist.win-amd64\wheel\.\cognitive_memory\resources
+creating build\bdist.win-amd64\wheel\cognitive_memory\resources\onboarding
+copying build\lib\cognitive_memory\resources\onboarding\SKILL.md -> build\bdist.win-amd64\wheel\.\cognitive_memory\resources\onboarding
+copying build\lib\cognitive_memory\resources\retrieval-scenes.json -> build\bdist.win-amd64\wheel\.\cognitive_memory\resources
+copying build\lib\cognitive_memory\resources\schema.json -> build\bdist.win-amd64\wheel\.\cognitive_memory\resources
+copying build\lib\cognitive_memory\resources\shallow-memory.json -> build\bdist.win-amd64\wheel\.\cognitive_memory\resources
+copying build\lib\cognitive_memory\resources\skill_contracts.json -> build\bdist.win-amd64\wheel\.\cognitive_memory\resources
+creating build\bdist.win-amd64\wheel\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\context_budget.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\embedding_adapter.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\embedding_backfill.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\fusion.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\live_eval.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\local_bge.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\packing.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\pipeline.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\planner.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\result.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\scene.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\scoring.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\semantic.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\semantic_sidepath.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+copying build\lib\cognitive_memory\retrieval\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\retrieval
+creating build\bdist.win-amd64\wheel\cognitive_memory\scenario
+copying build\lib\cognitive_memory\scenario\routes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\scenario
+copying build\lib\cognitive_memory\scenario\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\scenario
+copying build\lib\cognitive_memory\scenario\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\scenario
+creating build\bdist.win-amd64\wheel\cognitive_memory\sdk
+copying build\lib\cognitive_memory\sdk\client.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\sdk
+copying build\lib\cognitive_memory\sdk\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\sdk
+creating build\bdist.win-amd64\wheel\cognitive_memory\security
+copying build\lib\cognitive_memory\security\context.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\security
+copying build\lib\cognitive_memory\security\disclosure.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\security
+creating build\bdist.win-amd64\wheel\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\db.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\ids.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\m1d_schema.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\migrations.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\paths.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\provider.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\startup_mode.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+copying build\lib\cognitive_memory\storage\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\storage
+creating build\bdist.win-amd64\wheel\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\evaluation.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\experience_store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\fencing.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\metacontroller.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\offline_eval.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\propensity.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\strategy_store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\task_queue.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\watermarks.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+copying build\lib\cognitive_memory\strategy\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\strategy
+creating build\bdist.win-amd64\wheel\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\authorize.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\engine.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\scc.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\schema_bridge.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\store.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\tombstone.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+copying build\lib\cognitive_memory\tms\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tms
+creating build\bdist.win-amd64\wheel\cognitive_memory\tracing
+copying build\lib\cognitive_memory\tracing\cost_ledger.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tracing
+copying build\lib\cognitive_memory\tracing\health_probes.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tracing
+copying build\lib\cognitive_memory\tracing\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tracing
+copying build\lib\cognitive_memory\tracing\service.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tracing
+copying build\lib\cognitive_memory\tracing\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\tracing
+creating build\bdist.win-amd64\wheel\cognitive_memory\verification
+copying build\lib\cognitive_memory\verification\assessment.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\verification
+copying build\lib\cognitive_memory\verification\engine.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\verification
+copying build\lib\cognitive_memory\verification\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\verification
+copying build\lib\cognitive_memory\verification\persist.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\verification
+copying build\lib\cognitive_memory\verification\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\verification
+creating build\bdist.win-amd64\wheel\cognitive_memory\visibility
+copying build\lib\cognitive_memory\visibility\models.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\visibility
+copying build\lib\cognitive_memory\visibility\service.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\visibility
+copying build\lib\cognitive_memory\visibility\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory\visibility
+copying build\lib\cognitive_memory\__init__.py -> build\bdist.win-amd64\wheel\.\cognitive_memory
+running install_egg_info
+Copying src\mnemosyne.egg-info to build\bdist.win-amd64\wheel\.\mnemosyne-2.0.0-py3.10.egg-info
+running install_scripts
+creating build\bdist.win-amd64\wheel\mnemosyne-2.0.0.dist-info\WHEEL
+creating 'D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\engineering\mnemosyne-foundation-closeout\release\artifacts\.tmp-_y_goc65\mnemosyne-2.0.0-py3-none-any.whl' and adding 'build\bdist.win-amd64\wheel' to it
+adding 'cognitive_memory/__init__.py'
+adding 'cognitive_memory/bootstrap.py'
+adding 'cognitive_memory/cli.py'
+adding 'cognitive_memory/main.py'
+adding 'cognitive_memory/node_cli.py'
+adding 'cognitive_memory/node_config.py'
+adding 'cognitive_memory/onboarding.py'
+adding 'cognitive_memory/onboarding_contract.py'
+adding 'cognitive_memory/adapters/__init__.py'
+adding 'cognitive_memory/adapters/dsh_http.py'
+adding 'cognitive_memory/api/__init__.py'
+adding 'cognitive_memory/api/app.py'
+adding 'cognitive_memory/autonomy/__init__.py'
+adding 'cognitive_memory/autonomy/routes.py'
+adding 'cognitive_memory/autonomy/store.py'
+adding 'cognitive_memory/claims/__init__.py'
+adding 'cognitive_memory/claims/ast.py'
+adding 'cognitive_memory/claims/dsh_assist.py'
+adding 'cognitive_memory/claims/lifecycle.py'
+adding 'cognitive_memory/claims/normalize.py'
+adding 'cognitive_memory/claims/parser.py'
+adding 'cognitive_memory/claims/shadow_replay.py'
+adding 'cognitive_memory/claims/store.py'
+adding 'cognitive_memory/cognition/__init__.py'
+adding 'cognitive_memory/cognition/answer_selection.py'
+adding 'cognitive_memory/cognition/attributed_feedback.py'
+adding 'cognitive_memory/cognition/change_detect.py'
+adding 'cognitive_memory/cognition/change_plan.py'
+adding 'cognitive_memory/cognition/conflict.py'
+adding 'cognitive_memory/cognition/conflict_governance.py'
+adding 'cognitive_memory/cognition/consolidate.py'
+adding 'cognitive_memory/cognition/consolidation_round.py'
+adding 'cognitive_memory/cognition/emotion_assess.py'
+adding 'cognitive_memory/cognition/emotion_extract.py'
+adding 'cognitive_memory/cognition/emotion_patterns.py'
+adding 'cognitive_memory/cognition/execution_receipts.py'
+adding 'cognitive_memory/cognition/feedback_learning.py'
+adding 'cognitive_memory/cognition/loop_models.py'
+adding 'cognitive_memory/cognition/loops.py'
+adding 'cognitive_memory/cognition/metacognition.py'
+adding 'cognitive_memory/cognition/persistence.py'
+adding 'cognitive_memory/cognition/promote.py'
+adding 'cognitive_memory/cognition/reevaluate.py'
+adding 'cognitive_memory/cognition/schema_discovery.py'
+adding 'cognitive_memory/cognition/schema_evolution.py'
+adding 'cognitive_memory/cognition/schema_network.py'
+adding 'cognitive_memory/cognition/schema_ops.py'
+adding 'cognitive_memory/cognition/session_checkpoint.py'
+adding 'cognitive_memory/components/__init__.py'
+adding 'cognitive_memory/components/contract.py'
+adding 'cognitive_memory/components/manager.py'
+adding 'cognitive_memory/components/manifest.py'
+adding 'cognitive_memory/components/profiles.py'
+adding 'cognitive_memory/components/resolver.py'
+adding 'cognitive_memory/context/__init__.py'
+adding 'cognitive_memory/context/request.py'
+adding 'cognitive_memory/core/__init__.py'
+adding 'cognitive_memory/core/service.py'
+adding 'cognitive_memory/domain/__init__.py'
+adding 'cognitive_memory/domain/emotion.py'
+adding 'cognitive_memory/domain/entity.py'
+adding 'cognitive_memory/domain/models.py'
+adding 'cognitive_memory/domain/spatiotemporal.py'
+adding 'cognitive_memory/domains/__init__.py'
+adding 'cognitive_memory/domains/pack.py'
+adding 'cognitive_memory/domains/registrar.py'
+adding 'cognitive_memory/domains/retrieval.py'
+adding 'cognitive_memory/domains/text_book.py'
+adding 'cognitive_memory/events/__init__.py'
+adding 'cognitive_memory/events/bus.py'
+adding 'cognitive_memory/events/contract.py'
+adding 'cognitive_memory/evidence/__init__.py'
+adding 'cognitive_memory/evidence/derivation.py'
+adding 'cognitive_memory/evidence/from_sources.py'
+adding 'cognitive_memory/evidence/models.py'
+adding 'cognitive_memory/evidence/object_store.py'
+adding 'cognitive_memory/evidence/source_contract.py'
+adding 'cognitive_memory/evidence/store.py'
+adding 'cognitive_memory/evolution/__init__.py'
+adding 'cognitive_memory/evolution/routes.py'
+adding 'cognitive_memory/evolution/store.py'
+adding 'cognitive_memory/fault/__init__.py'
+adding 'cognitive_memory/fault/inject.py'
+adding 'cognitive_memory/fault/invariants.py'
+adding 'cognitive_memory/fault/models.py'
+adding 'cognitive_memory/fault/pipeline.py'
+adding 'cognitive_memory/fault/repair.py'
+adding 'cognitive_memory/fault/rollback.py'
+adding 'cognitive_memory/fault/store.py'
+adding 'cognitive_memory/fault/validation.py'
+adding 'cognitive_memory/governance/__init__.py'
+adding 'cognitive_memory/governance/ab_experiment.py'
+adding 'cognitive_memory/governance/access.py'
+adding 'cognitive_memory/governance/authority.py'
+adding 'cognitive_memory/governance/capability_gate.py'
+adding 'cognitive_memory/governance/cutover.py'
+adding 'cognitive_memory/governance/ingestion.py'
+adding 'cognitive_memory/governance/policy.py'
+adding 'cognitive_memory/governance/reinforcement_learning.py'
+adding 'cognitive_memory/governance/schema_governance.py'
+adding 'cognitive_memory/governance/value_system.py'
+adding 'cognitive_memory/governance/workspace.py'
+adding 'cognitive_memory/identity/__init__.py'
+adding 'cognitive_memory/identity/grant_cache.py'
+adding 'cognitive_memory/identity/grants.py'
+adding 'cognitive_memory/identity/models.py'
+adding 'cognitive_memory/identity/store.py'
+adding 'cognitive_memory/ingestion/__init__.py'
+adding 'cognitive_memory/ingestion/normalize.py'
+adding 'cognitive_memory/ingestion/pipeline.py'
+adding 'cognitive_memory/jobs/__init__.py'
+adding 'cognitive_memory/jobs/dispatcher.py'
+adding 'cognitive_memory/judgment/__init__.py'
+adding 'cognitive_memory/judgment/relations.py'
+adding 'cognitive_memory/judgment/truth_value.py'
+adding 'cognitive_memory/knowledge/__init__.py'
+adding 'cognitive_memory/knowledge/models.py'
+adding 'cognitive_memory/knowledge/store.py'
+adding 'cognitive_memory/knowledge/upgrade.py'
+adding 'cognitive_memory/knowledge/validator.py'
+adding 'cognitive_memory/mcp/__init__.py'
+adding 'cognitive_memory/mcp/server.py'
+adding 'cognitive_memory/media/__init__.py'
+adding 'cognitive_memory/media/routes.py'
+adding 'cognitive_memory/media/store.py'
+adding 'cognitive_memory/memory/__init__.py'
+adding 'cognitive_memory/memory/banks.py'
+adding 'cognitive_memory/memory/contract.py'
+adding 'cognitive_memory/memory/shallow.py'
+adding 'cognitive_memory/metacognition/__init__.py'
+adding 'cognitive_memory/metacognition/loop.py'
+adding 'cognitive_memory/metacognition/online.py'
+adding 'cognitive_memory/metacognition/roles.py'
+adding 'cognitive_memory/metacognition/routes.py'
+adding 'cognitive_memory/metacognition/rubrics.py'
+adding 'cognitive_memory/metacognition/store.py'
+adding 'cognitive_memory/migration/__init__.py'
+adding 'cognitive_memory/migration/checkpoint.py'
+adding 'cognitive_memory/migration/claim_dry_run.py'
+adding 'cognitive_memory/migration/claim_trial.py'
+adding 'cognitive_memory/migration/compat_gateway.py'
+adding 'cognitive_memory/migration/engine.py'
+adding 'cognitive_memory/migration/export_interchange.py'
+adding 'cognitive_memory/migration/importers.py'
+adding 'cognitive_memory/migration/interchange.py'
+adding 'cognitive_memory/migration/manager.py'
+adding 'cognitive_memory/migration/mapping.py'
+adding 'cognitive_memory/migration/mem0_adapter.py'
+adding 'cognitive_memory/migration/models.py'
+adding 'cognitive_memory/migration/sink.py'
+adding 'cognitive_memory/migration/sources.py'
+adding 'cognitive_memory/migration/staging.py'
+adding 'cognitive_memory/migration/text_book_import.py'
+adding 'cognitive_memory/migration_spike/__init__.py'
+adding 'cognitive_memory/migration_spike/cli.py'
+adding 'cognitive_memory/migration_spike/runner.py'
+adding 'cognitive_memory/migration_spike/sampler.py'
+adding 'cognitive_memory/objects/__init__.py'
+adding 'cognitive_memory/objects/envelope.py'
+adding 'cognitive_memory/objects/read_model.py'
+adding 'cognitive_memory/objects/relations.py'
+adding 'cognitive_memory/objects/routes.py'
+adding 'cognitive_memory/resources/mnemosyne.manifest.json'
+adding 'cognitive_memory/resources/retrieval-scenes.json'
+adding 'cognitive_memory/resources/schema.json'
+adding 'cognitive_memory/resources/shallow-memory.json'
+adding 'cognitive_memory/resources/skill_contracts.json'
+adding 'cognitive_memory/resources/onboarding/SKILL.md'
+adding 'cognitive_memory/retrieval/__init__.py'
+adding 'cognitive_memory/retrieval/context_budget.py'
+adding 'cognitive_memory/retrieval/embedding_adapter.py'
+adding 'cognitive_memory/retrieval/embedding_backfill.py'
+adding 'cognitive_memory/retrieval/fusion.py'
+adding 'cognitive_memory/retrieval/live_eval.py'
+adding 'cognitive_memory/retrieval/local_bge.py'
+adding 'cognitive_memory/retrieval/packing.py'
+adding 'cognitive_memory/retrieval/pipeline.py'
+adding 'cognitive_memory/retrieval/planner.py'
+adding 'cognitive_memory/retrieval/result.py'
+adding 'cognitive_memory/retrieval/scene.py'
+adding 'cognitive_memory/retrieval/scoring.py'
+adding 'cognitive_memory/retrieval/semantic.py'
+adding 'cognitive_memory/retrieval/semantic_sidepath.py'
+adding 'cognitive_memory/scenario/__init__.py'
+adding 'cognitive_memory/scenario/routes.py'
+adding 'cognitive_memory/scenario/store.py'
+adding 'cognitive_memory/sdk/__init__.py'
+adding 'cognitive_memory/sdk/client.py'
+adding 'cognitive_memory/security/context.py'
+adding 'cognitive_memory/security/disclosure.py'
+adding 'cognitive_memory/storage/__init__.py'
+adding 'cognitive_memory/storage/db.py'
+adding 'cognitive_memory/storage/ids.py'
+adding 'cognitive_memory/storage/m1d_schema.py'
+adding 'cognitive_memory/storage/migrations.py'
+adding 'cognitive_memory/storage/paths.py'
+adding 'cognitive_memory/storage/provider.py'
+adding 'cognitive_memory/storage/startup_mode.py'
+adding 'cognitive_memory/strategy/__init__.py'
+adding 'cognitive_memory/strategy/evaluation.py'
+adding 'cognitive_memory/strategy/experience_store.py'
+adding 'cognitive_memory/strategy/fencing.py'
+adding 'cognitive_memory/strategy/metacontroller.py'
+adding 'cognitive_memory/strategy/models.py'
+adding 'cognitive_memory/strategy/offline_eval.py'
+adding 'cognitive_memory/strategy/propensity.py'
+adding 'cognitive_memory/strategy/strategy_store.py'
+adding 'cognitive_memory/strategy/task_queue.py'
+adding 'cognitive_memory/strategy/watermarks.py'
+adding 'cognitive_memory/tms/__init__.py'
+adding 'cognitive_memory/tms/authorize.py'
+adding 'cognitive_memory/tms/engine.py'
+adding 'cognitive_memory/tms/models.py'
+adding 'cognitive_memory/tms/scc.py'
+adding 'cognitive_memory/tms/schema_bridge.py'
+adding 'cognitive_memory/tms/store.py'
+adding 'cognitive_memory/tms/tombstone.py'
+adding 'cognitive_memory/tracing/__init__.py'
+adding 'cognitive_memory/tracing/cost_ledger.py'
+adding 'cognitive_memory/tracing/health_probes.py'
+adding 'cognitive_memory/tracing/models.py'
+adding 'cognitive_memory/tracing/service.py'
+adding 'cognitive_memory/verification/__init__.py'
+adding 'cognitive_memory/verification/assessment.py'
+adding 'cognitive_memory/verification/engine.py'
+adding 'cognitive_memory/verification/models.py'
+adding 'cognitive_memory/verification/persist.py'
+adding 'cognitive_memory/visibility/__init__.py'
+adding 'cognitive_memory/visibility/models.py'
+adding 'cognitive_memory/visibility/service.py'
+adding 'mnemosyne-2.0.0.dist-info/licenses/LICENSE'
+adding 'mnemosyne-2.0.0.dist-info/METADATA'
+adding 'mnemosyne-2.0.0.dist-info/WHEEL'
+adding 'mnemosyne-2.0.0.dist-info/entry_points.txt'
+adding 'mnemosyne-2.0.0.dist-info/top_level.txt'
+adding 'mnemosyne-2.0.0.dist-info/RECORD'
+removing build\bdist.win-amd64\wheel
+Successfully built mnemosyne-2.0.0-py3-none-any.whl
+* Getting build dependencies for wheel...
+For maximum compatibility please make sure to include a `scheme` prefix in your URL (e.g. 'http://'). Given value: docs/MNEMOSYNE_NODE_OPERATIONS.md
+WARNING `project.license` as a TOML table is deprecated
+!!
+
+        ********************************************************************************
+        Please use a simple string containing a SPDX expression for `project.license`. You can also use `project.license-files`. (Both options available on setuptools>=77.0.0).
+
+        This deprecation is overdue, please update your project and remove deprecated
+        calls to avoid build errors in the future.
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!
+* Building wheel...
+For maximum compatibility please make sure to include a `scheme` prefix in your URL (e.g. 'http://'). Given value: docs/MNEMOSYNE_NODE_OPERATIONS.md
+WARNING `project.license` as a TOML table is deprecated
+!!
+
+        ********************************************************************************
+        Please use a simple string containing a SPDX expression for `project.license`. You can also use `project.license-files`. (Both options available on setuptools>=77.0.0).
+
+        This deprecation is overdue, please update your project and remove deprecated
+        calls to avoid build errors in the future.
+
+        See https://packaging.python.org/en/latest/guides/writing-pyproject-toml/#license for details.
+        ********************************************************************************
+
+!!

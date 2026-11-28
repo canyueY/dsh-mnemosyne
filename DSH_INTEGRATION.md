@@ -12,7 +12,7 @@
 
 ## 2. 安装方法
 
-前置：Node ≥ 20、DSH `>=0.2.1-0 <0.3.0`、Python 3.10+。
+前置：Node ≥ 20（DSH CLI 自身要求 Node ≥ 24.9.0）、DSH `>=0.2.1-0 <0.3.0`（含 0.2.2-rc.1）、Python 3.10+。
 
 ### 2.1 稳定自安装（推荐开发）
 
@@ -52,6 +52,7 @@ node scripts/migrate-dsh.mjs --profile <profile> --data-dir "<临时 Bank>"
 | 面 | 状态 | 落点 |
 | --- | --- | --- |
 | `engines.dsh` / bundle patch / `output.schema` | 已适配 | `package.json`、`cordis.patch.yml`、`tool-spec.js` |
+| `dsh.plugin.json` `contributes.tools`（0.2.2 编目） | 已适配 | `dsh.plugin.json` |
 | `defineTool` + `exec.signal` | 已适配 | `src/index.js`、`memory-client.js` |
 | Settings namespace `dsh-mnemosyne` | 已适配 | 不导出 `Config`（rc.5 对 `null` 会在 settings.describe 里执行 `'toJSON' in null`）。无自动表单；配置写在插件行，`src/settings.js` 读取行配置，token 脱敏为 `********` |
 | Agent preset `mnemosyne` | 已适配 | `dsh/agent-presets/mnemosyne/`、`src/agent-preset.js`（fail-closed） |

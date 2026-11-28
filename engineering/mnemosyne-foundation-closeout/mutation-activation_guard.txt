@@ -1,0 +1,89 @@
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+________________ test_no_evidence_activation_guard[metadata0] _________________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x000002B844C893F0>
+metadata = {}
+
+    @pytest.mark.parametrize('metadata',[{}, {'force_activate':True},{'epistemic':'generated'},
+                                          {'from_user':True},{'useful_feedback_count':999}])
+    def test_no_evidence_activation_guard(service,metadata):
+        m=service.propose_memory(MemoryProposeIn(content='unverified guard',status='active',metadata=metadata))
+>       assert m.status.value=='candidate'
+E       AssertionError: assert 'active' == 'candidate'
+E         
+E         - candidate
+E         + active
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:64: AssertionError
+________________ test_no_evidence_activation_guard[metadata1] _________________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x000002B844CC1BA0>
+metadata = {'force_activate': True}
+
+    @pytest.mark.parametrize('metadata',[{}, {'force_activate':True},{'epistemic':'generated'},
+                                          {'from_user':True},{'useful_feedback_count':999}])
+    def test_no_evidence_activation_guard(service,metadata):
+        m=service.propose_memory(MemoryProposeIn(content='unverified guard',status='active',metadata=metadata))
+>       assert m.status.value=='candidate'
+E       AssertionError: assert 'active' == 'candidate'
+E         
+E         - candidate
+E         + active
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:64: AssertionError
+________________ test_no_evidence_activation_guard[metadata2] _________________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x000002B844D8D9F0>
+metadata = {'epistemic': 'generated'}
+
+    @pytest.mark.parametrize('metadata',[{}, {'force_activate':True},{'epistemic':'generated'},
+                                          {'from_user':True},{'useful_feedback_count':999}])
+    def test_no_evidence_activation_guard(service,metadata):
+        m=service.propose_memory(MemoryProposeIn(content='unverified guard',status='active',metadata=metadata))
+>       assert m.status.value=='candidate'
+E       AssertionError: assert 'active' == 'candidate'
+E         
+E         - candidate
+E         + active
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:64: AssertionError
+________________ test_no_evidence_activation_guard[metadata3] _________________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x000002B844CC2140>
+metadata = {'from_user': True}
+
+    @pytest.mark.parametrize('metadata',[{}, {'force_activate':True},{'epistemic':'generated'},
+                                          {'from_user':True},{'useful_feedback_count':999}])
+    def test_no_evidence_activation_guard(service,metadata):
+        m=service.propose_memory(MemoryProposeIn(content='unverified guard',status='active',metadata=metadata))
+>       assert m.status.value=='candidate'
+E       AssertionError: assert 'active' == 'candidate'
+E         
+E         - candidate
+E         + active
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:64: AssertionError
+________________ test_no_evidence_activation_guard[metadata4] _________________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x000002B844C7A770>
+metadata = {'useful_feedback_count': 999}
+
+    @pytest.mark.parametrize('metadata',[{}, {'force_activate':True},{'epistemic':'generated'},
+                                          {'from_user':True},{'useful_feedback_count':999}])
+    def test_no_evidence_activation_guard(service,metadata):
+        m=service.propose_memory(MemoryProposeIn(content='unverified guard',status='active',metadata=metadata))
+>       assert m.status.value=='candidate'
+E       AssertionError: assert 'active' == 'candidate'
+E         
+E         - candidate
+E         + active
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:64: AssertionError
+=========================== short test summary info ===========================
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_no_evidence_activation_guard[metadata0]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_no_evidence_activation_guard[metadata1]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_no_evidence_activation_guard[metadata2]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_no_evidence_activation_guard[metadata3]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_no_evidence_activation_guard[metadata4]
+5 failed, 33 deselected in 1.40s

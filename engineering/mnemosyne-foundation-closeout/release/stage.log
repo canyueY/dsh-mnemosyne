@@ -1,0 +1,66 @@
+INFO:     Started server process [73308]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:22886 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\bank\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:22886
+INFO:     Started server process [72708]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:10390 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\bank\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:10390
+INFO:     Started server process [71780]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:1171 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\bank\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:1171
+INFO:     Started server process [59988]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:9345 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\bank\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:9345
+INFO:     Started server process [71108]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:4294 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\restored\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:4294
+INFO:     Started server process [49584]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:41895 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\restored\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:41895
+INFO:     Started server process [65728]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:14119 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\bank\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:14119
+INFO:     Started server process [45456]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:58575 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-ni253d0o\restored\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:58575
+INFO:     Started server process [29104]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:56605 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-2vk63i6r\bank\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:56605
+INFO:     Started server process [44460]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:48996 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-2vk63i6r\restored\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:48996
+INFO:     Started server process [38160]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59329 (Press CTRL+C to quit)
+DSH_MEMORY_READY D:\HuaweiMoveData\Users\残月Y\Desktop\桌宠\Mnemosyne项目集\projects\dsh-mnemosyne\mnemosyne-foundation-release-2vk63i6r\restored\runtime\service.json
+DSH_MEMORY_BOUND 127.0.0.1:59329

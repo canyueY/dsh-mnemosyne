@@ -1,0 +1,89 @@
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+____________ test_feedback_confidence_freeze[user_explicit-extra0] ____________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x0000019CA61593F0>
+source = 'user_explicit', extra = {'useful': True}
+
+    @pytest.mark.parametrize('source,extra',[
+        ('user_explicit',{'useful':True}),('user_explicit',{'incorrect':True}),
+        ('outcome',{'outcome':'success'}),('outcome',{'outcome':'failure'}),
+        ('self_eval',{'self_score':1})])
+    def test_feedback_confidence_freeze(service,source,extra):
+        m=service.propose_memory(MemoryProposeIn(content='guard preference',confidence=.42))
+        out=apply_feedback_learning(service,m.id,source=source,**extra)
+>       assert out['plan']['confidence_delta']==0
+E       assert 0.1 == 0
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:56: AssertionError
+____________ test_feedback_confidence_freeze[user_explicit-extra1] ____________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x0000019CA6191B40>
+source = 'user_explicit', extra = {'incorrect': True}
+
+    @pytest.mark.parametrize('source,extra',[
+        ('user_explicit',{'useful':True}),('user_explicit',{'incorrect':True}),
+        ('outcome',{'outcome':'success'}),('outcome',{'outcome':'failure'}),
+        ('self_eval',{'self_score':1})])
+    def test_feedback_confidence_freeze(service,source,extra):
+        m=service.propose_memory(MemoryProposeIn(content='guard preference',confidence=.42))
+        out=apply_feedback_learning(service,m.id,source=source,**extra)
+>       assert out['plan']['confidence_delta']==0
+E       assert 0.1 == 0
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:56: AssertionError
+_______________ test_feedback_confidence_freeze[outcome-extra2] _______________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x0000019CA6260190>
+source = 'outcome', extra = {'outcome': 'success'}
+
+    @pytest.mark.parametrize('source,extra',[
+        ('user_explicit',{'useful':True}),('user_explicit',{'incorrect':True}),
+        ('outcome',{'outcome':'success'}),('outcome',{'outcome':'failure'}),
+        ('self_eval',{'self_score':1})])
+    def test_feedback_confidence_freeze(service,source,extra):
+        m=service.propose_memory(MemoryProposeIn(content='guard preference',confidence=.42))
+        out=apply_feedback_learning(service,m.id,source=source,**extra)
+>       assert out['plan']['confidence_delta']==0
+E       assert 0.1 == 0
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:56: AssertionError
+_______________ test_feedback_confidence_freeze[outcome-extra3] _______________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x0000019CA6190880>
+source = 'outcome', extra = {'outcome': 'failure'}
+
+    @pytest.mark.parametrize('source,extra',[
+        ('user_explicit',{'useful':True}),('user_explicit',{'incorrect':True}),
+        ('outcome',{'outcome':'success'}),('outcome',{'outcome':'failure'}),
+        ('self_eval',{'self_score':1})])
+    def test_feedback_confidence_freeze(service,source,extra):
+        m=service.propose_memory(MemoryProposeIn(content='guard preference',confidence=.42))
+        out=apply_feedback_learning(service,m.id,source=source,**extra)
+>       assert out['plan']['confidence_delta']==0
+E       assert 0.1 == 0
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:56: AssertionError
+______________ test_feedback_confidence_freeze[self_eval-extra4] ______________
+
+service = <cognitive_memory.core.service.MemoryService object at 0x0000019CA614A380>
+source = 'self_eval', extra = {'self_score': 1}
+
+    @pytest.mark.parametrize('source,extra',[
+        ('user_explicit',{'useful':True}),('user_explicit',{'incorrect':True}),
+        ('outcome',{'outcome':'success'}),('outcome',{'outcome':'failure'}),
+        ('self_eval',{'self_score':1})])
+    def test_feedback_confidence_freeze(service,source,extra):
+        m=service.propose_memory(MemoryProposeIn(content='guard preference',confidence=.42))
+        out=apply_feedback_learning(service,m.id,source=source,**extra)
+>       assert out['plan']['confidence_delta']==0
+E       assert 0.1 == 0
+
+..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py:56: AssertionError
+=========================== short test summary info ===========================
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_feedback_confidence_freeze[user_explicit-extra0]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_feedback_confidence_freeze[user_explicit-extra1]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_feedback_confidence_freeze[outcome-extra2]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_feedback_confidence_freeze[outcome-extra3]
+FAILED ..\..\Mnemosyne��Ŀ��\projects\dsh-mnemosyne\service\tests\unit\test_foundation_t6.py::test_feedback_confidence_freeze[self_eval-extra4]
+5 failed, 33 deselected in 1.51s

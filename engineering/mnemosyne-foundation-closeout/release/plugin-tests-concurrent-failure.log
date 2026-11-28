@@ -1,0 +1,101 @@
+
+> dsh-mnemosyne@2.0.0 test
+> node --test legacy/dsh-plugin/test/*.mjs src/test/*.mjs
+
+✔ auto-capture writes user + final assistant, not reasoning (130.7275ms)
+✔ apply() registers all tools without a config service (19.3322ms)
+✔ apply() survives a throwing config lookup (7.2303ms)
+✔ start() drops stale service.json before spawning (465.8438ms)
+✔ resolveServiceRoot finds bundled service/ without env (2.2833ms)
+✔ selectAnswer tool spec is 0.2.1 schema-safe and distinct from search (2.5702ms)
+✔ normalizeSelectionDelivery labels partial/unknown boundaries (0.501ms)
+✔ unavailableSelection does not invent Top1 fact (1.2366ms)
+✔ MemoryClient.selectAnswer maps transport failure to unavailable (71.8048ms)
+✔ entry does not export Config, so rc.5 settings.describe does not touch toJSON (18.7382ms)
+✔ a null Config is what crashes rc.5; this entry must not publish one (0.6655ms)
+✔ resolveConfigExport never returns null when schemastery is missing (2.5756ms)
+✔ plugin-row config wins over a broken root config and is not rewritten (6.483ms)
+✔ a failed settings read keeps the plugin row and does not write defaults (2.5464ms)
+✔ invalid plugin-row config fails before touching the host settings service (0.7966ms)
+✔ package.json admits DSH 0.2.1 and 0.2.2 (not 0.3) (2.7002ms)
+✔ dsh.plugin.json contributes the memory_* catalog for 0.2.2 plugin manager (2.3609ms)
+✔ tool output schemas are 0.2.1/0.2.2 JsonSchemaNode-safe (1.2664ms)
+✔ DA04: missing DSH CLI returns structured failure (158.9548ms)
+✔ DA04: missing profile returns structured failure (109.7682ms)
+✖ DA02/DA03: install preserves other bundles and second run is idempotent (4596.5265ms)
+✔ DA13: tools/list returns memory tools after initialize (1.8425ms)
+✔ DA14: tools/call success + invalid params -32602 + unknown -32601 (0.776ms)
+✔ DA15: gateway uses injected REST client and never opens sqlite (0.5077ms)
+✔ FA11: stdio subprocess initialize/initialized/tools/list/tools/call (779.7386ms)
+✔ DA05: migrates old bundle/dependency and preserves others (156.7434ms)
+✔ DA06: rollback restores pre-migration package.json (223.9878ms)
+✔ DA07: interrupted migrate is re-entrant; data dir not deleted (223.8804ms)
+✔ missing profile fails visibly (95.6942ms)
+✔ FA12: profile-only then retry continues data stage (not already_migrated without data) (18644.7495ms)
+✔ FA18: unrelated plugin sourcePath containing old name is byte-preserved (86.892ms)
+✔ FA18b: quoted owned row changes; other plugin nested id/name is byte-preserved (85.2457ms)
+✔ FA18c: nested list and block scalar rows are not owned plugin rows (83.121ms)
+✔ DA12: guard allows memory/ask/todo and denies local/unknown tools (1.7914ms)
+✔ DA12: restrict failures do not disable the execution guard (0.5451ms)
+✔ DA11: agentPresets/list includes mnemosyne after host register; session/create accepts it (14.1757ms)
+✔ DA12: local execute / file / process tools denied; unknown fail-closed (1.4547ms)
+✔ preset shape has persona guidance and memory allowlist; cordis declares a real preset row (2.6736ms)
+﹣ real rc.5 cold start: settings.describe twice, tools register, Config is absent (1.3031ms) # SKIP
+✔ retrieve tool names the unavailable context status (2.8478ms)
+✔ normalizeRetrieval keeps numeric zeros and an empty brief (1.1716ms)
+✔ retrieve forwards an explicit scene and does not invent one (0.6566ms)
+✔ DA08: settings.describe lists dsh-mnemosyne namespace and field schema (1.5666ms)
+✔ DA09: settings.update persists token but describe redacts it; logs stay masked (0.5199ms)
+✔ DA09b: illegal field/type rejected (0.5909ms)
+✔ DA10: auto_start=false without base_url/token fails apply with diagnosable error (1.5711ms)
+✔ DA10b: assertRunnableConfig helper (0.267ms)
+✔ redactSecrets never echoes plaintext token (0.2026ms)
+✔ FA19: settings persist to file and reload after process-store reset (restart) (18.2585ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 47
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 19879.0873
+
+✖ failing tests:
+
+test at ..\Mnemosyne项目集\projects\dsh-mnemosyne\src\test\install-dsh.test.mjs:98:1
+✖ DA02/DA03: install preserves other bundles and second run is idempotent (4596.5265ms)
+  AssertionError [ERR_ASSERTION]: {
+    "ok": false,
+    "code": "install_failed",
+    "error": "Error: ERR_PNPM_DIRECTORY_FETCHER_IO\n\n  × adding a new package\n  ╰─▶ I/O error while walking directory \"D:\\\\HuaweiMoveData\\\\Users\\\\残月Y\\\n      \\Desktop\\\\桌宠\\\\Mnemosyne项目集\\\\projects\\\\dsh-mnemosyne\\\\service/\n      tmp86prleac/data/memory.db-wal\": 系统找不到指定的路径。 (os error 3)\n\nCommand failed with exit code 1: pnpm add \"file:D:/HuaweiMoveData/Users/残月Y/Desktop/桌宠/Mnemosyne项目集/projects/dsh-mnemosyne\"dsh: plugin command failed; diagnostics: C:\\Users\\残月Y\\AppData\\Local\\Temp\\dsh-install-da023-b6GYzk\\profiles\\web\\.plugin-manager\\logs\\operation-hfv7Q1\\pnpm.log\n\nProgress: resolved 1, reused 0, downloaded 0, added 0",
+    "hint": "Inspect profile .plugin-manager/logs; restore from backup if needed",
+    "profile": "web",
+    "source": "file:D:/HuaweiMoveData/Users/残月Y/Desktop/桌宠/Mnemosyne项目集/projects/dsh-mnemosyne",
+    "backup": {
+      "backupRoot": "C:\\Users\\残月Y\\AppData\\Local\\Temp\\dsh-install-da023-b6GYzk\\profiles\\web\\_backups\\install-2026-11-27T14-43-04-142Z",
+      "saved": [
+        "package.json",
+        "cordis.patch.yml"
+      ]
+    },
+    "dsh": {
+      "status": 1
+    }
+  }
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (file:///D:/HuaweiMoveData/Users/%E6%AE%8B%E6%9C%88Y/Desktop/%E6%A1%8C%E5%AE%A0/Mnemosyne%E9%A1%B9%E7%9B%AE%E9%9B%86/projects/dsh-mnemosyne/src/test/install-dsh.test.mjs:123:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

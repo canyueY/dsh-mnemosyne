@@ -1376,9 +1376,143 @@ INSERT OR IGNORE INTO capability_gates(id, frozen, autonomy_level, note, updated
  ('evolution_safety_gate', 1, 'none', 'self-evolution safety gate', '1970-01-01T00:00:00Z');
 """))
 
+MIGRATIONS.append(("033_scenario_membership_object_index", """
+CREATE INDEX IF NOT EXISTS idx_scn_mem_object
+  ON scenario_memberships(object_id, scenario_id, status);
+"""))
+
 MIGRATIONS.append((
     "034_tms_home_bank_grant_revision",
     "-- schema and backfill are applied by cognitive_memory.storage.m1d_schema.apply_m1d\nSELECT 1;",
+))
+
+MIGRATIONS.append((
+    "035_cross_bank_dependency",
+    """
+CREATE TABLE IF NOT EXISTS cross_bank_dependency (
+  dependency_id TEXT PRIMARY KEY,
+  consumer_bank_id TEXT NOT NULL,
+  consumer_instance_id TEXT NOT NULL,
+  source_bank_id TEXT NOT NULL,
+  source_object_ref TEXT NOT NULL,
+  source_object_type TEXT NOT NULL,
+  dependency_group_id TEXT NOT NULL,
+  dependency_status TEXT NOT NULL,
+  source_revision INTEGER NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  last_evaluated_revision INTEGER,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  invalidated_at TEXT,
+  metadata_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_cbcc_dep_consumer
+  ON cross_bank_dependency(consumer_bank_id, consumer_instance_id, dependency_status);
+CREATE INDEX IF NOT EXISTS idx_cbcc_dep_source
+  ON cross_bank_dependency(source_bank_id, source_object_ref);
+CREATE TABLE IF NOT EXISTS claim_evaluation_record (
+  evaluation_id TEXT PRIMARY KEY,
+  consumer_bank_id TEXT NOT NULL,
+  claim_instance_id TEXT NOT NULL,
+  trigger_event_id TEXT,
+  dependency_snapshot TEXT NOT NULL DEFAULT '[]',
+  source_revision_snapshot TEXT NOT NULL DEFAULT '{}',
+  grant_revision_snapshot TEXT NOT NULL DEFAULT '{}',
+  evaluation_status TEXT NOT NULL,
+  previous_belief TEXT,
+  computed_belief TEXT,
+  failure_reason TEXT NOT NULL DEFAULT '',
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_cbcc_eval_claim
+  ON claim_evaluation_record(consumer_bank_id, claim_instance_id, created_at);
+CREATE TABLE IF NOT EXISTS source_head (
+  source_bank_id TEXT NOT NULL,
+  source_object_ref TEXT NOT NULL,
+  source_object_type TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  lifecycle TEXT NOT NULL,
+  belief TEXT NOT NULL DEFAULT 'available',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (source_bank_id, source_object_ref)
+);
+CREATE TABLE IF NOT EXISTS federation_inbox (
+  event_id TEXT NOT NULL,
+  consumer_bank_id TEXT NOT NULL,
+  result TEXT NOT NULL,
+  processed_at TEXT NOT NULL,
+  PRIMARY KEY (event_id, consumer_bank_id)
+);
+""",
+))
+
+MIGRATIONS.append((
+    "036_execution_context_and_cursor",
+    """
+ALTER TABLE source_head ADD COLUMN event_sequence INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE claim_evaluation_record ADD COLUMN execution_id TEXT;
+ALTER TABLE claim_evaluation_record ADD COLUMN belief_revision INTEGER;
+CREATE TABLE IF NOT EXISTS execution_job (
+  execution_id TEXT PRIMARY KEY,
+  principal_id TEXT NOT NULL,
+  principal_type TEXT NOT NULL,
+  execution_type TEXT NOT NULL,
+  home_bank_id TEXT NOT NULL,
+  allowed_banks_json TEXT NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  authorization_scope TEXT NOT NULL,
+  task_id TEXT,
+  correlation_id TEXT,
+  trigger_event_id TEXT,
+  source_bank_id TEXT,
+  consumer_bank_id TEXT NOT NULL,
+  dependency_revision INTEGER,
+  budget_leaves INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  result_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_execution_job_principal
+  ON execution_job(principal_id, status);
+CREATE TABLE IF NOT EXISTS federation_cursor (
+  consumer_bank_id TEXT NOT NULL,
+  source_bank_id TEXT NOT NULL,
+  source_object_ref TEXT NOT NULL,
+  last_sequence INTEGER NOT NULL,
+  last_revision INTEGER NOT NULL,
+  repair_json TEXT NOT NULL DEFAULT '{}',
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (consumer_bank_id, source_bank_id, source_object_ref)
+);
+""",
+))
+
+MIGRATIONS.append((
+    "038_schema_confidence_nullable",
+    """
+CREATE TABLE IF NOT EXISTS cognitive_schemas__nullconf (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  schema_type TEXT NOT NULL DEFAULT 'KNOWLEDGE',
+  state TEXT NOT NULL DEFAULT 'PROPOSED',
+  confidence REAL,
+  version INTEGER NOT NULL DEFAULT 1,
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+INSERT INTO cognitive_schemas__nullconf
+  SELECT id, name, description, schema_type, state, confidence, version, payload_json, created_at, updated_at
+  FROM cognitive_schemas;
+DROP TABLE cognitive_schemas;
+ALTER TABLE cognitive_schemas__nullconf RENAME TO cognitive_schemas;
+CREATE INDEX IF NOT EXISTS idx_cognitive_schemas_state ON cognitive_schemas(state, updated_at);
+CREATE INDEX IF NOT EXISTS idx_cognitive_schemas_type ON cognitive_schemas(schema_type, state);
+""",
 ))
 
 ROLLBACK_SQL = {
@@ -1428,6 +1562,10 @@ DROP TABLE IF EXISTS goal_plans;
 DROP TABLE IF EXISTS goals;
 DELETE FROM schema_migrations WHERE id='031_goal_attention_events_v1';
 """,
+    "033_scenario_membership_object_index": """
+DROP INDEX IF EXISTS idx_scn_mem_object;
+DELETE FROM schema_migrations WHERE id='033_scenario_membership_object_index';
+""",
     "032_evolution_governance_v1": """
 DROP TABLE IF EXISTS capability_gates;
 DROP TABLE IF EXISTS evolution_experiments;
@@ -1435,8 +1573,44 @@ DROP TABLE IF EXISTS tech_debt;
 DROP TABLE IF EXISTS repair_proposals;
 DELETE FROM schema_migrations WHERE id='032_evolution_governance_v1';
 """,
+    "035_cross_bank_dependency": """
+DROP TABLE IF EXISTS federation_inbox;
+DROP TABLE IF EXISTS source_head;
+DROP TABLE IF EXISTS claim_evaluation_record;
+DROP TABLE IF EXISTS cross_bank_dependency;
+DELETE FROM schema_migrations WHERE id='035_cross_bank_dependency';
+""",
+    "036_execution_context_and_cursor": """
+DROP TABLE IF EXISTS federation_cursor;
+DROP TABLE IF EXISTS execution_job;
+DELETE FROM schema_migrations WHERE id='036_execution_context_and_cursor';
+""",
 }
 
+
+
+MIGRATIONS.append((
+    "039_cognition_runs",
+    """
+CREATE TABLE IF NOT EXISTS cognition_predictions (
+  id TEXT PRIMARY KEY,
+  bank_id TEXT NOT NULL DEFAULT 'personal',
+  body_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cognition_runs (
+  id TEXT PRIMARY KEY,
+  bank_id TEXT NOT NULL DEFAULT 'personal',
+  parent_id TEXT,
+  revision INTEGER NOT NULL DEFAULT 1,
+  idempotency_key TEXT,
+  body_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_cognition_runs_idem
+  ON cognition_runs(bank_id, idempotency_key);
+""",
+))
 
 
 def apply_migrations(conn: sqlite3.Connection) -> list[str]:

@@ -119,6 +119,10 @@ class MnemosyneClient:
     def propose(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/memories", json=payload)
 
+    def retrieve(self, query: str, **extra: Any) -> dict[str, Any]:
+        body = {"query": query, **extra}
+        return normalize_retrieval(self._request("POST", "/retrieve", json=body))
+
     def search(self, query: str, **extra: Any) -> dict[str, Any]:
         body = {"query": query, **extra}
         return self._request("POST", "/memories/search", json=body)
@@ -217,3 +221,71 @@ class MnemosyneClient:
 
     def record_profile_hypothesis(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/cognition/profile-hypotheses", json=payload)
+
+    def register_prediction(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/cognition/predictions", json=payload)
+
+    def record_prediction_outcome(self, prediction_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/predictions/{prediction_id}/outcomes", json=payload)
+
+    def create_perception(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/cognition/perceptions", json=payload)
+
+    def get_perception(self, run_id: str) -> dict[str, Any]:
+        return self._request("GET", f"/cognition/perceptions/{run_id}")
+
+    def patch_perception(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/perceptions/{run_id}/patches", json=payload)
+
+    def create_demonstration(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/cognition/demonstrations", json=payload)
+
+    def reproduce_demonstration(self, demonstration_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/demonstrations/{demonstration_id}/reproduce", json=payload)
+
+    def register_prediction(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/cognition/predictions", json=payload)
+
+    def record_prediction_outcome(self, prediction_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/predictions/{prediction_id}/outcomes", json=payload)
+
+    def create_perception(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/cognition/perceptions", json=payload)
+
+    def get_perception(self, run_id: str) -> dict[str, Any]:
+        return self._request("GET", f"/cognition/perceptions/{run_id}")
+
+    def patch_perception(self, run_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/perceptions/{run_id}/patches", json=payload)
+
+    def create_demonstration(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", "/cognition/demonstrations", json=payload)
+
+    def reproduce_demonstration(self, demonstration_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/demonstrations/{demonstration_id}/reproduce", json=payload)
+
+
+def normalize_retrieval(result: dict[str, Any] | None) -> dict[str, Any]:
+    """Keep count and token_estimate numeric and brief a string."""
+    raw = dict(result or {})
+    blocked = str(raw.get("status") or "") == "CONTEXT_UNAVAILABLE"
+    brief = raw.get("brief")
+    count = raw.get("count")
+    tokens = raw.get("token_estimate")
+    raw["brief"] = "" if blocked or brief is None else str(brief)
+    raw["count"] = 0 if blocked or count is None else int(count)
+    raw["token_estimate"] = 0 if blocked or tokens is None else int(tokens)
+    if blocked or not isinstance(raw.get("items"), list):
+        raw["items"] = [] if blocked else list(raw.get("items") or [])
+    if blocked or not isinstance(raw.get("fragments"), list):
+        raw["fragments"] = [] if blocked else list(raw.get("fragments") or [])
+    if blocked:
+        raw["items"] = []
+        raw["fragments"] = []
+        raw["retrieval_ready"] = False
+        raw["context_status"] = raw.get("context_status") or "unavailable"
+        raw["detail"] = raw.get("detail") or "budget_insufficient"
+        raw["context_usable"] = False
+    else:
+        raw["context_usable"] = bool(raw.get("brief"))
+    return raw

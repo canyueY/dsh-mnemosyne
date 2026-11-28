@@ -58,7 +58,13 @@ def build_context(
     if read_only and not paths["db"].is_file():
         raise StartupReadOnlyError("database_missing")
     db = Database(paths["db"], startup_read_only=read_only)
-    done = db.ensure_schema()
+    try:
+        done = db.ensure_schema()
+    except Exception:
+        # Failed read-only startup must release its SQLite handle as well as
+        # refuse migration; on Windows an open handle prevents recovery/cleanup.
+        db.close()
+        raise
     if read_only and done:
         raise StartupReadOnlyError("schema_changed")
     bus = EventBus()

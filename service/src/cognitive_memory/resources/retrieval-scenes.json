@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "calibration": "uncalibrated; preserves existing kitchen-v1 parameters",
+  "scenes": {
+    "kitchen": {
+      "id": "kitchen",
+      "revision": "kitchen-v1",
+      "positive_features": [
+        "锅",
+        "刀",
+        "碗",
+        "筷子",
+        "灶",
+        "食材",
+        "米饭",
+        "锅铲",
+        "砧板"
+      ],
+      "negative_features": [
+        "汽车",
+        "飞机",
+        "引擎",
+        "轮胎",
+        "跑道"
+      ],
+      "positive_domains": [
+        "kitchen"
+      ],
+      "negative_domains": [
+        "vehicle"
+      ],
+      "alpha": 0.1,
+      "max_candidates": 200
+    }
+  }
+}

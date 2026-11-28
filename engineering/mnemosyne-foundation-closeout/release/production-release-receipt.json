@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-27",
+  "production_deployed": true,
+  "acceptance": "production_passed",
+  "artifact_hashes": {
+    "dsh-mnemosyne-2.0.0.tgz": "ee29b478f57cac559fe4856eaa6abc745f1130320a8eb13eadf7dfb0a1b3ba6d",
+    "mnemosyne-2.0.0-1-py3-none-any.whl": "2cf6905196328f72060c55b3a8537da485746ec784278038f4b168afe730e4e2"
+  },
+  "original_artifact_hashes": {
+    "mnemosyne-2.0.0-py3-none-any.whl": "9ef14445ecf550e24440b467a66b21401543b3016e421d5220e32d0c27408f81",
+    "dsh-mnemosyne-2.0.0.tgz": "41cb2a0b8c5bf533b8010f6588e02e4229554a318da91470f5e898edc6066d74"
+  },
+  "artifact_change": "startup failure closes SQLite handle; wheel build 1; original release retained",
+  "runtime": "existing CPython 3.11 interpreter -S, exact locked dependencies in isolated target",
+  "runtime_tests": {
+    "tests": 670,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "health": {
+    "ok": true,
+    "overall": "OK",
+    "version": "2.0.0",
+    "outbox_pending": 0
+  },
+  "restart": true,
+  "launcher_idempotent": true,
+  "bank": "C:\\Users\\残月Y\\AppData\\Local\\Mnemosyne Memory Bank",
+  "port": 45515,
+  "pid": 5932,
+  "backup": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\release\\mnemosyne-production-20261127-232526\\final-backups\\mnemosyne-backup-20261127T154301Z",
+  "post_backup": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\release\\mnemosyne-production-20261127-232526\\post-deployment-backups\\mnemosyne-backup-20261127T154354Z",
+  "rollback": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\release\\mnemosyne-production-20261127-232526\\rollback.py",
+  "startup_entry": "C:\\Users\\残月Y\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Mnemosyne-Production.vbs",
+  "live_acceptance": {
+    "date": "2026-11-27T23:43:19.377503+08:00",
+    "artifact_hashes": {
+      "dsh-mnemosyne-2.0.0.tgz": "ee29b478f57cac559fe4856eaa6abc745f1130320a8eb13eadf7dfb0a1b3ba6d",
+      "mnemosyne-2.0.0-1-py3-none-any.whl": "2cf6905196328f72060c55b3a8537da485746ec784278038f4b168afe730e4e2"
+    },
+    "production_bank": "C:\\Users\\残月Y\\AppData\\Local\\Mnemosyne Memory Bank",
+    "synthetic_facts_written": false,
+    "health": {
+      "ok": true,
+      "overall": "OK",
+      "version": "2.0.0",
+      "outbox_pending": 0
+    },
+    "rest": {
+      "existing_memory_continuity": true,
+      "unknown_scene_neutral": true,
+      "bad_version_denied": true,
+      "budget_contract": true
+    },
+    "unauthenticated_status": 401,
+    "dsh": {
+      "toolruntime": true,
+      "health": true,
+      "retrieve": true,
+      "profile_plugin_target": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\release\\mnemosyne-production-20261127-232526\\accepted-release\\package"
+    },
+    "workspace": {
+      "live_bank_retrieve": true,
+      "missing_context_denied": true
+    },
+    "revocation_status": 403,
+    "pet_bridge": {
+      "configured_service": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\release\\mnemosyne-production-20261127-232526\\accepted-release\\package\\service",
+      "live_retrieve": true,
+      "explicit_scene": true
+    }
+  },
+  "schema_changed": false,
+  "core_counts_before": {
+    "memories": 71769,
+    "observations": 40037,
+    "claims": 2436
+  },
+  "core_counts_after": {
+    "memories": 71769,
+    "observations": 40037,
+    "claims": 2436
+  },
+  "known_limitations": [
+    "No model-driven DSH session or rendered desktop UI acceptance.",
+    "Unrelated DSH local dependency path is missing; whole-profile package resolution still fails.",
+    "Original T1 old-fact/unseen-information quality limitations remain."
+  ],
+  "deployed_files_match_artifacts": true,
+  "rollback_preconditions": "passed",
+  "dependency_lock": {
+    "locked_dependencies_checked": 32,
+    "exact_versions": true
+  },
+  "windows_logon_entry_installed": true,
+  "whole_machine_reboot_tested": false
+}

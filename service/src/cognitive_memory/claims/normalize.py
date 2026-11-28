@@ -84,6 +84,12 @@ def _canon_predicate(pred: str) -> str:
         "包含": "contains",
         "等于": "equals",
         "收藏": "saves",
+        "播放": "plays",
+        "关注": "follows",
+        "见过推荐": "saw_recommendation",
+        "列入歌单": "playlist_member",
+        "歌单": "playlist_entity",
+        "记录": "recorded",
     }
     return aliases.get(p, p or "unknown_predicate")
 

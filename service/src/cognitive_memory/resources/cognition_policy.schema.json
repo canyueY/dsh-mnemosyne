@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mnemosyne://cognition_policy/2026-11-28",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "resource", "policy_version", "scene", "error", "schedule", "state"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "resource": {"const": "cognition_policy"},
+    "policy_version": {"type": "string", "minLength": 1},
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["infer_from_query", "known"],
+      "properties": {
+        "infer_from_query": {"const": false},
+        "known": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scene_id", "scene_version"],
+            "properties": {
+              "scene_id": {"type": "string"},
+              "scene_version": {"type": "string"}
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caller_may_declare_pass", "missing_provider_http_status", "automatic_perception"],
+      "properties": {
+        "caller_may_declare_pass": {"const": false},
+        "missing_provider_http_status": {"const": 503},
+        "automatic_perception": {"const": false}
+      }
+    },
+    "schedule": {"type": "object"},
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "familiarity_is_preference",
+        "prediction_probability_is_claim_confidence",
+        "explanation_lock_is_authorization"
+      ],
+      "properties": {
+        "familiarity_is_preference": {"const": false},
+        "prediction_probability_is_claim_confidence": {"const": false},
+        "explanation_lock_is_authorization": {"const": false}
+      }
+    }
+  }
+}

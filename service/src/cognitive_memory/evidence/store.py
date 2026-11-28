@@ -122,6 +122,37 @@ def attach_evidence(db: Any, body: EvidenceAttachIn) -> EvidenceRecord:
     return _row_to_record(out)
 
 
+def detach_evidence(db: Any, memory_id: str, observation_id: str, relation: str = "supports") -> dict[str, Any]:
+    """解除 Evidence 关联，不删除 Observation 或 Evidence 原文。"""
+    with db.transaction() as conn:
+        cur = conn.execute(
+            """
+            DELETE FROM memory_evidence
+            WHERE memory_id=? AND observation_id=? AND relation=?
+            """,
+            (memory_id, observation_id, relation),
+        )
+        removed = int(cur.rowcount or 0)
+        row = conn.execute(
+            "SELECT source_ids_json FROM memories WHERE id=?", (memory_id,)
+        ).fetchone()
+        sources = _loads(row["source_ids_json"], []) if row else []
+        if isinstance(sources, list) and observation_id in sources:
+            sources = [s for s in sources if s != observation_id]
+            conn.execute(
+                "UPDATE memories SET source_ids_json=?, updated_at=? WHERE id=?",
+                (json.dumps(sources, ensure_ascii=False), _now(), memory_id),
+            )
+    return {
+        "ok": True,
+        "removed_links": removed,
+        "memory_id": memory_id,
+        "observation_id": observation_id,
+        "relation": relation,
+        "observation_deleted": False,
+    }
+
+
 def list_evidence_for_memory(db: Any, memory_id: str) -> list[EvidenceRecord]:
     conn = db.connect()
     try:

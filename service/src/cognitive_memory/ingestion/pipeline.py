@@ -18,12 +18,41 @@ def ingest_observation(
 ) -> Observation:
     """归一化 Identity 后委托 MemoryService.capture_observation。"""
     from cognitive_memory.governance.workspace import assert_workspace_authorized
+    from cognitive_memory.governance.ingestion import attach_result, authorize_ingestion
 
     normalized = normalize_observation(body, node_id=node_id, subject_id=subject_id)
     assert_workspace_authorized(
         service.db, dict(normalized.metadata or {}), action="ingest"
     )
-    return service.capture_observation(normalized)
+    metadata = dict(normalized.metadata or {})
+    governance = authorize_ingestion(
+        service.db,
+        content=normalized.content,
+        source_kind=normalized.source_kind.value,
+        producer=normalized.producer,
+        profile_id=metadata.get("ingestion_profile") or metadata.get("profile_id"),
+        metadata=metadata,
+        mode=metadata.get("ingestion_mode"),
+    )
+    metadata["ingestion_governance"] = {
+        "decision_id": governance["decision_id"],
+        "profile_id": governance["profile_id"],
+        "profile_version": governance["profile_version"],
+        "action": governance["action"],
+        "content_type": governance["content_type"],
+        "threat_level": governance["threat_level"],
+        "review_required": governance["review_required"],
+    }
+    data = normalized.model_dump()
+    data["metadata"] = metadata
+    normalized = ObservationIn.model_validate(data)
+    try:
+        obs = service.capture_observation(normalized)
+    except Exception as exc:
+        attach_result(service.db, governance["decision_id"], result={"persisted": False, "error": type(exc).__name__})
+        raise
+    attach_result(service.db, governance["decision_id"], observation_id=obs.id, result={"persisted": True, "observation_id": obs.id})
+    return obs
 
 
 def coerce_long_term_status(

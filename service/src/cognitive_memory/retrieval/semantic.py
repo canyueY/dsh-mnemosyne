@@ -12,13 +12,98 @@ import hashlib
 import math
 import re
 from collections import Counter
-from typing import Protocol, Sequence
+from dataclasses import dataclass
+from typing import Literal, Protocol, Sequence
 
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]")
 
 
 class EmbeddingProvider(Protocol):
+    @property
+    def dim(self) -> int | None: ...
+
+    @property
+    def model_id(self) -> str: ...
+
+    @property
+    def version(self) -> str: ...
+
+    def embed_query(self, text: str) -> Sequence[float]: ...
+
+    def embed_document(self, text: str) -> Sequence[float]: ...
+
+
+class LegacyEmbeddingProvider(Protocol):
     def embed(self, text: str) -> Sequence[float]: ...
+
+
+class ProviderUnavailable(RuntimeError):
+    """The requested embedding space cannot be used for this retrieval."""
+
+
+class HashNgramEmbedding:
+    model_id = "hash-ngram"
+    version = "1"
+    dim = 512
+
+    def embed_query(self, text: str) -> list[float]:
+        return hashed_embedding(text, dims=self.dim)
+
+    def embed_document(self, text: str) -> list[float]:
+        return hashed_embedding(text, dims=self.dim)
+
+
+@dataclass(frozen=True)
+class EmbeddingVector:
+    model_id: str
+    version: str
+    values: tuple[float, ...]
+
+    def similarity(self, other: EmbeddingVector) -> float:
+        if (self.model_id, self.version) != (other.model_id, other.version):
+            raise ProviderUnavailable("embedding_identity_mismatch")
+        if len(self.values) != len(other.values):
+            raise ProviderUnavailable("embedding_dims_mismatch")
+        return max(0.0, cosine(self.values, other.values))
+
+
+class EmbeddingSpace:
+    """Pin one provider identity and dimension for a retrieval channel."""
+
+    def __init__(self, provider: EmbeddingProvider | LegacyEmbeddingProvider | None = None) -> None:
+        self._provider = provider if provider is not None else HashNgramEmbedding()
+        self._identity = self._provider_identity()
+        self._dim = getattr(self._provider, "dim", None) or getattr(self._provider, "dims", None)
+
+    def _provider_identity(self) -> tuple[str, str]:
+        model = getattr(self._provider, "model_id", None) or getattr(self._provider, "model", None)
+        version = getattr(self._provider, "version", None)
+        return str(model or type(self._provider).__qualname__), str(version or "unversioned")
+
+    def _embed(self, text: str, role: Literal["query", "document"]) -> EmbeddingVector:
+        if self._provider_identity() != self._identity:
+            raise ProviderUnavailable("embedding_identity_mismatch")
+        method = getattr(self._provider, f"embed_{role}", None)
+        if method is None:
+            method = getattr(self._provider, "embed")
+        values = tuple(float(value) for value in method(text))
+        if self._provider_identity() != self._identity:
+            raise ProviderUnavailable("embedding_identity_mismatch")
+        if not values:
+            raise ProviderUnavailable("embedding_empty_vector")
+        if not all(math.isfinite(value) for value in values):
+            raise ProviderUnavailable("embedding_nonfinite_vector")
+        if self._dim is None:
+            self._dim = len(values)
+        elif len(values) != self._dim:
+            raise ProviderUnavailable("embedding_dims_mismatch")
+        return EmbeddingVector(*self._identity, values)
+
+    def query(self, text: str) -> EmbeddingVector:
+        return self._embed(text, "query")
+
+    def document(self, text: str) -> EmbeddingVector:
+        return self._embed(text, "document")
 
 
 def _tokens(text: str) -> list[str]:
@@ -61,16 +146,14 @@ def cosine(a: Sequence[float], b: Sequence[float]) -> float:
 class SemanticScorer:
     """把语义相似度转为 0..1 的排序加分。"""
 
-    def __init__(self, provider: EmbeddingProvider | None = None) -> None:
-        self._provider = provider
+    def __init__(self, provider: EmbeddingProvider | LegacyEmbeddingProvider | None = None) -> None:
+        self._space = EmbeddingSpace(provider)
 
     def embed(self, text: str) -> list[float]:
-        if self._provider is not None:
-            return [float(x) for x in self._provider.embed(text)]
-        return hashed_embedding(text)
+        return list(self._space.document(text).values)
 
     def score(self, query: str, text: str) -> float:
-        return max(0.0, cosine(self.embed(query), self.embed(text)))
+        return self._space.query(query).similarity(self._space.document(text))
 
     @staticmethod
     def blend(lexical: float, semantic: float, *, weight: float = 0.25) -> float:

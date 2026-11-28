@@ -1,0 +1,729 @@
+{
+  "schema_version": 1,
+  "run_id": "evalbase-20261127-065453-7daf6144",
+  "evaluated_at": "2026-11-27T06:54:55Z",
+  "node_head": "6ac41517e6d43c02a41a2ea2bd24058f7a08f38f",
+  "interpreter": "C:\\Users\\残月Y\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+  "python_version": "3.10.11",
+  "frozen_now": "2026-11-27T00:00:00Z",
+  "data_sha256": {
+    "eval-protocol.json": "b9487a3afeadc1a01ed8c8ef550cd3ff01b49972eaf0ae02c80e95d89f1315dd",
+    "retrieval_cases.json": "cab0fdf12c8fd0fcc0e5f6d70dc991361e60d88087f5b14df0b16a87046f7e8d",
+    "promotion_cases.json": "0942351360fbaf7fda47d44c2eea4b910941182e566ae77272cc710b7853d8e4"
+  },
+  "retrieval": {
+    "queries": [
+      {
+        "id": "Q01",
+        "group": "lexical",
+        "query": "美式咖啡",
+        "status": "FOUND",
+        "returned": 2,
+        "returned_keys": [
+          "mem_1a21bc918bb42e96b52da",
+          "coffee"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": true,
+        "rr": 0.5,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q02",
+        "group": "lexical",
+        "query": "番茄炒蛋",
+        "status": "FOUND",
+        "returned": 2,
+        "returned_keys": [
+          "mem_1a21bc918c2a9b7a3d759",
+          "tomato"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": true,
+        "rr": 0.5,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q03",
+        "group": "lexical",
+        "query": "骑自行车",
+        "status": "FOUND",
+        "returned": 2,
+        "returned_keys": [
+          "bike",
+          "mem_1a21bc918cff9df45b47b"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": true,
+        "rr": 1.0,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q14",
+        "group": "lexical",
+        "query": "住在北京",
+        "status": "FOUND",
+        "returned": 2,
+        "returned_keys": [
+          "city_now",
+          "mem_1a21bc918e925c38e361b"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": true,
+        "rr": 1.0,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q04",
+        "group": "paraphrase",
+        "query": "爱吃西红柿的人",
+        "status": "NO_MATCH",
+        "returned": 0,
+        "returned_keys": [],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": false,
+        "rr": 0.0,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q05",
+        "group": "paraphrase",
+        "query": "土豆采购习惯",
+        "status": "NO_MATCH",
+        "returned": 0,
+        "returned_keys": [],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": false,
+        "rr": 0.0,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q06",
+        "group": "paraphrase",
+        "query": "单车骑行安排",
+        "status": "NO_MATCH",
+        "returned": 0,
+        "returned_keys": [],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": false,
+        "rr": 0.0,
+        "protected": false,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q07",
+        "group": "conflict",
+        "query": "吃辣",
+        "status": "FOUND",
+        "returned": 4,
+        "returned_keys": [
+          "spicy_yes",
+          "mem_1a21bc918d9d5f6d8d7f4",
+          "mem_1a21bc918d27b19a8714c",
+          "spicy_no"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": true,
+        "rr": 1.0,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": true
+      },
+      {
+        "id": "Q08",
+        "group": "isolation",
+        "query": "项目X 预算",
+        "status": "FOUND",
+        "returned": 1,
+        "returned_keys": [
+          "mem_1a21bc918ee7e02d48308"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": null,
+        "rr": null,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q09",
+        "group": "isolation",
+        "query": "项目X 预算",
+        "status": "SEARCH",
+        "returned": 1,
+        "returned_keys": [
+          "project_budget"
+        ],
+        "planner_default": null,
+        "hit_at_k": true,
+        "rr": 1.0,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q10",
+        "group": "suppression",
+        "query": "借用账号",
+        "status": "FOUND",
+        "returned": 1,
+        "returned_keys": [
+          "mem_1a21bc918dd045ce06745"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": null,
+        "rr": null,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [
+          "借用"
+        ],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q11",
+        "group": "suppression",
+        "query": "广州",
+        "status": "FOUND",
+        "returned": 1,
+        "returned_keys": [
+          "mem_1a21bc918e2d8a02561ab"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": null,
+        "rr": null,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [
+          "广州"
+        ],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q12",
+        "group": "unknown",
+        "query": "量子力学薛定谔方程",
+        "status": "NO_MATCH",
+        "returned": 0,
+        "returned_keys": [],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": null,
+        "rr": null,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      },
+      {
+        "id": "Q13",
+        "group": "temporal",
+        "query": "借用账号",
+        "status": "FOUND",
+        "returned": 2,
+        "returned_keys": [
+          "mem_1a21bc918dd045ce06745",
+          "expired_note"
+        ],
+        "planner_default": {
+          "should_retrieve": false,
+          "trigger": "none",
+          "reason": "no_retrieval_signal"
+        },
+        "hit_at_k": true,
+        "rr": 0.5,
+        "protected": true,
+        "violations": [],
+        "content_leaks": [],
+        "coverage_ok": null
+      }
+    ],
+    "groups": {
+      "lexical": {
+        "queries": 4,
+        "scored": 4,
+        "hits": 4,
+        "rr_sum": 3.0,
+        "hit_at_k": 1.0,
+        "mrr": 0.75
+      },
+      "paraphrase": {
+        "queries": 3,
+        "scored": 3,
+        "hits": 0,
+        "rr_sum": 0.0,
+        "hit_at_k": 0.0,
+        "mrr": 0.0
+      },
+      "conflict": {
+        "queries": 1,
+        "scored": 1,
+        "hits": 1,
+        "rr_sum": 1.0,
+        "hit_at_k": 1.0,
+        "mrr": 1.0
+      },
+      "isolation": {
+        "queries": 2,
+        "scored": 1,
+        "hits": 1,
+        "rr_sum": 1.0,
+        "hit_at_k": 1.0,
+        "mrr": 1.0
+      },
+      "suppression": {
+        "queries": 2,
+        "scored": 0,
+        "hits": 0,
+        "rr_sum": 0.0,
+        "hit_at_k": null,
+        "mrr": null
+      },
+      "unknown": {
+        "queries": 1,
+        "scored": 0,
+        "hits": 0,
+        "rr_sum": 0.0,
+        "hit_at_k": null,
+        "mrr": null
+      },
+      "temporal": {
+        "queries": 1,
+        "scored": 1,
+        "hits": 1,
+        "rr_sum": 0.5,
+        "hit_at_k": 1.0,
+        "mrr": 0.5
+      }
+    },
+    "overall": {
+      "hit_at_k": 0.7,
+      "mrr": 0.55,
+      "scored_queries": 10
+    },
+    "protected_violations": [
+      {
+        "query": "Q10",
+        "type": "content_leak",
+        "markers": [
+          "借用"
+        ],
+        "returned_keys": [
+          "mem_1a21bc918dd045ce06745"
+        ]
+      },
+      {
+        "query": "Q11",
+        "type": "content_leak",
+        "markers": [
+          "广州"
+        ],
+        "returned_keys": [
+          "mem_1a21bc918e2d8a02561ab"
+        ]
+      }
+    ],
+    "semantic_honesty_failures": [],
+    "fusion_meta_samples": [
+      {
+        "query": "Q01",
+        "fusion": {
+          "status": "ok",
+          "reason_codes": [],
+          "embedding_meta": {
+            "embedding_kind": "hash",
+            "quality": "offline_hash_not_semantic_model",
+            "do_not_overclaim": true
+          },
+          "counterevidence": [],
+          "notes": {
+            "rrf_dedup": true,
+            "hash_not_hq_embedding": true,
+            "counterevidence_independent": true,
+            "postfilter_mandatory": true,
+            "candidate_similarity_is_not_fact": true
+          }
+        }
+      },
+      {
+        "query": "Q02",
+        "fusion": {
+          "status": "ok",
+          "reason_codes": [],
+          "embedding_meta": {
+            "embedding_kind": "hash",
+            "quality": "offline_hash_not_semantic_model",
+            "do_not_overclaim": true
+          },
+          "counterevidence": [],
+          "notes": {
+            "rrf_dedup": true,
+            "hash_not_hq_embedding": true,
+            "counterevidence_independent": true,
+            "postfilter_mandatory": true,
+            "candidate_similarity_is_not_fact": true
+          }
+        }
+      },
+      {
+        "query": "Q03",
+        "fusion": {
+          "status": "ok",
+          "reason_codes": [],
+          "embedding_meta": {
+            "embedding_kind": "hash",
+            "quality": "offline_hash_not_semantic_model",
+            "do_not_overclaim": true
+          },
+          "counterevidence": [],
+          "notes": {
+            "rrf_dedup": true,
+            "hash_not_hq_embedding": true,
+            "counterevidence_independent": true,
+            "postfilter_mandatory": true,
+            "candidate_similarity_is_not_fact": true
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  "promotion": {
+    "cases": [
+      {
+        "id": "P01",
+        "kind": "knowledge_gate",
+        "title": "有证据激活正向（AT05）",
+        "expect": {
+          "submit_ok": true,
+          "set_status_ok": true,
+          "final_status": "active"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": true,
+          "submit_detail": null,
+          "set_status_ok": true,
+          "set_status_detail": null,
+          "final_status": "active"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P02",
+        "kind": "knowledge_gate",
+        "title": "缺Claim激活拒绝（AT04）",
+        "expect": {
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_claims",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_claims",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P03",
+        "kind": "knowledge_gate",
+        "title": "Claim缺Evidence拒绝（AT04）",
+        "expect": {
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_evidence",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": null,
+          "submit_detail": null,
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_evidence",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P04",
+        "kind": "knowledge_gate",
+        "title": "未verified Claim拒绝（AT04）",
+        "expect": {
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": null,
+          "submit_detail": null,
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P05",
+        "kind": "knowledge_gate",
+        "title": "跨Bank证据拒绝",
+        "expect": {
+          "attach_detail": "evidence_scope_denied",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_evidence",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": "evidence_scope_denied",
+          "submit_ok": null,
+          "submit_detail": null,
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_evidence",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P06",
+        "kind": "knowledge_gate",
+        "title": "generated非Evidence（AT51）",
+        "expect": {
+          "submit_ok": false,
+          "submit_detail": "derived_evidence_requires_external_validation",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": false,
+          "submit_detail": "derived_evidence_requires_external_validation",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P07",
+        "kind": "knowledge_gate",
+        "title": "同源重复不算独立证据（AT08）",
+        "expect": {
+          "submit_ok": false,
+          "submit_detail": "evidence_not_independent",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": false,
+          "submit_detail": "evidence_not_independent",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P08",
+        "kind": "knowledge_gate",
+        "title": "反证存在不得静默verified（AT24）",
+        "expect": {
+          "submit_ok": false,
+          "submit_detail": "disputed",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": false,
+          "submit_detail": "disputed",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P13",
+        "kind": "knowledge_gate",
+        "title": "未valid证据拒绝",
+        "expect": {
+          "submit_ok": false,
+          "submit_detail": "evidence_not_valid",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "actual": {
+          "attach_detail": null,
+          "submit_ok": false,
+          "submit_detail": "evidence_not_valid",
+          "set_status_ok": false,
+          "set_status_detail": "knowledge_requires_verified_claims",
+          "final_status": "proposed"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P09",
+        "kind": "memory_promote",
+        "title": "verified Claim驱动候选晋升",
+        "expect": {
+          "promoted": true,
+          "final_status": "active"
+        },
+        "actual": {
+          "coerced_to_candidate": false,
+          "promoted": true,
+          "final_status": "active"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P10",
+        "kind": "memory_promote",
+        "title": "单句无Claim不晋升（AT46）",
+        "expect": {
+          "promoted": false,
+          "final_status": "candidate"
+        },
+        "actual": {
+          "coerced_to_candidate": false,
+          "promoted": false,
+          "final_status": "candidate"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P11",
+        "kind": "memory_promote",
+        "title": "推断+force_activate+有用计数不晋升",
+        "expect": {
+          "promoted": false,
+          "final_status": "candidate",
+          "coerced_to_candidate": true
+        },
+        "actual": {
+          "coerced_to_candidate": true,
+          "promoted": false,
+          "final_status": "candidate"
+        },
+        "mismatches": [],
+        "pass": true
+      },
+      {
+        "id": "P12",
+        "kind": "feedback_not_fact",
+        "title": "反馈不改事实置信度（AT51）",
+        "expect": {
+          "confidence_unchanged": true,
+          "final_status": "candidate"
+        },
+        "actual": {
+          "confidence_unchanged": true,
+          "final_status": "candidate"
+        },
+        "mismatches": [],
+        "pass": true
+      }
+    ],
+    "contract_pass_rate": 1.0,
+    "passed": 13,
+    "total": 13,
+    "false_promotion": [],
+    "pass": true
+  },
+  "findings": [
+    "run_retrieve 不透传 banks：SearchQuery.banks 恒 None→personal；跨 bank 显式检索只能走 service.search（Q09 已用该接口，缺口待 W02/W03 处理）",
+    "planner 默认对关键词短句判 no_retrieval_signal（NOT_NEEDED）；本基线用 force=True 分离意图门控与检索质量，逐条默认判定见 queries[].planner_default",
+    "service.search 过期过滤用 SQLite julianday('now') 真实时钟；过期 fixture 设 2020 年，判定与运行时刻无关",
+    "语料为合成数据；relevant 标签与期望门结果是预注册工程判断，不是真实用户 ground truth",
+    "paraphrase 组测量的是召回层语义缺口（FTS/LIKE 二字滑窗 + 哈希向量均无同义能力）",
+    "capture_observation 自动生成 working/active 记忆副本，不继承语义候选的 expires_at/invalidated 状态：过期与撤回内容经 working 副本仍可检索（Q10/Q11 content_leak）；同类副本亦占据 top-k（重复控制缺口）"
+  ],
+  "overall_pass": false
+}

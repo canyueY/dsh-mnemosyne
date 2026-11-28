@@ -61,10 +61,18 @@ def cycle_review(store: MetacogStore, *, actor: str, min_cluster: int = 2, limit
                 }
             )
             continue
+        source_ids = [g["id"] for g in group]
+        already = {
+            tuple(item.get("source_experience_ids") or [])
+            for item in store.list_hypotheses(limit=200)
+        }
+        if tuple(source_ids) in already:
+            skipped.append({"goal": key, "n": len(group), "reason": "already_proposed"})
+            continue
         hyp = store.create_hypothesis(
             {
                 "statement": f"repeated failure pattern on goal cluster: {key}",
-                "source_experience_ids": [g["id"] for g in group],
+                "source_experience_ids": source_ids,
                 "modality": "possible",
                 "scope": group[0].get("scope") or "unknown",
             },

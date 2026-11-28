@@ -68,12 +68,25 @@ def maybe_promote(service: MemoryService, memory_id: str) -> bool:
 def _maybe_promote(service: MemoryService, memory_id: str) -> bool:
     if not memory_id:
         return False
+    data, decision = inspect_promotion(service, memory_id)
+    if not decision["promote"]:
+        return False
+    service.update_memory(
+        memory_id,
+        MemoryUpdateIn(status=MemoryStatus.ACTIVE, metadata=data.get("metadata"), expected_version=data.get("version"),
+                       **({"expires_at": None} if data.get("metadata", {}).get("shallow_memory") else {})),
+    )
+    return True
+
+
+def inspect_promotion(service: MemoryService, memory_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Evaluate the existing promotion gate and identify its supporting evidence without writing."""
     data = service.get_memory(memory_id, include_evidence=True)
     shallow = (data.get("metadata") or {}).get("shallow_memory")
     if shallow and not shallow.get("formal_long_term"):
         from cognitive_memory.memory.shallow import stage_at
         if stage_at(shallow["captured_at"]) not in {"prompt", "impression"}:
-            return False
+            return data, {"promote": False, "reason": "shallow_not_in_selection_window", "evidence_ids": []}
     from cognitive_memory.claims.store import ClaimStore
     from cognitive_memory.verification.assessment import assess_evidence
     from cognitive_memory.cognition.loops import _current
@@ -81,11 +94,19 @@ def _maybe_promote(service: MemoryService, memory_id: str) -> bool:
         rows = conn.execute("SELECT id FROM claims WHERE source_memory_id=? AND lifecycle='verified' AND verification_status='verified'", (memory_id,)).fetchall()
     store = ClaimStore(service.db)
     data["verified_claim_assessment"] = False
+    evidence_ids: list[str] = []
+    claim_id = None
+    claim_version = None
+    claim_bank = None
     for row in rows:
         claim = store.get(row[0], follow_redirect=False)
         refs = [x["evidence_ref"] for x in store.list_evidence(row[0]) if x["role"] == "support"]
         if claim and _current(claim.get("validity_from"), claim.get("validity_to")) and assess_evidence(service.db, claim, refs)["ok"]:
             data["verified_claim_assessment"] = True
+            evidence_ids = sorted(set(refs))
+            claim_id = row[0]
+            claim_version = claim.get("version")
+            claim_bank = claim["bank_id"]
             break
     if shallow and data["verified_claim_assessment"]:
         # Reclassify only after the existing database-backed evidence gate.
@@ -94,15 +115,10 @@ def _maybe_promote(service: MemoryService, memory_id: str) -> bool:
         data["metadata"]["epistemic"] = "verified_observation"
         data["metadata"]["shallow_memory"] = {**shallow, "formal_long_term": True,
             "long_term_class": "formal", "selected": True}
-    decision = evaluate_promotion(data)
-    if not decision.get("promote"):
-        return False
-    service.update_memory(
-        memory_id,
-        MemoryUpdateIn(status=MemoryStatus.ACTIVE, metadata=data.get("metadata"), expected_version=data.get("version"),
-                       **({"expires_at": None} if shallow else {})),
-    )
-    return True
+    return data, {
+        **evaluate_promotion(data), "evidence_ids": evidence_ids,
+        "claim_id": claim_id, "claim_version": claim_version, "claim_bank": claim_bank,
+    }
 
 
 def maybe_promote_with_feedback(

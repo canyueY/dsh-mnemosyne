@@ -22,6 +22,10 @@ import {
   healthToolSpec,
   observeToolSpec,
   proposeToolSpec,
+  demonstrationToolSpec,
+  perceptionToolSpec,
+  predictionToolSpec,
+  retrieveToolSpec,
   searchToolSpec,
   selectAnswerToolSpec,
   taskToolSpec,
@@ -185,6 +189,53 @@ export async function apply(ctx, config = null) {
       async execute(args, exec) {
         const c = await ensureClient();
         return c.get(args.id, Boolean(args.include_evidence), { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...predictionToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        return c.registerPrediction({
+          target: args.target,
+          probability: args.probability,
+          metric: args.metric,
+          calibration_version: args.calibration_version,
+        }, { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...perceptionToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        const body = {};
+        for (const key of ['text', 'media_refs', 'scene_id', 'scene_version']) {
+          if (args[key] !== undefined && args[key] !== null && args[key] !== '') body[key] = args[key];
+        }
+        return c.createPerception(body, { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...demonstrationToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        return c.reproduceDemonstration(args.demonstration_id, {
+          reason: args.reason,
+          skill: args.skill,
+          authorized: args.authorized,
+          tool_receipt: args.tool_receipt,
+          task_id: args.task_id,
+        }, { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...retrieveToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        const body = { query: args.query };
+        for (const key of ['force', 'limit', 'mode', 'token_budget', 'scene_id', 'scene_version', 'task_context_id']) {
+          if (args[key] !== undefined && args[key] !== null && args[key] !== '') body[key] = args[key];
+        }
+        return c.retrieve(body, { signal: exec?.signal });
       },
     }),
     defineTool({

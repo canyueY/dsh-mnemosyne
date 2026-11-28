@@ -1,0 +1,32 @@
+{
+  "dry_run_zero_write": true,
+  "before_sha256": "b94dccfc615e4387d10c9495afff2bc66ae04fc06ccaeeadbc6e1655081d6d3a",
+  "planned_discards": [
+    {
+      "memory_id": "mem_1a21d5d966e89983c079b",
+      "expected_version": 1,
+      "from_status": "candidate",
+      "to_status": "superseded",
+      "reason": "shallow_policy_archived",
+      "captured_at": "2026-05-10T14:16:42.040092+00:00",
+      "policy_digest": "78daa7ca50c8c3d25c16c64664f59a57513f718691013de2c4bdc3131c71d134",
+      "source_ids": []
+    }
+  ],
+  "status_counts": {
+    "discarded": 1
+  },
+  "rollback_business_equal": true,
+  "restored_version": 3,
+  "rollback": {
+    "restored": [
+      {
+        "memory_id": "mem_1a21d5d966e89983c079b",
+        "version": 3
+      }
+    ],
+    "at": "2026-11-27T14:16:42.419397+00:00",
+    "elapsed_ms": 0
+  },
+  "production_accessed": false
+}
