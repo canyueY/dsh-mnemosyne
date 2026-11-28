@@ -161,16 +161,16 @@ def evaluate_delayed_policy(decisions: Iterable[LoggedDecision], *, review: Caus
         decision_recorded = absolute_time(row.decision_recorded_at)
         if decision_recorded > at:
             continue
-        if min(maturity, decision_recorded) < acted:
-            return insufficient("invalid_temporal_order")
-        if maturity > at:
-            if row.origin in expected:
-                return insufficient("cohort_maturity_mismatch")
+        if maturity > at and row.origin not in expected:
             continue
         incoming = {row.ref, *row.source_refs}
         if not row.origin.strip() or not row.source_refs or not all(ref.strip() and visible(ref) for ref in incoming):
             return None
         refs.update(incoming)
+        if min(maturity, decision_recorded) < acted:
+            return insufficient("invalid_temporal_order")
+        if maturity > at:
+            return insufficient("cohort_maturity_mismatch")
         feedback = absolute_time(row.feedback_at) if row.feedback_at is not None else None
         feedback_recorded = absolute_time(row.feedback_recorded_at) if row.feedback_recorded_at is not None else None
         if feedback is not None and (feedback < acted or feedback_recorded is not None and feedback_recorded < feedback):

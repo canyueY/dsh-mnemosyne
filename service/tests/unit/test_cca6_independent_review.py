@@ -67,3 +67,10 @@ def test_concurrent_revocation_during_review_before_disclosure_or_commit(path):
             released.set()
         assert pending.result(timeout=4) is None
     assert history(box) == ()
+
+
+def test_hidden_mature_decision_cannot_leak_timing_diagnostics():
+    a, b = decision("d1", "a"), decision("d2", "b")
+    malformed = replace(b, acted_at=AT+timedelta(hours=1))
+    assert estimate([a, malformed])["reason"] == "invalid_temporal_order"
+    assert estimate([a, malformed], visible=lambda ref: ref != "evidence:d2") is None
