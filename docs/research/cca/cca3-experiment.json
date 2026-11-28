@@ -1,0 +1,5833 @@
+{
+  "approval_status": "isolated research only",
+  "change_points": [
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 100
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 100
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 100
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 100
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 100
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 100
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 101
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 101
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 101
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 101
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 101
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 101
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 102
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 102
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 102
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [
+        [
+          52,
+          "pending"
+        ],
+        [
+          54,
+          "temporary"
+        ]
+      ],
+      "seed": 102
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 102
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 102
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 103
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 103
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 103
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [
+        [
+          32,
+          "pending"
+        ],
+        [
+          34,
+          "temporary"
+        ]
+      ],
+      "seed": 103
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 103
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 103
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 104
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 104
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 104
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 38,
+      "events": [
+        [
+          56,
+          "pending"
+        ],
+        [
+          58,
+          "sustained"
+        ]
+      ],
+      "seed": 104
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 104
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 104
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 105
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 105
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 105
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 28,
+      "events": [
+        [
+          46,
+          "pending"
+        ],
+        [
+          48,
+          "sustained"
+        ]
+      ],
+      "seed": 105
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 105
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 105
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 106
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 106
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 106
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 18,
+      "events": [
+        [
+          36,
+          "pending"
+        ],
+        [
+          38,
+          "sustained"
+        ]
+      ],
+      "seed": 106
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 106
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 106
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 107
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 107
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 107
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 8,
+      "events": [
+        [
+          26,
+          "pending"
+        ],
+        [
+          28,
+          "sustained"
+        ],
+        [
+          57,
+          "pending"
+        ],
+        [
+          59,
+          "temporary"
+        ]
+      ],
+      "seed": 107
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 107
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 107
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 108
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 108
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 108
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 33,
+      "events": [
+        [
+          51,
+          "pending"
+        ],
+        [
+          53,
+          "sustained"
+        ]
+      ],
+      "seed": 108
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 108
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 108
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 109
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 109
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 109
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 109
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 109
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 109
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 110
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 110
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 110
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 13,
+      "events": [
+        [
+          31,
+          "pending"
+        ],
+        [
+          33,
+          "sustained"
+        ]
+      ],
+      "seed": 110
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 110
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 110
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 111
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 111
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 111
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 8,
+      "events": [
+        [
+          26,
+          "pending"
+        ],
+        [
+          28,
+          "sustained"
+        ]
+      ],
+      "seed": 111
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 111
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 111
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 112
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 112
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 112
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 34,
+      "events": [
+        [
+          52,
+          "pending"
+        ],
+        [
+          54,
+          "sustained"
+        ],
+        [
+          56,
+          "pending"
+        ],
+        [
+          58,
+          "sustained"
+        ]
+      ],
+      "seed": 112
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 112
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 112
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 113
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 113
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 113
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [
+        [
+          27,
+          "pending"
+        ],
+        [
+          29,
+          "temporary"
+        ]
+      ],
+      "seed": 113
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 113
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 113
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 114
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 114
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 114
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 23,
+      "events": [
+        [
+          32,
+          "pending"
+        ],
+        [
+          34,
+          "temporary"
+        ],
+        [
+          41,
+          "pending"
+        ],
+        [
+          43,
+          "sustained"
+        ]
+      ],
+      "seed": 114
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 114
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 114
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 115
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 115
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 115
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 3,
+      "events": [
+        [
+          21,
+          "pending"
+        ],
+        [
+          23,
+          "sustained"
+        ],
+        [
+          42,
+          "pending"
+        ],
+        [
+          44,
+          "sustained"
+        ]
+      ],
+      "seed": 115
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 115
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 115
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 116
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 116
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 116
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 116
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 116
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 116
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 117
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 117
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 117
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 117
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 117
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 117
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 118
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 118
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 118
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 118
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 118
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 118
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 119
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 119
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 119
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 3,
+      "events": [
+        [
+          21,
+          "pending"
+        ],
+        [
+          23,
+          "sustained"
+        ]
+      ],
+      "seed": 119
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 119
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 119
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 120
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 120
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 120
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 8,
+      "events": [
+        [
+          26,
+          "pending"
+        ],
+        [
+          28,
+          "sustained"
+        ],
+        [
+          42,
+          "pending"
+        ],
+        [
+          44,
+          "temporary"
+        ]
+      ],
+      "seed": 120
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 120
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 120
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 121
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 121
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 121
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 121
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 121
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 121
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 122
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 122
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 122
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 122
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 122
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 122
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 123
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 123
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 123
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 34,
+      "events": [
+        [
+          52,
+          "pending"
+        ],
+        [
+          54,
+          "sustained"
+        ]
+      ],
+      "seed": 123
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 123
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 123
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 124
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 124
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 124
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 38,
+      "events": [
+        [
+          56,
+          "pending"
+        ],
+        [
+          58,
+          "sustained"
+        ]
+      ],
+      "seed": 124
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 124
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 124
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 125
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 125
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 125
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 13,
+      "events": [
+        [
+          31,
+          "pending"
+        ],
+        [
+          33,
+          "sustained"
+        ]
+      ],
+      "seed": 125
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 125
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 125
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 126
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 126
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 126
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 33,
+      "events": [
+        [
+          51,
+          "pending"
+        ],
+        [
+          53,
+          "sustained"
+        ]
+      ],
+      "seed": 126
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 126
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 126
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 127
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 127
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 127
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 127
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 127
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 127
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 128
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 128
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 128
+    },
+    {
+      "case": "periodic",
+      "detection_delay": 33,
+      "events": [
+        [
+          51,
+          "pending"
+        ],
+        [
+          53,
+          "sustained"
+        ]
+      ],
+      "seed": 128
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 128
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 128
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 129
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 129
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 129
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 129
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 129
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 129
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 130
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 130
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 130
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 130
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 130
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 130
+    },
+    {
+      "case": "stable",
+      "detection_delay": null,
+      "events": [],
+      "seed": 131
+    },
+    {
+      "case": "abrupt",
+      "detection_delay": 2,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          22,
+          "sustained"
+        ]
+      ],
+      "seed": 131
+    },
+    {
+      "case": "gradual",
+      "detection_delay": null,
+      "events": [],
+      "seed": 131
+    },
+    {
+      "case": "periodic",
+      "detection_delay": null,
+      "events": [],
+      "seed": 131
+    },
+    {
+      "case": "transient",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "pending"
+        ],
+        [
+          21,
+          "temporary"
+        ]
+      ],
+      "seed": 131
+    },
+    {
+      "case": "context",
+      "detection_delay": null,
+      "events": [
+        [
+          20,
+          "context_switch"
+        ]
+      ],
+      "seed": 131
+    }
+  ],
+  "experiment_id": "cca3-synthetic-v1",
+  "fixture_sha256": "6e93a4c7ff928bbf1425146019b93ae46a08660c67dcf5f6858c5e644e2d3927",
+  "policy_version": "synthetic-v1",
+  "replay": [
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0682,
+      "omission_rate": 0.0,
+      "seed": 100
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0248,
+      "omission_rate": 0.0,
+      "seed": 100
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0855,
+      "omission_rate": 0.5,
+      "seed": 100
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0625,
+      "omission_rate": 0.5,
+      "seed": 100
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0456,
+      "omission_rate": 0.0,
+      "seed": 101
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0213,
+      "omission_rate": 0.0,
+      "seed": 101
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0579,
+      "omission_rate": 0.5,
+      "seed": 101
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.054,
+      "omission_rate": 0.5,
+      "seed": 101
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0468,
+      "omission_rate": 0.0,
+      "seed": 102
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0204,
+      "omission_rate": 0.0,
+      "seed": 102
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0553,
+      "omission_rate": 0.5,
+      "seed": 102
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0535,
+      "omission_rate": 0.5,
+      "seed": 102
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0441,
+      "omission_rate": 0.0,
+      "seed": 103
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0209,
+      "omission_rate": 0.0,
+      "seed": 103
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0537,
+      "omission_rate": 0.5,
+      "seed": 103
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0557,
+      "omission_rate": 0.5,
+      "seed": 103
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0452,
+      "omission_rate": 0.0,
+      "seed": 104
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0196,
+      "omission_rate": 0.0,
+      "seed": 104
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0541,
+      "omission_rate": 0.5,
+      "seed": 104
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0539,
+      "omission_rate": 0.5,
+      "seed": 104
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0448,
+      "omission_rate": 0.0,
+      "seed": 105
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0203,
+      "omission_rate": 0.0,
+      "seed": 105
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0556,
+      "omission_rate": 1.0,
+      "seed": 105
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0534,
+      "omission_rate": 1.0,
+      "seed": 105
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0481,
+      "omission_rate": 0.0,
+      "seed": 106
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0191,
+      "omission_rate": 0.0,
+      "seed": 106
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0549,
+      "omission_rate": 0.5,
+      "seed": 106
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.054,
+      "omission_rate": 1.0,
+      "seed": 106
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0488,
+      "omission_rate": 0.0,
+      "seed": 107
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0197,
+      "omission_rate": 0.0,
+      "seed": 107
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0567,
+      "omission_rate": 0.5,
+      "seed": 107
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.4,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 1.0,
+      "method": "tagged_fair",
+      "ms": 0.055,
+      "omission_rate": 0.0,
+      "seed": 107
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0431,
+      "omission_rate": 0.0,
+      "seed": 108
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0193,
+      "omission_rate": 0.0,
+      "seed": 108
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0542,
+      "omission_rate": 1.0,
+      "seed": 108
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0528,
+      "omission_rate": 1.0,
+      "seed": 108
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.044,
+      "omission_rate": 0.0,
+      "seed": 109
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0185,
+      "omission_rate": 0.0,
+      "seed": 109
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0564,
+      "omission_rate": 1.0,
+      "seed": 109
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0548,
+      "omission_rate": 0.5,
+      "seed": 109
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0483,
+      "omission_rate": 0.0,
+      "seed": 110
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0182,
+      "omission_rate": 0.0,
+      "seed": 110
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0566,
+      "omission_rate": 1.0,
+      "seed": 110
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0533,
+      "omission_rate": 1.0,
+      "seed": 110
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0453,
+      "omission_rate": 0.0,
+      "seed": 111
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0192,
+      "omission_rate": 0.0,
+      "seed": 111
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0576,
+      "omission_rate": 0.5,
+      "seed": 111
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0538,
+      "omission_rate": 1.0,
+      "seed": 111
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0441,
+      "omission_rate": 0.0,
+      "seed": 112
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0201,
+      "omission_rate": 0.0,
+      "seed": 112
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.069,
+      "omission_rate": 1.0,
+      "seed": 112
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0597,
+      "omission_rate": 1.0,
+      "seed": 112
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0454,
+      "omission_rate": 0.0,
+      "seed": 113
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0189,
+      "omission_rate": 0.0,
+      "seed": 113
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0598,
+      "omission_rate": 0.5,
+      "seed": 113
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0582,
+      "omission_rate": 0.5,
+      "seed": 113
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0511,
+      "omission_rate": 0.0,
+      "seed": 114
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0188,
+      "omission_rate": 0.0,
+      "seed": 114
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0591,
+      "omission_rate": 1.0,
+      "seed": 114
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0566,
+      "omission_rate": 0.5,
+      "seed": 114
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0487,
+      "omission_rate": 0.0,
+      "seed": 115
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0198,
+      "omission_rate": 0.0,
+      "seed": 115
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0573,
+      "omission_rate": 0.5,
+      "seed": 115
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0585,
+      "omission_rate": 0.5,
+      "seed": 115
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0443,
+      "omission_rate": 0.0,
+      "seed": 116
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0179,
+      "omission_rate": 0.0,
+      "seed": 116
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0551,
+      "omission_rate": 1.0,
+      "seed": 116
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0584,
+      "omission_rate": 0.5,
+      "seed": 116
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.047,
+      "omission_rate": 0.0,
+      "seed": 117
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0202,
+      "omission_rate": 0.0,
+      "seed": 117
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0596,
+      "omission_rate": 0.5,
+      "seed": 117
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0575,
+      "omission_rate": 0.5,
+      "seed": 117
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0445,
+      "omission_rate": 0.0,
+      "seed": 118
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0192,
+      "omission_rate": 0.0,
+      "seed": 118
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.06,
+      "omission_rate": 0.5,
+      "seed": 118
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0565,
+      "omission_rate": 0.5,
+      "seed": 118
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0451,
+      "omission_rate": 0.0,
+      "seed": 119
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0216,
+      "omission_rate": 0.0,
+      "seed": 119
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0562,
+      "omission_rate": 1.0,
+      "seed": 119
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.1306,
+      "omission_rate": 0.5,
+      "seed": 119
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.1342,
+      "omission_rate": 0.0,
+      "seed": 120
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0393,
+      "omission_rate": 0.0,
+      "seed": 120
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.2033,
+      "omission_rate": 0.5,
+      "seed": 120
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.1656,
+      "omission_rate": 1.0,
+      "seed": 120
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0986,
+      "omission_rate": 0.0,
+      "seed": 121
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.037,
+      "omission_rate": 0.0,
+      "seed": 121
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.1137,
+      "omission_rate": 0.5,
+      "seed": 121
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.1041,
+      "omission_rate": 0.5,
+      "seed": 121
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0839,
+      "omission_rate": 0.0,
+      "seed": 122
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0327,
+      "omission_rate": 0.0,
+      "seed": 122
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.1009,
+      "omission_rate": 0.5,
+      "seed": 122
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.1047,
+      "omission_rate": 0.5,
+      "seed": 122
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0775,
+      "omission_rate": 0.0,
+      "seed": 123
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.034,
+      "omission_rate": 0.0,
+      "seed": 123
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0976,
+      "omission_rate": 0.5,
+      "seed": 123
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.1041,
+      "omission_rate": 0.5,
+      "seed": 123
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0761,
+      "omission_rate": 0.0,
+      "seed": 124
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0302,
+      "omission_rate": 0.0,
+      "seed": 124
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.1095,
+      "omission_rate": 1.0,
+      "seed": 124
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0821,
+      "omission_rate": 1.0,
+      "seed": 124
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0459,
+      "omission_rate": 0.0,
+      "seed": 125
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0205,
+      "omission_rate": 0.0,
+      "seed": 125
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0605,
+      "omission_rate": 0.5,
+      "seed": 125
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0539,
+      "omission_rate": 1.0,
+      "seed": 125
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0436,
+      "omission_rate": 0.0,
+      "seed": 126
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0191,
+      "omission_rate": 0.0,
+      "seed": 126
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0581,
+      "omission_rate": 0.5,
+      "seed": 126
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0535,
+      "omission_rate": 0.5,
+      "seed": 126
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0794,
+      "omission_rate": 0.0,
+      "seed": 127
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0212,
+      "omission_rate": 0.0,
+      "seed": 127
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0609,
+      "omission_rate": 0.5,
+      "seed": 127
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0556,
+      "omission_rate": 1.0,
+      "seed": 127
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0443,
+      "omission_rate": 0.0,
+      "seed": 128
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0193,
+      "omission_rate": 0.0,
+      "seed": 128
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.0578,
+      "omission_rate": 0.5,
+      "seed": 128
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0598,
+      "omission_rate": 0.5,
+      "seed": 128
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0442,
+      "omission_rate": 0.0,
+      "seed": 129
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0225,
+      "omission_rate": 0.0,
+      "seed": 129
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.086,
+      "omission_rate": 1.0,
+      "seed": 129
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0973,
+      "omission_rate": 1.0,
+      "seed": 129
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0709,
+      "omission_rate": 0.0,
+      "seed": 130
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0299,
+      "omission_rate": 0.0,
+      "seed": 130
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged",
+      "ms": 0.0896,
+      "omission_rate": 1.0,
+      "seed": 130
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged_fair",
+      "ms": 0.0934,
+      "omission_rate": 0.5,
+      "seed": 130
+    },
+    {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "immediate_no_replay",
+      "ms": 0.0692,
+      "omission_rate": 0.0,
+      "seed": 131
+    },
+    {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "method": "full_scan",
+      "ms": 0.0277,
+      "omission_rate": 0.0,
+      "seed": 131
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.2,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.6666666666666666,
+      "method": "tagged",
+      "ms": 0.1801,
+      "omission_rate": 0.5,
+      "seed": 131
+    },
+    {
+      "cost": 8,
+      "counter_retention": 0.0,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.0,
+      "method": "tagged_fair",
+      "ms": 0.0812,
+      "omission_rate": 1.0,
+      "seed": 131
+    }
+  ],
+  "replay_summary": {
+    "full_scan": {
+      "cost": 15,
+      "counter_retention": 1.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "ms": 0.02285,
+      "omission_rate": 0.0
+    },
+    "immediate_no_replay": {
+      "cost": 15,
+      "counter_retention": 0.0,
+      "false_generalization": 0.3333333333333333,
+      "holdout_rule_f1": 0.8,
+      "ms": 0.056571875,
+      "omission_rate": 0.0
+    },
+    "tagged": {
+      "cost": 8,
+      "counter_retention": 0.13125,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.4375,
+      "ms": 0.07476875,
+      "omission_rate": 0.671875
+    },
+    "tagged_fair": {
+      "cost": 8,
+      "counter_retention": 0.13125,
+      "false_generalization": 0.0,
+      "holdout_rule_f1": 0.4270833333333333,
+      "ms": 0.07025,
+      "omission_rate": 0.671875
+    }
+  },
+  "revision": [
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 100
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 100
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 100
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 100
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 100
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 100
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 100
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 100
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 101
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 101
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 101
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 101
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 101
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 101
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 101
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 101
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 102
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 102
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 102
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 102
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 102
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 102
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 102
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 102
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 103
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 103
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 103
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 103
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 103
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 103
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 103
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 103
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 104
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 104
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 104
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 104
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 104
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 104
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 104
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 104
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 105
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 105
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 105
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 105
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 105
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 105
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 105
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 105
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 106
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 106
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 106
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 106
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 106
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 106
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 106
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 106
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 107
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 107
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 107
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 107
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 107
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 107
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 107
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 107
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 108
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 108
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 108
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 108
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 108
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 108
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 108
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 108
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 109
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 109
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 109
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 109
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 109
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 109
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 109
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 109
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 110
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 110
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 110
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 110
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 110
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 110
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 110
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 110
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 111
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 111
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 111
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 111
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 111
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 111
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 111
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 111
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 112
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 112
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 112
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 112
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 112
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 112
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 112
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 112
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 113
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 113
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 113
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 113
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 113
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 113
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 113
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 113
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 114
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 114
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 114
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 114
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 114
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 114
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 114
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 114
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 115
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 115
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 115
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 115
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 115
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 115
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 115
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 115
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 116
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 116
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 116
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 116
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 116
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 116
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 116
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 116
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 117
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 117
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 117
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 117
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 117
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 117
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 117
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 117
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 118
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 118
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 118
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 118
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 118
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 118
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 118
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 118
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 119
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 119
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 119
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 119
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 119
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 119
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 119
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 119
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 120
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 120
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 120
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 120
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 120
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 120
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 120
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 120
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 121
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 121
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 121
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 121
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 121
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 121
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 121
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 121
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 122
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 122
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 122
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 122
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 122
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 122
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 122
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 122
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 123
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 123
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 123
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 123
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 123
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 123
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 123
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 123
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 124
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 124
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 124
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 124
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 124
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 124
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 124
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 124
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 125
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 125
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 125
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 125
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 125
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 125
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 125
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 125
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 126
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 126
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 126
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 126
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 126
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 126
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 126
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 126
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 127
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 127
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 127
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 127
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 127
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 127
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 127
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 127
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 128
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 128
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 128
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 128
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 128
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 128
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 128
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 128
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 129
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 129
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 129
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 129
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 129
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 129
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 129
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 129
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 130
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 130
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 130
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 130
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 130
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 130
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 130
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 130
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": false,
+      "seed": 131
+    },
+    {
+      "case": "stable",
+      "expected": false,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": false,
+      "seed": 131
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 131
+    },
+    {
+      "case": "shift",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 131
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 131
+    },
+    {
+      "case": "correction",
+      "expected": true,
+      "false_review": 0,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 131
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "lexical_baseline",
+      "missed_review": 0,
+      "review": true,
+      "seed": 131
+    },
+    {
+      "case": "outlier",
+      "expected": false,
+      "false_review": 1,
+      "method": "error_gate",
+      "missed_review": 0,
+      "review": true,
+      "seed": 131
+    }
+  ],
+  "revision_summary": {
+    "error_gate": {
+      "false_review": 0.25,
+      "missed_review": 0
+    },
+    "lexical_baseline": {
+      "false_review": 0.25,
+      "missed_review": 0
+    }
+  },
+  "routes": [
+    {
+      "actual": "MERGE",
+      "case": "same",
+      "expected": "MERGE"
+    },
+    {
+      "actual": "UPDATE",
+      "case": "scope_change",
+      "expected": "UPDATE"
+    },
+    {
+      "actual": "CREATE",
+      "case": "new",
+      "expected": "CREATE"
+    },
+    {
+      "actual": "DEFER",
+      "case": "wrong_entity",
+      "expected": "DEFER"
+    },
+    {
+      "actual": "DEFER",
+      "case": "unknown_time",
+      "expected": "DEFER"
+    },
+    {
+      "actual": "DEFER",
+      "case": "counter",
+      "expected": "DEFER"
+    },
+    {
+      "actual": "DEFER",
+      "case": "repeated_origin",
+      "expected": "DEFER"
+    },
+    {
+      "actual": "DEFER",
+      "case": "missing_loss",
+      "expected": "DEFER"
+    }
+  ],
+  "sample_unit": "independent random seed",
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131
+  ],
+  "sustained_by_case": {
+    "abrupt": 32,
+    "context": 0,
+    "gradual": 0,
+    "periodic": 17,
+    "stable": 0,
+    "transient": 0
+  }
+}

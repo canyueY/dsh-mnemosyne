@@ -1,0 +1,10 @@
+{
+  "service/src/cognitive_memory/cognition/selective_replay.py": "b6fb4acb0abfd5912c79a1045833b4843561f37f6ba962447fb7f0c9ee836ed1",
+  "service/src/cognitive_memory/cognition/complementary_learning.py": "e63f38d1e87aa0d84eb735a6e839c1c90cc89891c57794cb78f4347d7ba7b946",
+  "service/src/cognitive_memory/cognition/revision_proposals.py": "f52e1f3be3da514c573da72a79a43aa4142c5676f85421870a4a5b0bda890f40",
+  "service/src/cognitive_memory/cognition/change_point_review.py": "907ae71fb94ab544337ee8fae02fdafb2356063ba7d0d2073459791a18e75a1f",
+  "service/tests/unit/test_cca3_mechanisms.py": "6f4f2c99576a8c1f02ca057c46d84c8dbb1db0ec6313a232415fb75609ebe88e",
+  "docs/research/cca/benchmark_cca3.py": "6e93a4c7ff928bbf1425146019b93ae46a08660c67dcf5f6858c5e644e2d3927",
+  "docs/research/cca/cca3-experiment.json": "74388a7afd85f35940ccde09cd79c00bd65b1403354ad1ff41f77658ac615f59",
+  "docs/research/cca/cca3-default-comparison.json": "60569191b971124576c83d9a8883f4efd567c1d7b7133f94fee0d7289ec8c517"
+}
