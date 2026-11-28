@@ -118,13 +118,13 @@ def test_scheduler_filters_scope_bounds_and_avoids_cost_in_no_budget_branch():
         yield
     assert run(s, should_not_iterate(), telemetry=window(foreground=None)).attempts == 0
     heavy = job("heavy", cost=Resources(2, 13, 1))
-    future = job("future", queued_at=window().end+timedelta(seconds=1))
+    future = job("future", queued_at=window().end+timedelta(seconds=2))
     foreign = job("outside", scope=replace(SCOPE, bank="different"))
     row = job("allowed")
-    assert run(s, [heavy, future, foreign, row], visible=lambda r: r.scope == SCOPE).completed == 1
+    assert run(s, [heavy, future, foreign, row], tick=1, visible=lambda r: r.scope == SCOPE).completed == 1
     limits = replace(LIMITS, max_scan=1)
-    assert run(s, [job("new1"), job("new2")], tick=1, limits=limits).stop_reason == "scan_budget"
-    assert run(s, [job("a"), job("a", kind=MaintenanceKind.CONFLICT)], tick=2).stop_reason == "conflicting_job"
+    assert run(s, [job("new1"), job("new2")], tick=2, limits=limits).stop_reason == "scan_budget"
+    assert run(s, [job("a"), job("a", kind=MaintenanceKind.CONFLICT)], tick=3).stop_reason == "conflicting_job"
 
 
 def test_group_fairness_across_rounds_under_a_busy_old_group():

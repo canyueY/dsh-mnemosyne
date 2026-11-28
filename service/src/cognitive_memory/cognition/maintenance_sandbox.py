@@ -3,7 +3,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
-from itertools import islice
 from math import isfinite
 from threading import Event, Lock
 from time import monotonic
@@ -156,25 +155,32 @@ class MaintenanceSandbox:
 
         if not authority() or self._stop.is_set():
             return None
-        if quota.status != "ready" or not quota.resources.cpu:
-            # No jobs are read when telemetry says to protect foreground work.
-            return MaintenanceReceipt(quota.correlation_id, quota.policy_version, generation,
-                                      quota.status, quota.resources, empty, 0, 0, 0, ()) if authority() else None
         window = windows[-1]
         edge = absolute_time(window.end)
-        if self._last_window_edge is not None and absolute_time(window.start) < self._last_window_edge:
+        if edge > now or self._last_window_edge is not None and absolute_time(window.start) < self._last_window_edge:
             return None
         self._last_window_edge = edge
         self._round += 1
+        if quota.status != "ready" or not quota.resources.cpu:
+            # Missing telemetry also advances the watermark, fencing older usable quota.
+            return MaintenanceReceipt(quota.correlation_id, quota.policy_version, generation,
+                                      quota.status, quota.resources, empty, 0, 0, 0, ()) if authority() else None
         unique = {}
-        for index, job in enumerate(islice(jobs, limits.max_scan + 1), 1):
+        iterator = iter(jobs)
+        for index in range(limits.max_scan + 1):
             if not authority():
                 return None
             if self._stop.is_set():
                 return receipt("cancelled")
             if clock() >= deadline:
                 return receipt("timeout")
-            if index > limits.max_scan:
+            try:
+                job = next(iterator)
+            except StopIteration:
+                break
+            if not authority():
+                return None
+            if index == limits.max_scan:
                 return receipt("scan_budget")
             if job.scope != self._scope or absolute_time(job.queued_at) > edge or not visible(job):
                 continue
