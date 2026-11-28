@@ -1,0 +1,23 @@
+{
+  "rows": 158,
+  "origins": 23,
+  "metrics": {
+    "mrr_at_5": 0.8348039215686275,
+    "old_fact_false_recall_count": 10,
+    "old_fact_false_recall_rate": 1.0,
+    "old_fact_queries": 10,
+    "queries": 158,
+    "recall_at_5": 0.8897058823529411,
+    "scored_queries": 136,
+    "unseen_false_answer_proxy_count": 10,
+    "unseen_false_answer_proxy_rate": 1.0,
+    "unseen_queries": 10
+  },
+  "all_query_rows_equal": true,
+  "metrics_equal": true,
+  "source_counts": {
+    "constructed": 158
+  },
+  "python": "3.10.11",
+  "sqlite": "3.40.1"
+}
