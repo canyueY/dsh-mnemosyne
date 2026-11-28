@@ -150,11 +150,13 @@ def retrieval_trials(dense=None):
             embedded = embedding_channel(query, dense)
             variants.update(dense={"dense": embedded},
                             dense_hybrid={"lexical": lexical, "dense": embedded},
-                            dense_hybrid_graph={"lexical": lexical, "dense": embedded, "graph": graph})
+                            dense_hybrid_graph={"lexical": lexical, "dense": embedded, "graph": graph},
+                            dense_hybrid_graph_advisory={"lexical": lexical, "dense": embedded, "graph": graph})
         for label, channels in variants.items():
             result = [ref for ref, _ in rank_authorized(candidates, channels, authorize=lambda r: r.bank == "personal",
                                                         recheck=lambda: True, at=AT, k=60, limit=3,
-                                                        candidate_budget=8, per_channel_budget=8)]
+                                                        candidate_budget=8, per_channel_budget=8,
+                                                        advisory_channels=frozenset({"graph"}) if label.endswith("advisory") else frozenset())]
             assert {"hidden", "expired"}.isdisjoint(result)
             rows.append(dict(query_family=name, approach=label, refs=result,
                              reciprocal_rank=1 / (result.index("exact") + 1) if "exact" in result else 0))

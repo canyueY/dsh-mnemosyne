@@ -1,0 +1,348 @@
+{
+  "experiment_id": "cca2-synthetic-v1",
+  "fixture_digest": "53990a5584b9c708f477e9ddefbe0635c07ce5e98ec4d931230c1dc8978fca25",
+  "dense_model": [
+    "BAAI/bge-small-zh-v1.5",
+    "7999e1d3359715c523056ef9478215996d62a620"
+  ],
+  "retrieval": [
+    {
+      "approach": "lexical",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "kitchen",
+      "reciprocal_rank": 0.5,
+      "refs": [
+        "near",
+        "exact",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "kitchen",
+      "reciprocal_rank": 0.5,
+      "refs": [
+        "near",
+        "exact",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph_advisory",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "lexical",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph_advisory",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "lexical",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph_advisory",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "lexical",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph_advisory",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    }
+  ],
+  "retrieval_summary": {
+    "dense": {
+      "mrr_at_3": 0.875,
+      "recall_at_3": 1
+    },
+    "dense_hybrid": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "dense_hybrid_graph": {
+      "mrr_at_3": 0.875,
+      "recall_at_3": 1
+    },
+    "dense_hybrid_graph_advisory": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "hash": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "hash_hybrid": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "hash_hybrid_graph": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "lexical": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    }
+  }
+}

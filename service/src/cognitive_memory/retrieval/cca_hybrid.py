@@ -4,8 +4,7 @@ from datetime import datetime
 from typing import Callable, Iterable, Mapping
 
 from cognitive_memory.claims.temporal_projection import TimeInterval
-from cognitive_memory.retrieval.fusion import rrf_fuse
-from cognitive_memory.retrieval.fusion import lexical_score
+from cognitive_memory.retrieval.fusion import lexical_score, rrf_fuse
 from cognitive_memory.retrieval.semantic import EmbeddingProvider, EmbeddingSpace
 
 
@@ -37,7 +36,8 @@ def rank_authorized(candidates: Iterable[Candidate],
                     channels: Mapping[str, Callable[[tuple[Candidate, ...]], Iterable[str]]],
                     *, authorize: Callable[[Candidate], bool], recheck: Callable[[], bool],
                     at: datetime, k: int, limit: int, candidate_budget: int,
-                    per_channel_budget: int) -> tuple[tuple[str, float], ...] | None:
+                    per_channel_budget: int,
+                    advisory_channels: frozenset[str] = frozenset()) -> tuple[tuple[str, float], ...] | None:
     if min(k, limit, candidate_budget, per_channel_budget) < 1 or at.utcoffset() is None:
         raise ValueError("invalid ranking policy")
     kept: dict[str, Candidate] = {}
@@ -49,19 +49,29 @@ def rank_authorized(candidates: Iterable[Candidate],
         if row.ref in kept:
             raise ValueError("duplicate authorized candidate reference")
         kept[row.ref] = row
+    if not advisory_channels <= channels.keys():
+        raise ValueError("unknown advisory channel")
     if not kept:
         return () if recheck() else None
     snapshot = tuple(kept.values())
-    rankings = []
+    rankings, advisory_rankings = [], []
     for name in sorted(channels):
+        if not recheck():
+            return None
         ranks = []
         for i, ref in enumerate(channels[name](snapshot), 1):
             if i > per_channel_budget:
                 raise ValueError("channel rank budget exceeded")
             if ref in kept:
                 ranks.append(ref)
-        rankings.append(list(dict.fromkeys(ranks)))
+        destination = advisory_rankings if name in advisory_channels else rankings
+        destination.append(list(dict.fromkeys(ranks)))
     fused = rrf_fuse(rankings, k=k)
+    advisory = rrf_fuse(advisory_rankings, k=k)
     if not recheck():
         return None
-    return tuple(sorted(fused.items(), key=lambda entry: (-entry[1], entry[0]))[:limit])
+    primary = sorted(fused.items(), key=lambda entry: (-entry[1], entry[0]))
+    # Advisory channels can fill spare slots but cannot vote against the base ranking.
+    tail = sorted(((key, score) for key, score in advisory.items() if key not in fused),
+                  key=lambda entry: (-entry[1], entry[0]))
+    return tuple((primary + tail)[:limit])
