@@ -1,0 +1,54 @@
+{
+  "experiment_id": "cca1-mechanisms-synthetic-v1",
+  "python": "3.10.11",
+  "seed": null,
+  "input": "deterministic in-memory fixtures",
+  "notes": "Fixture creation excluded. Max of nine is not a tail percentile. Memory is tracemalloc peak, not process RSS.",
+  "runs": [
+    {
+      "objects": 100,
+      "lineage": {
+        "median_ms": 0.2213,
+        "max_ms": 0.268,
+        "python_peak_bytes": 23008,
+        "repeats": 9
+      },
+      "temporal": {
+        "median_ms": 0.1669,
+        "max_ms": 0.1997,
+        "python_peak_bytes": 13232,
+        "repeats": 9
+      }
+    },
+    {
+      "objects": 1000,
+      "lineage": {
+        "median_ms": 2.2093,
+        "max_ms": 2.9368,
+        "python_peak_bytes": 203212,
+        "repeats": 9
+      },
+      "temporal": {
+        "median_ms": 1.8102,
+        "max_ms": 1.955,
+        "python_peak_bytes": 189528,
+        "repeats": 9
+      }
+    },
+    {
+      "objects": 10000,
+      "lineage": {
+        "median_ms": 25.0514,
+        "max_ms": 34.1274,
+        "python_peak_bytes": 2629148,
+        "repeats": 9
+      },
+      "temporal": {
+        "median_ms": 18.6896,
+        "max_ms": 23.6426,
+        "python_peak_bytes": 1709850,
+        "repeats": 9
+      }
+    }
+  ]
+}
