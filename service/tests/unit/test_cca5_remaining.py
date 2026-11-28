@@ -28,19 +28,19 @@ def afford(rows, **kwargs):
 
 def narrate(events, views, **kwargs):
     options = dict(scope=SCOPE, as_of=AT, scan_limit=20, visible=allow,
-                   reference_visible=allow, recheck=allow)
+                   reference_visible=allow, recheck=allow, revision_links={})
     return project_narrative(events, views, **(options | kwargs))
 
 
 def compare(rows, **kwargs):
-    options = dict(scope=SCOPE, topic="handoff", agent="agent", visible=allow,
-                   recheck=allow, scan_limit=20)
+    options = dict(scope=SCOPE, topic="handoff", agent="agent", visible=allow, source_visible=allow,
+                   recheck=allow, scan_limit=20, revision_links={})
     return compare_positions(rows, **(options | kwargs))
 
 
 def translate(rows, **kwargs):
     options = dict(scope=SCOPE, source_perspective="team-a", target_perspective="team-b",
-                   context={}, visible=allow, recheck=allow, scan_limit=20)
+                   context={}, visible=allow, source_visible=allow, recheck=allow, scan_limit=20)
     return translate_candidates("good", rows, **(options | kwargs))
 
 
@@ -119,7 +119,7 @@ def test_removal_plan_is_revision_pinned_bounded_and_all_or_nothing():
     root, child, leaf = (RevisionRef("personal", ref, 1) for ref in ("source", "child", "leaf"))
     graph = {root: (leaf, child), child: (leaf,), leaf: (root,)}
     options = dict(readable=allow, may_propose_removal=allow, direct_dependents=graph.get, recheck=allow,
-                   node_limit=3, edge_limit=4)
+                   node_limit=3, edge_limit=4, graph_revision=lambda: "r1")
     result = plan_removal(root, **options)
     assert result.impacted == (child, leaf) and result.requires_governance
     for override in [
@@ -177,3 +177,58 @@ def test_shared_understanding_retains_user_correction_and_blocks_revision_forks(
     fork = replace(corrected, ref="u3", meaning="next week")
     report = compare([first, agent, corrected, agent2, fork])
     assert report.shared_understanding == () and report.unresolved_meanings == ("next week", "now", "tomorrow")
+
+
+def test_review_root_withdrawal_and_mid_projection_source_revocation():
+    first = UseOccurrence(SCOPE, "a", "root-a", "cup", "hold", "water", True, True)
+    copy = replace(first, ref="copy")
+    second = replace(first, ref="b", origin="root-b")
+    assert afford([first, copy, second], withdrawn_origins=frozenset({"root-a"})) == ()
+    row = Position(SCOPE, "u", "handoff", SCOPE.subject, "user", "review", True, ("obs",))
+    rule = MeaningRule(SCOPE, "r", "good", "team-a", "team-b", "confirmed", (), ("obs",))
+    for project, item in [(compare, row), (translate, rule)]:
+        grant = changing_grant()
+        assert project([item], source_visible=lambda _: grant()) is None
+        assert project([item], source_visible=lambda _: False) is None
+
+
+def test_review_deletion_rejects_changed_topology_and_mid_scan_revocation():
+    root = RevisionRef("personal", "target", 1)
+    child = RevisionRef("shared", "child", 1)
+    graph = {root: (child,), child: ()}
+    version = iter(("r1", "r2"))
+    params = dict(readable=allow, may_propose_removal=allow, direct_dependents=graph.get, recheck=allow,
+                  node_limit=2, edge_limit=1, graph_revision=lambda: next(version))
+    assert plan_removal(root, **params) is None
+    accessed = []
+    def readable(ref):
+        accessed.append(ref)
+        return ref != child or accessed.count(child) == 1
+    assert plan_removal(root, **(params | dict(readable=readable, graph_revision=lambda: "r1"))) is None
+    assert plan_removal(root, **(params | dict(graph_revision=lambda: "r1"))).graph_revision == "r1"
+
+
+def test_review_narrative_descendants_and_hidden_fork():
+    episode = NarrativeEpisode(SCOPE, "ep", EARLIER, EARLIER, ("obs",))
+    old = Interpretation(SCOPE, "old", SCOPE.subject, "user", "before", "goal", EARLIER, ("ep",), confirmed=True)
+    branch = replace(old, ref="left", supersedes="old", recorded_at=AT-timedelta(seconds=1))
+    other = replace(branch, ref="right", text="alternate")
+    leaf = replace(branch, ref="leaf", supersedes="left", recorded_at=AT)
+    rows = [old, branch, other, leaf]
+    actual = narrate([episode], rows)
+    assert {x.interpretation.ref for x in actual.interpretations if x.status == "conflicted"} == {"leaf", "right"}
+    assert narrate([episode], rows, visible=lambda x: x.ref != "right",
+                   revision_links={"old": frozenset({"left", "right"})}) is None
+
+
+def test_review_shared_consensus_cannot_bypass_fork_with_new_meaning():
+    old = Position(SCOPE, "u", "handoff", SCOPE.subject, "user", "now", True, ("obs-u",), "1")
+    left = replace(old, ref="l", supersedes="u", revision=2, meaning="later")
+    right = replace(left, ref="r", meaning="unknown")
+    leaf = replace(left, ref="leaf", supersedes="l", revision=3, meaning="next week", agreement="2")
+    agent = replace(leaf, ref="a", actor="agent", role="agent", supersedes=None)
+    rows = [old, left, right, leaf, agent]
+    result = compare(rows)
+    assert result.shared_understanding == () and "next week" in result.unresolved_meanings
+    assert compare(rows, visible=lambda x: x.ref != "r",
+                   revision_links={"u": frozenset({"l", "r"})}) is None

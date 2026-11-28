@@ -1,7 +1,7 @@
 """Chronological episode and user-owned interpretation projection."""
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Callable, Iterable, Literal
+from typing import Callable, Iterable, Literal, Mapping
 
 from cognitive_memory.cognition.profile_scope import ProfileScope, absolute_time
 
@@ -33,7 +33,7 @@ class Interpretation:
 @dataclass(frozen=True)
 class NarrativeEntry:
     interpretation: Interpretation
-    status: Literal["user_interpretation", "candidate", "superseded"]
+    status: Literal["user_interpretation", "candidate", "superseded", "conflicted"]
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,8 @@ def project_narrative(episodes: Iterable[NarrativeEpisode], interpretations: Ite
                       *, scope: ProfileScope, as_of: datetime, scan_limit: int,
                       visible: Callable[[NarrativeEpisode | Interpretation], bool],
                       reference_visible: Callable[[str], bool],
-                      recheck: Callable[[], bool]) -> Narrative | None:
+                      recheck: Callable[[], bool],
+                      revision_links: Mapping[str, frozenset[str]]) -> Narrative | None:
     if scan_limit < 1:
         raise ValueError("positive scan limit required")
     if not recheck():
@@ -85,18 +86,29 @@ def project_narrative(episodes: Iterable[NarrativeEpisode], interpretations: Ite
             return None
         if row.supersedes is not None:
             old = views.get(row.supersedes)
-            if not user_owned(row) or old is None or absolute_time(old.recorded_at) >= absolute_time(row.recorded_at):
+            if (not user_owned(row) or old is None
+                    or absolute_time(old.recorded_at) >= absolute_time(row.recorded_at)):
                 return None
             revisions.setdefault(old.ref, []).append(row.ref)
+    for ref, expected in revision_links.items():
+        if ref in views and not expected <= set(revisions.get(ref, ())):
+            return None
+    forks = {ref for ref, successors in revisions.items() if len(successors) > 1}
+    ordered = sorted(views.values(), key=lambda row: (absolute_time(row.recorded_at), row.ref))
+    conflicted = set(forks)
+    for row in ordered:
+        if row.supersedes in conflicted:
+            conflicted.add(row.ref)
     result = Narrative(
         scope,
         tuple(sorted(events.values(), key=lambda row: (
             row.occurred_at is None, absolute_time(row.occurred_at) if row.occurred_at is not None else at, row.ref
         ))),
         tuple(NarrativeEntry(row, "superseded" if row.ref in revisions
+                             else "conflicted" if row.ref in conflicted
                              else "user_interpretation" if user_owned(row) else "candidate")
-              for row in sorted(views.values(), key=lambda row: (absolute_time(row.recorded_at), row.ref))),
-        tuple(sorted(ref for ref, successors in revisions.items() if len(successors) > 1)),
+              for row in ordered),
+        tuple(sorted(forks)),
     )
     if not all(visible(row) for row in (*events.values(), *views.values())):
         return None

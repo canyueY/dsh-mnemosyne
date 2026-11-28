@@ -32,7 +32,8 @@ class Affordance:
 
 def induce_affordances(observations: Iterable[UseOccurrence], *, scope: ProfileScope,
                        min_roots: int, scan_limit: int, visible: Callable[[UseOccurrence], bool],
-                       recheck: Callable[[], bool]) -> tuple[Affordance, ...] | None:
+                       recheck: Callable[[], bool],
+                       withdrawn_origins: frozenset[str] = frozenset()) -> tuple[Affordance, ...] | None:
     if min(min_roots, scan_limit) < 1:
         raise ValueError("positive inference and scan bounds required")
     if not recheck():
@@ -41,7 +42,7 @@ def induce_affordances(observations: Iterable[UseOccurrence], *, scope: ProfileS
     for i, record in enumerate(observations, 1):
         if i > scan_limit:
             return None
-        if record.scope != scope or not record.observed or not visible(record):
+        if record.scope != scope or not record.observed or record.origin in withdrawn_origins or not visible(record):
             continue
         if not all(x.strip() for x in (record.ref, record.origin, record.object_id, record.action, record.outcome)):
             raise ValueError("incomplete observation")

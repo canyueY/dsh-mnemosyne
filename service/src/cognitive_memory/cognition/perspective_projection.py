@@ -1,7 +1,7 @@
 """Preserve attributed beliefs and context-bound translation hypotheses."""
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Callable, Iterable, Literal
+from typing import Callable, Iterable, Literal, Mapping
 
 from cognitive_memory.cognition.profile_scope import ProfileScope
 
@@ -33,7 +33,8 @@ class SharedView:
 
 def compare_positions(positions: Iterable[Position], *, scope: ProfileScope, topic: str,
                       agent: str, visible: Callable[[Position], bool], recheck: Callable[[], bool],
-                      scan_limit: int) -> SharedView | None:
+                      scan_limit: int, source_visible: Callable[[str], bool],
+                      revision_links: Mapping[str, frozenset[str]]) -> SharedView | None:
     if scan_limit < 1 or not topic.strip() or not agent.strip() or agent == scope.subject:
         raise ValueError("distinct agents and explicit topic required")
     if not recheck():
@@ -50,6 +51,8 @@ def compare_positions(positions: Iterable[Position], *, scope: ProfileScope, top
                 or item.role == "external" and item.actor in {scope.subject, agent}
                 or not all(x.strip() for x in (item.ref, item.meaning, item.actor))
                 or not item.source_refs or not all(ref.strip() for ref in item.source_refs) or item.revision < 1):
+            return None
+        if not all(source_visible(ref) for ref in item.source_refs):
             return None
         if item.ref in selected and selected[item.ref] != item:
             return None
@@ -68,19 +71,26 @@ def compare_positions(positions: Iterable[Position], *, scope: ProfileScope, top
             return None
         successors[old.ref].append(row)
 
+    for ref, expected in revision_links.items():
+        if ref in selected and not expected <= set((row.ref for row in successors.get(ref, ()))):
+            return None
+    forks = {ref for ref, alternatives in successors.items() if len(alternatives) > 1}
+    conflicted = set(forks)
+    for row in sorted(rows, key=lambda x: x.revision):
+        if row.supersedes in conflicted:
+            conflicted.add(row.ref)
+
     def confirmed(group):
         return {(x.meaning, x.agreement) for x in group if x.agreement and x.supports and x.ref not in successors}
 
     blocked = {x.meaning for x in (*user, *agent_rows) if not x.supports and x.ref not in successors}
-    for old_ref, alternatives in successors.items():
-        if len(alternatives) > 1:
-            blocked.add(selected[old_ref].meaning)
-            blocked.update(row.meaning for row in alternatives)
+    blocked.update(selected[ref].meaning for ref in conflicted)
     joint = tuple(sorted(item for item in confirmed(user) & confirmed(agent_rows) if item[0] not in blocked))
     active_meanings = {x.meaning for x in rows if x.ref not in successors} | blocked
     unresolved = tuple(sorted(active_meanings - {meaning for meaning, _ in joint}))
     result = SharedView(user, agent_rows, external, joint, unresolved, tuple(sorted(successors)))
-    return result if all(visible(x) for x in rows) and recheck() else None
+    return result if all(visible(x) and all(source_visible(ref) for ref in x.source_refs)
+                         for x in rows) and recheck() else None
 
 
 @dataclass(frozen=True)
@@ -106,7 +116,8 @@ class InterpretationOptions:
 
 def translate_candidates(original: str, rules: Iterable[MeaningRule], *, scope: ProfileScope, source_perspective: str,
                          target_perspective: str, context: dict[str, str], scan_limit: int,
-                         visible: Callable[[MeaningRule], bool], recheck: Callable[[], bool]) -> InterpretationOptions | None:
+                         visible: Callable[[MeaningRule], bool], source_visible: Callable[[str], bool],
+                         recheck: Callable[[], bool]) -> InterpretationOptions | None:
     if scan_limit < 1 or not all(x.strip() for x in (original, source_perspective, target_perspective)):
         raise ValueError("explicit expression and perspectives required")
     if not recheck():
@@ -125,6 +136,8 @@ def translate_candidates(original: str, rules: Iterable[MeaningRule], *, scope: 
             return None
         if any(key in context and context[key] != value for key, value in conditions.items()):
             continue
+        if not all(source_visible(ref) for ref in rule.source_refs):
+            return None
         if rule.ref in possible and possible[rule.ref] != rule:
             return None
         possible[rule.ref] = rule
@@ -133,4 +146,5 @@ def translate_candidates(original: str, rules: Iterable[MeaningRule], *, scope: 
     known = any(all(context.get(k) == v for k, v in item.context) for item in items)
     status = "unknown" if not items else "hypothesis" if known and len(meanings) == 1 else "clarify"
     result = InterpretationOptions(original, source_perspective, target_perspective, status, items)
-    return result if all(visible(item) for item in items) and recheck() else None
+    return result if all(visible(item) and all(source_visible(ref) for ref in item.source_refs)
+                         for item in items) and recheck() else None

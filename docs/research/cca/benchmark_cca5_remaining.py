@@ -48,7 +48,7 @@ def run():
         view = Interpretation(scope, "view", scope.subject, "user" if user_confirmed else "agent",
                               "synthetic explanation", "practice", end, ("ep:1",), counters, True)
         report = project_narrative(episodes, [view], scope=scope, as_of=end, scan_limit=3,
-                                   visible=allowed, reference_visible=allowed, recheck=allowed)
+                                   visible=allowed, reference_visible=allowed, recheck=allowed, revision_links={})
         actual = (tuple(e.ref for e in report.episodes), report.interpretations[0].status,
                   report.interpretations[0].interpretation.counter_episodes)
         record("narrative", actual, (tuple(e.ref for e in episodes), "user_interpretation", ()),
@@ -67,7 +67,7 @@ def run():
         agent = replace(user, ref="agent", actor="agent", role="agent", source_refs=("obs:a",),
                         agreement="a" if matching else "b")
         shared = compare_positions([user, agent], scope=scope, topic="handoff", agent="agent",
-                                   visible=allowed, recheck=allowed, scan_limit=2)
+                                   visible=allowed, source_visible=allowed, recheck=allowed, scan_limit=2, revision_links={})
         record("shared_view", bool(shared.shared_understanding), True, matching)
 
         rule = MeaningRule(scope, "rule:1", "fine", "team-a", "team-b", "approval",
@@ -76,7 +76,7 @@ def run():
         given_setting = "handoff" if foreign_scope else "review"
         interpretation = translate_candidates(
             "fine", [rule, alternative], scope=scope, source_perspective="team-a", target_perspective="team-b",
-            context={"setting": given_setting} if context_complete else {}, visible=allowed, recheck=allowed, scan_limit=2,
+            context={"setting": given_setting} if context_complete else {}, visible=allowed, source_visible=allowed, recheck=allowed, scan_limit=2,
         )
         actual = (interpretation.status, tuple(r.meaning for r in interpretation.candidates))
         record("translation", actual, ("hypothesis", ("approval",)),
