@@ -1,0 +1,4914 @@
+{
+  "approval_status": "isolated research only",
+  "bocpd": {
+    "hazard": 0.04,
+    "max_run": 128,
+    "noise_variance": 0.36,
+    "prior_mean": 0,
+    "prior_variance": 9
+  },
+  "dense_model": [
+    "BAAI/bge-small-zh-v1.5",
+    "7999e1d3359715c523056ef9478215996d62a620"
+  ],
+  "embedding": "hash-ngram/1",
+  "event": {
+    "development_seeds": [
+      0,
+      23
+    ],
+    "emissions": [
+      [
+        0.6698423607940607,
+        0.262727506429566
+      ],
+      [
+        4.673909432403526,
+        2.633160766259409
+      ]
+    ],
+    "summary": {
+      "feature_threshold": {
+        "f1": 0.8171296296296297,
+        "median_ms_per_90_samples": 0.0086,
+        "window_diff": 0.10740740740740741
+      },
+      "fixed": {
+        "f1": 0.0625,
+        "median_ms_per_90_samples": 0.0013,
+        "window_diff": 0.33666666666666667
+      },
+      "gaussian_bocpd": {
+        "f1": 0.8930555555555555,
+        "median_ms_per_90_samples": 7.0893999999999995,
+        "window_diff": 0.06666666666666667
+      },
+      "gaussian_hmm": {
+        "f1": 0.8041666666666667,
+        "median_ms_per_90_samples": 0.21275,
+        "window_diff": 0.11666666666666667
+      }
+    },
+    "test_seeds": [
+      40,
+      63
+    ],
+    "threshold": 2.5,
+    "transitions": [
+      [
+        0.976555023923445,
+        0.023444976076555026
+      ],
+      [
+        0.98,
+        0.02
+      ]
+    ],
+    "trials": [
+      {
+        "algorithm": "fixed",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.0,
+        "ms": 0.0015,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 40,
+        "shift": 1.5,
+        "window_diff": 0.18666666666666668
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.0,
+        "ms": 0.0084,
+        "predicted": [
+          34
+        ],
+        "seed": 40,
+        "shift": 1.5,
+        "window_diff": 0.3333333333333333
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 8.9663,
+        "predicted": [
+          66
+        ],
+        "seed": 40,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.0,
+        "ms": 0.2479,
+        "predicted": [
+          34
+        ],
+        "seed": 40,
+        "shift": 1.5,
+        "window_diff": 0.3333333333333333
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.0,
+        "ms": 0.0021,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 40,
+        "shift": 3,
+        "window_diff": 0.18666666666666668
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.8,
+        "ms": 0.0102,
+        "predicted": [
+          29,
+          34,
+          66
+        ],
+        "seed": 40,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 1.0,
+        "ms": 11.3152,
+        "predicted": [
+          29,
+          66
+        ],
+        "seed": 40,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.8,
+        "ms": 0.3077,
+        "predicted": [
+          29,
+          34,
+          66
+        ],
+        "seed": 40,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.0,
+        "ms": 0.0016,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 40,
+        "shift": 6,
+        "window_diff": 0.18666666666666668
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.8,
+        "ms": 0.0109,
+        "predicted": [
+          29,
+          34,
+          66
+        ],
+        "seed": 40,
+        "shift": 6,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 1.0,
+        "ms": 6.1779,
+        "predicted": [
+          29,
+          66
+        ],
+        "seed": 40,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          29,
+          66
+        ],
+        "f1": 0.8,
+        "ms": 0.2491,
+        "predicted": [
+          29,
+          34,
+          66
+        ],
+        "seed": 40,
+        "shift": 6,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 0.0,
+        "ms": 0.0015,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 41,
+        "shift": 1.5,
+        "window_diff": 0.13333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0103,
+        "predicted": [
+          58
+        ],
+        "seed": 41,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 9.4585,
+        "predicted": [
+          58
+        ],
+        "seed": 41,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.3851,
+        "predicted": [
+          58
+        ],
+        "seed": 41,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 0.0,
+        "ms": 0.0018,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 41,
+        "shift": 3,
+        "window_diff": 0.13333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 1.0,
+        "ms": 0.0189,
+        "predicted": [
+          27,
+          58
+        ],
+        "seed": 41,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 1.0,
+        "ms": 12.7562,
+        "predicted": [
+          27,
+          58
+        ],
+        "seed": 41,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 1.0,
+        "ms": 0.1913,
+        "predicted": [
+          27,
+          58
+        ],
+        "seed": 41,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 0.0,
+        "ms": 0.0012,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 41,
+        "shift": 6,
+        "window_diff": 0.13333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 1.0,
+        "ms": 0.0081,
+        "predicted": [
+          27,
+          58
+        ],
+        "seed": 41,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 1.0,
+        "ms": 4.6226,
+        "predicted": [
+          27,
+          58
+        ],
+        "seed": 41,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          27,
+          58
+        ],
+        "f1": 1.0,
+        "ms": 0.2095,
+        "predicted": [
+          27,
+          58
+        ],
+        "seed": 41,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.0,
+        "ms": 0.0012,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 42,
+        "shift": 1.5,
+        "window_diff": 0.64
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0087,
+        "predicted": [
+          48
+        ],
+        "seed": 42,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 6.559,
+        "predicted": [
+          48
+        ],
+        "seed": 42,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1922,
+        "predicted": [
+          48
+        ],
+        "seed": 42,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.0,
+        "ms": 0.0009,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 42,
+        "shift": 3,
+        "window_diff": 0.64
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0077,
+        "predicted": [
+          48
+        ],
+        "seed": 42,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 10.7915,
+        "predicted": [
+          48
+        ],
+        "seed": 42,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.537,
+        "predicted": [
+          48
+        ],
+        "seed": 42,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 0.0,
+        "ms": 0.0021,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 42,
+        "shift": 6,
+        "window_diff": 0.64
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 1.0,
+        "ms": 0.0241,
+        "predicted": [
+          18,
+          48
+        ],
+        "seed": 42,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 1.0,
+        "ms": 9.8256,
+        "predicted": [
+          18,
+          48
+        ],
+        "seed": 42,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          18,
+          48
+        ],
+        "f1": 1.0,
+        "ms": 0.376,
+        "predicted": [
+          18,
+          48
+        ],
+        "seed": 42,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.0013,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 43,
+        "shift": 1.5,
+        "window_diff": 0.4533333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.0093,
+        "predicted": [],
+        "seed": 43,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 10.9577,
+        "predicted": [
+          57
+        ],
+        "seed": 43,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.2395,
+        "predicted": [],
+        "seed": 43,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 43,
+        "shift": 3,
+        "window_diff": 0.4533333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0102,
+        "predicted": [
+          57
+        ],
+        "seed": 43,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 14.9174,
+        "predicted": [
+          16,
+          57
+        ],
+        "seed": 43,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1945,
+        "predicted": [
+          57
+        ],
+        "seed": 43,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.001,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 43,
+        "shift": 6,
+        "window_diff": 0.4533333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 0.008,
+        "predicted": [
+          16,
+          57
+        ],
+        "seed": 43,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 4.2419,
+        "predicted": [
+          16,
+          57
+        ],
+        "seed": 43,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          16,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 0.1943,
+        "predicted": [
+          16,
+          57
+        ],
+        "seed": 43,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 0.0,
+        "ms": 0.0009,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 44,
+        "shift": 1.5,
+        "window_diff": 0.16
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0079,
+        "predicted": [
+          64
+        ],
+        "seed": 44,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 6.0822,
+        "predicted": [
+          64
+        ],
+        "seed": 44,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1871,
+        "predicted": [
+          64
+        ],
+        "seed": 44,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 0.0,
+        "ms": 0.0008,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 44,
+        "shift": 3,
+        "window_diff": 0.16
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.0074,
+        "predicted": [
+          28,
+          64
+        ],
+        "seed": 44,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 9.8042,
+        "predicted": [
+          28,
+          64
+        ],
+        "seed": 44,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.2577,
+        "predicted": [
+          28,
+          64
+        ],
+        "seed": 44,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 0.0,
+        "ms": 0.0013,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 44,
+        "shift": 6,
+        "window_diff": 0.16
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.0109,
+        "predicted": [
+          28,
+          64
+        ],
+        "seed": 44,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 5.7578,
+        "predicted": [
+          28,
+          64
+        ],
+        "seed": 44,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          28,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.2419,
+        "predicted": [
+          28,
+          64
+        ],
+        "seed": 44,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 0.0,
+        "ms": 0.0008,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 45,
+        "shift": 1.5,
+        "window_diff": 0.21333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 0.0103,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 7.1116,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 0.191,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 45,
+        "shift": 3,
+        "window_diff": 0.21333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 0.0071,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 6.0189,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 0.1939,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 0.0,
+        "ms": 0.0007,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 45,
+        "shift": 6,
+        "window_diff": 0.21333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 0.0072,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 4.4721,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          23,
+          61
+        ],
+        "f1": 1.0,
+        "ms": 0.6651,
+        "predicted": [
+          23,
+          61
+        ],
+        "seed": 45,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.5,
+        "ms": 0.0019,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 46,
+        "shift": 1.5,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.0,
+        "ms": 0.0089,
+        "predicted": [],
+        "seed": 46,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 12.6058,
+        "predicted": [
+          60
+        ],
+        "seed": 46,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.0,
+        "ms": 0.5764,
+        "predicted": [],
+        "seed": 46,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.5,
+        "ms": 0.0023,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 46,
+        "shift": 3,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.026,
+        "predicted": [
+          60
+        ],
+        "seed": 46,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 1.0,
+        "ms": 16.1587,
+        "predicted": [
+          17,
+          60
+        ],
+        "seed": 46,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.4864,
+        "predicted": [
+          60
+        ],
+        "seed": 46,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 0.5,
+        "ms": 0.0017,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 46,
+        "shift": 6,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 1.0,
+        "ms": 0.0098,
+        "predicted": [
+          17,
+          60
+        ],
+        "seed": 46,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 1.0,
+        "ms": 13.6542,
+        "predicted": [
+          17,
+          60
+        ],
+        "seed": 46,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          60
+        ],
+        "f1": 1.0,
+        "ms": 0.6782,
+        "predicted": [
+          17,
+          60
+        ],
+        "seed": 46,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0018,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 47,
+        "shift": 1.5,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0119,
+        "predicted": [
+          50
+        ],
+        "seed": 47,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 7.0672,
+        "predicted": [
+          50
+        ],
+        "seed": 47,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.4412,
+        "predicted": [
+          50
+        ],
+        "seed": 47,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0024,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 47,
+        "shift": 3,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.0176,
+        "predicted": [
+          26,
+          50
+        ],
+        "seed": 47,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 8.9832,
+        "predicted": [
+          26,
+          50
+        ],
+        "seed": 47,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.1765,
+        "predicted": [
+          26,
+          50
+        ],
+        "seed": 47,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0008,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 47,
+        "shift": 6,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.0072,
+        "predicted": [
+          26,
+          50
+        ],
+        "seed": 47,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 3.7528,
+        "predicted": [
+          26,
+          50
+        ],
+        "seed": 47,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          26,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.1903,
+        "predicted": [
+          26,
+          50
+        ],
+        "seed": 47,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 48,
+        "shift": 1.5,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0084,
+        "predicted": [
+          52
+        ],
+        "seed": 48,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 7.1295,
+        "predicted": [
+          52
+        ],
+        "seed": 48,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.2029,
+        "predicted": [
+          52
+        ],
+        "seed": 48,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 48,
+        "shift": 3,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 1.0,
+        "ms": 0.0077,
+        "predicted": [
+          25,
+          52
+        ],
+        "seed": 48,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 1.0,
+        "ms": 9.0328,
+        "predicted": [
+          25,
+          52
+        ],
+        "seed": 48,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 1.0,
+        "ms": 0.2284,
+        "predicted": [
+          25,
+          52
+        ],
+        "seed": 48,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 0.0,
+        "ms": 0.0014,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 48,
+        "shift": 6,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 1.0,
+        "ms": 0.0085,
+        "predicted": [
+          25,
+          52
+        ],
+        "seed": 48,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 1.0,
+        "ms": 4.0202,
+        "predicted": [
+          25,
+          52
+        ],
+        "seed": 48,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          25,
+          52
+        ],
+        "f1": 1.0,
+        "ms": 0.1926,
+        "predicted": [
+          25,
+          52
+        ],
+        "seed": 48,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.0009,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 49,
+        "shift": 1.5,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.0073,
+        "predicted": [],
+        "seed": 49,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 7.3783,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.2698,
+        "predicted": [],
+        "seed": 49,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.0015,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 49,
+        "shift": 3,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.0132,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 8.4178,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.1967,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 49,
+        "shift": 6,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.0081,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 7.4236,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.2122,
+        "predicted": [
+          17,
+          59
+        ],
+        "seed": 49,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.5,
+        "ms": 0.0012,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 50,
+        "shift": 1.5,
+        "window_diff": 0.10666666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.5,
+        "ms": 0.0081,
+        "predicted": [
+          15,
+          56
+        ],
+        "seed": 50,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 9.5954,
+        "predicted": [
+          56
+        ],
+        "seed": 50,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.4,
+        "ms": 0.3597,
+        "predicted": [
+          15,
+          28,
+          56
+        ],
+        "seed": 50,
+        "shift": 1.5,
+        "window_diff": 0.22666666666666666
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.5,
+        "ms": 0.0017,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 50,
+        "shift": 3,
+        "window_diff": 0.10666666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.8,
+        "ms": 0.0178,
+        "predicted": [
+          15,
+          30,
+          56
+        ],
+        "seed": 50,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 1.0,
+        "ms": 8.9924,
+        "predicted": [
+          30,
+          56
+        ],
+        "seed": 50,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.3316,
+        "predicted": [
+          15,
+          28,
+          30,
+          56
+        ],
+        "seed": 50,
+        "shift": 3,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.5,
+        "ms": 0.002,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 50,
+        "shift": 6,
+        "window_diff": 0.10666666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.8,
+        "ms": 0.0127,
+        "predicted": [
+          15,
+          30,
+          56
+        ],
+        "seed": 50,
+        "shift": 6,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 1.0,
+        "ms": 4.6805,
+        "predicted": [
+          30,
+          56
+        ],
+        "seed": 50,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          30,
+          56
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1968,
+        "predicted": [
+          15,
+          28,
+          30,
+          56
+        ],
+        "seed": 50,
+        "shift": 6,
+        "window_diff": 0.37333333333333335
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 51,
+        "shift": 1.5,
+        "window_diff": 0.32
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0077,
+        "predicted": [
+          64
+        ],
+        "seed": 51,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 8.8453,
+        "predicted": [
+          64
+        ],
+        "seed": 51,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.3761,
+        "predicted": [
+          64
+        ],
+        "seed": 51,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 0.0,
+        "ms": 0.0018,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 51,
+        "shift": 3,
+        "window_diff": 0.32
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.0154,
+        "predicted": [
+          22,
+          64
+        ],
+        "seed": 51,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 9.3708,
+        "predicted": [
+          22,
+          64
+        ],
+        "seed": 51,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.2456,
+        "predicted": [
+          22,
+          64
+        ],
+        "seed": 51,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 0.0,
+        "ms": 0.002,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 51,
+        "shift": 6,
+        "window_diff": 0.32
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.0112,
+        "predicted": [
+          22,
+          64
+        ],
+        "seed": 51,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 8.0402,
+        "predicted": [
+          22,
+          64
+        ],
+        "seed": 51,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          22,
+          64
+        ],
+        "f1": 1.0,
+        "ms": 0.3024,
+        "predicted": [
+          22,
+          64
+        ],
+        "seed": 51,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 0.0,
+        "ms": 0.0023,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 52,
+        "shift": 1.5,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0129,
+        "predicted": [
+          49
+        ],
+        "seed": 52,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 7.3962,
+        "predicted": [
+          49
+        ],
+        "seed": 52,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.2016,
+        "predicted": [
+          49
+        ],
+        "seed": 52,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 0.0,
+        "ms": 0.0018,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 52,
+        "shift": 3,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 1.0,
+        "ms": 0.0079,
+        "predicted": [
+          23,
+          49
+        ],
+        "seed": 52,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 1.0,
+        "ms": 8.6148,
+        "predicted": [
+          23,
+          49
+        ],
+        "seed": 52,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 1.0,
+        "ms": 0.44,
+        "predicted": [
+          23,
+          49
+        ],
+        "seed": 52,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 0.0,
+        "ms": 0.002,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 52,
+        "shift": 6,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 1.0,
+        "ms": 0.0174,
+        "predicted": [
+          23,
+          49
+        ],
+        "seed": 52,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 1.0,
+        "ms": 6.462,
+        "predicted": [
+          23,
+          49
+        ],
+        "seed": 52,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          23,
+          49
+        ],
+        "f1": 1.0,
+        "ms": 0.1901,
+        "predicted": [
+          23,
+          49
+        ],
+        "seed": 52,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 53,
+        "shift": 1.5,
+        "window_diff": 0.29333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0076,
+        "predicted": [
+          62
+        ],
+        "seed": 53,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 6.0764,
+        "predicted": [
+          62
+        ],
+        "seed": 53,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1887,
+        "predicted": [
+          62
+        ],
+        "seed": 53,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0009,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 53,
+        "shift": 3,
+        "window_diff": 0.29333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.0075,
+        "predicted": [
+          21,
+          62
+        ],
+        "seed": 53,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 6.7866,
+        "predicted": [
+          21,
+          62
+        ],
+        "seed": 53,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.1896,
+        "predicted": [
+          21,
+          62
+        ],
+        "seed": 53,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0012,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 53,
+        "shift": 6,
+        "window_diff": 0.29333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.0077,
+        "predicted": [
+          21,
+          62
+        ],
+        "seed": 53,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 5.9728,
+        "predicted": [
+          21,
+          62
+        ],
+        "seed": 53,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          21,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.288,
+        "predicted": [
+          21,
+          62
+        ],
+        "seed": 53,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0015,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 54,
+        "shift": 1.5,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0106,
+        "predicted": [
+          62
+        ],
+        "seed": 54,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 7.8266,
+        "predicted": [
+          62
+        ],
+        "seed": 54,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1935,
+        "predicted": [
+          62
+        ],
+        "seed": 54,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 54,
+        "shift": 3,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.0077,
+        "predicted": [
+          19,
+          62
+        ],
+        "seed": 54,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 5.8844,
+        "predicted": [
+          19,
+          62
+        ],
+        "seed": 54,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.212,
+        "predicted": [
+          19,
+          62
+        ],
+        "seed": 54,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.001,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 54,
+        "shift": 6,
+        "window_diff": 0.3466666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.0077,
+        "predicted": [
+          19,
+          62
+        ],
+        "seed": 54,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 4.9339,
+        "predicted": [
+          19,
+          62
+        ],
+        "seed": 54,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          19,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.1918,
+        "predicted": [
+          19,
+          62
+        ],
+        "seed": 54,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 0.0,
+        "ms": 0.0013,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 55,
+        "shift": 1.5,
+        "window_diff": 0.5066666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0076,
+        "predicted": [
+          54
+        ],
+        "seed": 55,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 6.3438,
+        "predicted": [
+          54
+        ],
+        "seed": 55,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1969,
+        "predicted": [
+          54
+        ],
+        "seed": 55,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 55,
+        "shift": 3,
+        "window_diff": 0.5066666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 0.0072,
+        "predicted": [
+          17,
+          54
+        ],
+        "seed": 55,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 5.7344,
+        "predicted": [
+          17,
+          54
+        ],
+        "seed": 55,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 0.1926,
+        "predicted": [
+          17,
+          54
+        ],
+        "seed": 55,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 0.0,
+        "ms": 0.001,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 55,
+        "shift": 6,
+        "window_diff": 0.5066666666666667
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 0.0071,
+        "predicted": [
+          17,
+          54
+        ],
+        "seed": 55,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 4.3906,
+        "predicted": [
+          17,
+          54
+        ],
+        "seed": 55,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          17,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 0.2133,
+        "predicted": [
+          17,
+          54
+        ],
+        "seed": 55,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 0.0,
+        "ms": 0.0013,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 56,
+        "shift": 1.5,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0077,
+        "predicted": [
+          63
+        ],
+        "seed": 56,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 8.2568,
+        "predicted": [
+          63
+        ],
+        "seed": 56,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.2627,
+        "predicted": [
+          63
+        ],
+        "seed": 56,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 0.0,
+        "ms": 0.0019,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 56,
+        "shift": 3,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 1.0,
+        "ms": 0.0128,
+        "predicted": [
+          15,
+          63
+        ],
+        "seed": 56,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 1.0,
+        "ms": 9.9375,
+        "predicted": [
+          15,
+          63
+        ],
+        "seed": 56,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 1.0,
+        "ms": 0.3553,
+        "predicted": [
+          15,
+          63
+        ],
+        "seed": 56,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 0.0,
+        "ms": 0.002,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 56,
+        "shift": 6,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 1.0,
+        "ms": 0.0145,
+        "predicted": [
+          15,
+          63
+        ],
+        "seed": 56,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 1.0,
+        "ms": 6.5827,
+        "predicted": [
+          15,
+          63
+        ],
+        "seed": 56,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          15,
+          63
+        ],
+        "f1": 1.0,
+        "ms": 0.2589,
+        "predicted": [
+          15,
+          63
+        ],
+        "seed": 56,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.0016,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 57,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0123,
+        "predicted": [
+          59
+        ],
+        "seed": 57,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 8.6095,
+        "predicted": [
+          59
+        ],
+        "seed": 57,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.3594,
+        "predicted": [
+          59
+        ],
+        "seed": 57,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.0017,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 57,
+        "shift": 3,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.0166,
+        "predicted": [
+          16,
+          59
+        ],
+        "seed": 57,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 9.6794,
+        "predicted": [
+          16,
+          59
+        ],
+        "seed": 57,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.1925,
+        "predicted": [
+          16,
+          59
+        ],
+        "seed": 57,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 0.0,
+        "ms": 0.001,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 57,
+        "shift": 6,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.0078,
+        "predicted": [
+          16,
+          59
+        ],
+        "seed": 57,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 4.3156,
+        "predicted": [
+          16,
+          59
+        ],
+        "seed": 57,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          16,
+          59
+        ],
+        "f1": 1.0,
+        "ms": 0.1798,
+        "predicted": [
+          16,
+          59
+        ],
+        "seed": 57,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.0,
+        "ms": 0.0009,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 58,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0076,
+        "predicted": [
+          54
+        ],
+        "seed": 58,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 6.3475,
+        "predicted": [
+          54
+        ],
+        "seed": 58,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.1947,
+        "predicted": [
+          54
+        ],
+        "seed": 58,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.0,
+        "ms": 0.001,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 58,
+        "shift": 3,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0076,
+        "predicted": [
+          54
+        ],
+        "seed": 58,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 8.7423,
+        "predicted": [
+          21,
+          54
+        ],
+        "seed": 58,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.3013,
+        "predicted": [
+          54
+        ],
+        "seed": 58,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 0.0,
+        "ms": 0.0017,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 58,
+        "shift": 6,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 0.0131,
+        "predicted": [
+          21,
+          54
+        ],
+        "seed": 58,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 6.567,
+        "predicted": [
+          21,
+          54
+        ],
+        "seed": 58,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          21,
+          54
+        ],
+        "f1": 1.0,
+        "ms": 0.3067,
+        "predicted": [
+          21,
+          54
+        ],
+        "seed": 58,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0014,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 59,
+        "shift": 1.5,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.013,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 8.0004,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.218,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 1.5,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0013,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 59,
+        "shift": 3,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.0088,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 6.1244,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.1896,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 59,
+        "shift": 6,
+        "window_diff": 0.48
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.008,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 4.0771,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          22,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 0.1852,
+        "predicted": [
+          22,
+          50
+        ],
+        "seed": 59,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.0009,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 60,
+        "shift": 1.5,
+        "window_diff": 0.24
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0073,
+        "predicted": [
+          57
+        ],
+        "seed": 60,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 7.531,
+        "predicted": [
+          57
+        ],
+        "seed": 60,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.2823,
+        "predicted": [
+          57
+        ],
+        "seed": 60,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.0014,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 60,
+        "shift": 3,
+        "window_diff": 0.24
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 0.0112,
+        "predicted": [
+          24,
+          57
+        ],
+        "seed": 60,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 8.055,
+        "predicted": [
+          24,
+          57
+        ],
+        "seed": 60,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 0.2046,
+        "predicted": [
+          24,
+          57
+        ],
+        "seed": 60,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 0.0,
+        "ms": 0.0015,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 60,
+        "shift": 6,
+        "window_diff": 0.24
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 0.0089,
+        "predicted": [
+          24,
+          57
+        ],
+        "seed": 60,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 4.0874,
+        "predicted": [
+          24,
+          57
+        ],
+        "seed": 60,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          24,
+          57
+        ],
+        "f1": 1.0,
+        "ms": 0.2005,
+        "predicted": [
+          24,
+          57
+        ],
+        "seed": 60,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 0.5,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 61,
+        "shift": 1.5,
+        "window_diff": 0.18666666666666668
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0076,
+        "predicted": [
+          53
+        ],
+        "seed": 61,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 6.3809,
+        "predicted": [
+          53
+        ],
+        "seed": 61,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.3026,
+        "predicted": [
+          53
+        ],
+        "seed": 61,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 0.5,
+        "ms": 0.0021,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 61,
+        "shift": 3,
+        "window_diff": 0.18666666666666668
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 1.0,
+        "ms": 0.0103,
+        "predicted": [
+          30,
+          53
+        ],
+        "seed": 61,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 1.0,
+        "ms": 6.3648,
+        "predicted": [
+          30,
+          53
+        ],
+        "seed": 61,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 1.0,
+        "ms": 0.233,
+        "predicted": [
+          30,
+          53
+        ],
+        "seed": 61,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 0.5,
+        "ms": 0.0012,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 61,
+        "shift": 6,
+        "window_diff": 0.18666666666666668
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 1.0,
+        "ms": 0.0114,
+        "predicted": [
+          30,
+          53
+        ],
+        "seed": 61,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 1.0,
+        "ms": 3.856,
+        "predicted": [
+          30,
+          53
+        ],
+        "seed": 61,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          30,
+          53
+        ],
+        "f1": 1.0,
+        "ms": 0.1896,
+        "predicted": [
+          30,
+          53
+        ],
+        "seed": 61,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0008,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 62,
+        "shift": 1.5,
+        "window_diff": 0.5333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.5,
+        "ms": 0.0072,
+        "predicted": [
+          41,
+          50
+        ],
+        "seed": 62,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.5,
+        "ms": 6.7954,
+        "predicted": [
+          50,
+          67
+        ],
+        "seed": 62,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.5,
+        "ms": 0.1878,
+        "predicted": [
+          41,
+          50
+        ],
+        "seed": 62,
+        "shift": 1.5,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0011,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 62,
+        "shift": 3,
+        "window_diff": 0.5333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.5,
+        "ms": 0.0075,
+        "predicted": [
+          41,
+          50
+        ],
+        "seed": 62,
+        "shift": 3,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.8,
+        "ms": 5.8992,
+        "predicted": [
+          20,
+          50,
+          67
+        ],
+        "seed": 62,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.5,
+        "ms": 0.1983,
+        "predicted": [
+          41,
+          50
+        ],
+        "seed": 62,
+        "shift": 3,
+        "window_diff": 0.4
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.0,
+        "ms": 0.0008,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 62,
+        "shift": 6,
+        "window_diff": 0.5333333333333333
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.8,
+        "ms": 0.0075,
+        "predicted": [
+          20,
+          41,
+          50
+        ],
+        "seed": 62,
+        "shift": 6,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 1.0,
+        "ms": 4.3233,
+        "predicted": [
+          20,
+          50
+        ],
+        "seed": 62,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          20,
+          50
+        ],
+        "f1": 0.8,
+        "ms": 0.2885,
+        "predicted": [
+          20,
+          41,
+          50
+        ],
+        "seed": 62,
+        "shift": 6,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0017,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 63,
+        "shift": 1.5,
+        "window_diff": 0.08
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 0.0127,
+        "predicted": [
+          62
+        ],
+        "seed": 63,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.6666666666666666,
+        "ms": 9.2537,
+        "predicted": [
+          62
+        ],
+        "seed": 63,
+        "shift": 1.5,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.5,
+        "ms": 0.2439,
+        "predicted": [
+          18,
+          62
+        ],
+        "seed": 63,
+        "shift": 1.5,
+        "window_diff": 0.29333333333333333
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0017,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 63,
+        "shift": 3,
+        "window_diff": 0.08
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.0097,
+        "predicted": [
+          29,
+          62
+        ],
+        "seed": 63,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 7.0414,
+        "predicted": [
+          29,
+          62
+        ],
+        "seed": 63,
+        "shift": 3,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.8,
+        "ms": 0.1918,
+        "predicted": [
+          18,
+          29,
+          62
+        ],
+        "seed": 63,
+        "shift": 3,
+        "window_diff": 0.2
+      },
+      {
+        "algorithm": "fixed",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.0,
+        "ms": 0.0012,
+        "predicted": [
+          30,
+          60
+        ],
+        "seed": 63,
+        "shift": 6,
+        "window_diff": 0.08
+      },
+      {
+        "algorithm": "feature_threshold",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 0.0081,
+        "predicted": [
+          29,
+          62
+        ],
+        "seed": 63,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_bocpd",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 1.0,
+        "ms": 4.3363,
+        "predicted": [
+          29,
+          62
+        ],
+        "seed": 63,
+        "shift": 6,
+        "window_diff": 0.0
+      },
+      {
+        "algorithm": "gaussian_hmm",
+        "expected": [
+          29,
+          62
+        ],
+        "f1": 0.8,
+        "ms": 0.1948,
+        "predicted": [
+          18,
+          29,
+          62
+        ],
+        "seed": 63,
+        "shift": 6,
+        "window_diff": 0.2
+      }
+    ]
+  },
+  "experiment_id": "cca2-synthetic-v1",
+  "fixture_digest": "026f00ef85b019f192ce7f4ef97f910e13c6f5ab213408fcf123e4870f5898c9",
+  "policy_version": "isolation-only",
+  "python": "3.10.11",
+  "retrieval": [
+    {
+      "approach": "lexical",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "kitchen",
+      "reciprocal_rank": 0.5,
+      "refs": [
+        "near",
+        "exact",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "kitchen",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "kitchen",
+      "reciprocal_rank": 0.5,
+      "refs": [
+        "near",
+        "exact",
+        "noise"
+      ]
+    },
+    {
+      "approach": "lexical",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "garden",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "lexical",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "camera",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "lexical",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "hash_hybrid_graph",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near"
+      ]
+    },
+    {
+      "approach": "dense",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    },
+    {
+      "approach": "dense_hybrid_graph",
+      "query_family": "coffee",
+      "reciprocal_rank": 1.0,
+      "refs": [
+        "exact",
+        "near",
+        "noise"
+      ]
+    }
+  ],
+  "retrieval_summary": {
+    "dense": {
+      "mrr_at_3": 0.875,
+      "recall_at_3": 1
+    },
+    "dense_hybrid": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "dense_hybrid_graph": {
+      "mrr_at_3": 0.875,
+      "recall_at_3": 1
+    },
+    "hash": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "hash_hybrid": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "hash_hybrid_graph": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    },
+    "lexical": {
+      "mrr_at_3": 1.0,
+      "recall_at_3": 1
+    }
+  }
+}
