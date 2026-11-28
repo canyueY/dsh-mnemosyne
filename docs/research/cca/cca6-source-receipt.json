@@ -1,0 +1,58 @@
+{
+  "base_commit": "b45b8ee6bbd21f06a1124f56aa05716a4f39f4db",
+  "scope": "synthetic only; working tree with pre-existing changes; no production access",
+  "service_checkout_sha256": "0a2e8ec99ac6d5c36f5ab615116b6776fe6b5150bd89c864764e53cf5136dee5",
+  "junit": {
+    "cca5_targeted": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "28",
+      "time": "0.895",
+      "timestamp": "2026-11-28T16:35:43.445360+08:00",
+      "hostname": "Thinkbook"
+    },
+    "cca6_targeted": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "12",
+      "time": "0.730",
+      "timestamp": "2026-11-28T16:36:03.390399+08:00",
+      "hostname": "Thinkbook"
+    },
+    "full": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "791",
+      "time": "189.510",
+      "timestamp": "2026-11-28T16:36:08.630069+08:00",
+      "hostname": "Thinkbook"
+    }
+  },
+  "node": {
+    "passed": 47,
+    "failed": 0,
+    "skipped": 2,
+    "cli_fixture": "discovery-only synthetic DSH CLI"
+  },
+  "sha256": {
+    "service/src/cognitive_memory/cognition/causal_review.py": "7ee57110433ab8ff5f1b91dbdf6ce1f0810db78cb82585dadecdacd16da75e5c",
+    "service/src/cognitive_memory/cognition/constrained_exploration.py": "205be2fb50b5903bcafc291f0ccdfb452aa7f7e8fd667575459d906f0c8c1dfb",
+    "service/src/cognitive_memory/cognition/reminder_sandbox.py": "5c640fbfc13cafefd2368b200e6c61817b4b3af8fb7b89716bf4ee4e03db3ab6",
+    "service/tests/unit/test_cca6_isolated.py": "7f28c977e41a33be63378756f3efd4ba77763e39c8cf676fc870576a1448cf16",
+    "docs/research/cca/CCA6_ACCEPTANCE_REPORT.md": "2d8df5b312a45934f7c18dca6b912e9ce848d849e3c5642fc279c36e085442a2",
+    "docs/research/cca/CCA6_EXPERIMENT_PROTOCOL.md": "2db44606a2660a985960c7384385ec634ef2c3a79d26e030e90dd2ac76541d7d",
+    "docs/research/cca/benchmark_cca6.py": "1d5128fbf2ff75f77104cb81ef6c124a9f989d7a3a3b3314a7c5bd2ac224565d",
+    "docs/research/cca/cca6-default-comparison.json": "23532c7084acec5542a1a855f7948aaf684e81f4e1c10ad998edf5ac74601559",
+    "docs/research/cca/cca6-experiment.json": "8d1767ecabfdcec73cd8154d34d6ddbdb2f3b97d39d06c94bb3c3d0bbd166d8e",
+    "docs/research/cca/cca6-node-regression.log": "8204cb10aa3861323e7127b11c051841745040a7b42893525a0b1a73d23d3f29",
+    "docs/research/cca/cca6-regression.log": "49cc7dc9d812e33aca7d6094960f04ed7f80fb2732b914ca9da31c668191c8a5",
+    "docs/research/cca/cca6-full-junit.xml": "bc1dee6ca3626afcd7622d586ffd7561cc035f560ed99094e66ecaaac048cdc9",
+    "docs/research/cca/cca6-targeted.xml": "fae932b90136520ebdc89ad690a00daeed6aa2bb3ddc59896daa553f7c745584"
+  }
+}
