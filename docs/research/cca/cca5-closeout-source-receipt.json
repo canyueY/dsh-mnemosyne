@@ -1,0 +1,44 @@
+{
+  "base_commit": "31e9ac4e6ab30ad694a8114e8e7da68ac52e85fa",
+  "full_service_checkout_sha256": "781bcb5f2111bd9fecd0cf3d6daa87a0f9d6dfe0e06906fed29084b44b140fbf",
+  "suite_counts": {
+    "junit": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "775",
+      "time": "218.591",
+      "timestamp": "2026-11-28T12:45:48.156774+08:00",
+      "hostname": "Thinkbook"
+    },
+    "targeted": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "24",
+      "time": "1.062",
+      "timestamp": "2026-11-28T12:47:58.581684+08:00",
+      "hostname": "Thinkbook"
+    }
+  },
+  "file_sha256_checkout": {
+    "service/src/cognitive_memory/cognition/affordance_projection.py": "9b25459aebe0e40ab899a6c9cc877540986b6767cff7d6db79ed3c8359ace60f",
+    "service/src/cognitive_memory/cognition/narrative_projection.py": "5eedea378daf3c940e1b9d46e29ddcbdfb59601509e2b34d8ad175a4658b2e8b",
+    "service/src/cognitive_memory/cognition/expression_policy.py": "069f77847ff1ece2d0a7d583310df9a7b3bb9f40425c106d4db9957a6f1852b7",
+    "service/src/cognitive_memory/cognition/perspective_projection.py": "8aa80b5827efe1e38e24ea6c6212e0007fcfa12aedddddcbfa9a0faba57dbc90",
+    "service/tests/unit/test_cca5_remaining.py": "f123528601b159740c6985b9952517aea8f8125ca9b690ac9abdf86f74906568",
+    "docs/research/cca/benchmark_cca5_remaining.py": "9360583897ce5b638e79fddc4148430d3782d77dc94076fa6701f0172cd37b8e",
+    "docs/research/cca/CCA5_CLOSEOUT_REPORT.md": "8be6b466edb449b3b75971a5a0fe90e61a6668c6039539fcb68b41bc1cac60af",
+    "docs/research/cca/cca5-closeout-default-comparison.json": "faf719cefac54c98711890153788fe7e8dbb7ae0778db5492f6923e04a55757d",
+    "docs/research/cca/cca5-closeout-experiment.json": "0329b6aa823ba6d3a5427490ea430acaddd212537b78cef4b5c75cd57232e2bf",
+    "docs/research/cca/cca5-closeout-regression.log": "0eba36f2fcb0a1a351d320062c0f393de54e11ce9449c61c46c8dd0ec73692f5",
+    "docs/research/cca/cca5-closeout-targeted.xml": "1c1710abe50ee5e920ddac22f43e7f4f5af3b86c65c77b5d3a6fe8394b79cd9e",
+    "docs/research/cca/cca5-closeout-junit.xml": "53adfaf4eeabe590d55f486aeffe3e00c4d70221ac96d960ed084c06f0caa41a",
+    "service/src/cognitive_memory/cognition/profile_scope.py": "20c9e31ce9ba37d04076a6adf1ce042c1e16ddd6f7d99bd99690d77fc801f3c1",
+    "service/src/cognitive_memory/cognition/contextual_preferences.py": "f66e3b8b3e0b334717b5053567d3a36df4219904bf165a9441b467c13a9ae54e",
+    "service/src/cognitive_memory/cognition/capability_trajectory.py": "67811415b612a127860b5c793a9baf1bd95688641c0784b084184d0192a9d74c",
+    "service/tests/unit/test_cca5_independent_review.py": "407e2fd56b0b658e0af45eacb2de6db74a17cb36443b92d118f6c213c848d5c9"
+  }
+}
