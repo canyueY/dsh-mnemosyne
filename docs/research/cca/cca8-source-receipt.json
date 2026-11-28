@@ -1,0 +1,59 @@
+{
+  "base_commit": "6d39039ae750bd686522a4715b9feb8a986074f7",
+  "scope": "synthetic only; working tree with pre-existing changes; no production use",
+  "service_checkout_sha256": "fac3d4568ae351d1433d4164d2c4f618431e30511359cea0e42f27920845ec04",
+  "junit": {
+    "cca7_review": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "21",
+      "time": "0.906",
+      "timestamp": "2026-11-28T17:20:53.418992+08:00",
+      "hostname": "Thinkbook"
+    },
+    "e6": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "18",
+      "time": "5.925",
+      "timestamp": "2026-11-28T17:26:18.950745+08:00",
+      "hostname": "Thinkbook"
+    },
+    "full": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "825",
+      "time": "242.471",
+      "timestamp": "2026-11-28T17:26:31.740917+08:00",
+      "hostname": "Thinkbook"
+    }
+  },
+  "node": {
+    "passed": 47,
+    "failed": 0,
+    "skipped": 2
+  },
+  "sha256": {
+    "service/src/cognitive_memory/cognition/cca_shadow.py": "d120213318ee380c730ac1291f38c78553628644c2940f779c30d640c40017f7",
+    "service/src/cognitive_memory/strategy/fencing.py": "23480181c7f6341aed162af072b64003e905ecdb949922858b395dfc623d6598",
+    "service/src/cognitive_memory/strategy/watermarks.py": "5a57e4a174f65513f127a3d8aa6dfe31252591a3b3db131678a452e444fbfa4f",
+    "service/tests/unit/test_cca8_shadow.py": "bd5b23d45490652625a4f6caab6f55cc3caad796012958f65c6f961c2db32a1c",
+    "docs/research/cca/CCA8_ACCEPTANCE_REPORT.md": "424efc3ddc3e0510cb941b371533814ef796ea836b610b27fd0319e11cf4e638",
+    "docs/research/cca/CCA8_EXPERIMENT_PROTOCOL.md": "f2485364f046bd2fbc871a6ece949506c960b0e161c9cd6956eb427ac1a6b7e0",
+    "docs/research/cca/benchmark_cca8.py": "d021afd0990bd651dfe66dd2a86290e764b87895af314aa53a1907580411c287",
+    "docs/research/cca/cca8_retrieval_experiment.py": "c491f497ee8ac857cccd27a2b436d2742fbbd92bfaebbde2b155d0618eff9ef2",
+    "docs/research/cca/cca8_learning_experiments.py": "f1f5eebb7e3478903792d09e774d0894fe163a85c240f838e83fb96d68d51eef",
+    "docs/research/cca/cca8-e6-junit.xml": "bf88bd5739c21b3c4ffeea27ffc69d91c9f809aa65e16503876c27606ef9eb22",
+    "docs/research/cca/cca8-experiment.json": "63c257acb85eb334026725b5dafa3bc4bccf9029e9ca7445fa45f202cd6f1122",
+    "docs/research/cca/cca8-full-junit.xml": "bbf324087edde6b200306bd3cfb8c63c64b9071fc3980872db8d0c0823b3a73f",
+    "docs/research/cca/cca8-regression.log": "dfed7a0ceee49f6399c4028e9a51ec71cae935394e673b95309ea9d25355b0ad",
+    "docs/research/cca/cca8-node-regression.log": "7e16f790b2ad9803b6b66563950640baa74dd5d90945450b3cd86f56819eb041",
+    "docs/research/cca/cca8-default-comparison.json": "4d09dc041f19487c99e84e8d9e493070f4d963dbcc01185511e928ca92dad879"
+  }
+}

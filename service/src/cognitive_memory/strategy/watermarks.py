@@ -52,17 +52,15 @@ class ConsumerWatermarkStore:
         if consumer not in CONSUMERS:
             raise ValueError(f"unknown_consumer:{consumer}")
 
-        # 租约 fencing：过期代次不得写真实效果
-        if fencing_token is not None or expected_generation is not None:
-            from cognitive_memory.strategy.fencing import assert_lease_writable
-
-            assert_lease_writable(
-                self.db,
-                fencing_token=fencing_token or "",
-                expected_generation=expected_generation,
-            )
-
         with self.db.transaction() as conn:
+            if fencing_token is not None or expected_generation is not None:
+                from cognitive_memory.strategy.fencing import assert_lease_on_connection
+
+                assert_lease_on_connection(
+                    conn,
+                    fencing_token=fencing_token or "",
+                    expected_generation=expected_generation,
+                )
             # 事件去重
             existed = conn.execute(
                 "SELECT 1 FROM consumer_event_dedupe WHERE consumer=? AND event_id=?",

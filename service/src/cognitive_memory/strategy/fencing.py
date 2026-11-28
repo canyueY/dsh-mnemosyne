@@ -126,10 +126,17 @@ def assert_lease_writable(
 ) -> None:
     db.ensure_schema()
     with db.exclusive() as conn:
-        row = conn.execute(
-            "SELECT fencing_token, generation, status FROM worker_leases WHERE resource=?",
-            (resource,),
-        ).fetchone()
+        assert_lease_on_connection(conn, fencing_token=fencing_token, expected_generation=expected_generation,
+                                   resource=resource)
+
+
+def assert_lease_on_connection(conn, *, fencing_token: str, expected_generation: int | None,
+                               resource: str = "consolidation") -> None:
+    """Use the existing lease contract on the same connection as the governed write."""
+    row = conn.execute(
+        "SELECT fencing_token, generation, status FROM worker_leases WHERE resource=?",
+        (resource,),
+    ).fetchone()
     if not row or row["status"] != "active":
         raise FencingError("lease_inactive", "no active lease for write")
     if fencing_token and row["fencing_token"] != fencing_token:
