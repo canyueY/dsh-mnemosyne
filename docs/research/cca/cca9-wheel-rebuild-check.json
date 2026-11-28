@@ -1,0 +1,7 @@
+{
+  "first_sha256": "f12eec4d86747d305a7a199befc0dbc3dae21ff81117be3a01ed6b74b1fc00f1",
+  "second_sha256": "f12eec4d86747d305a7a199befc0dbc3dae21ff81117be3a01ed6b74b1fc00f1",
+  "byte_identical": true,
+  "package_members_identical": true,
+  "second_installed_drill_passed": true
+}
