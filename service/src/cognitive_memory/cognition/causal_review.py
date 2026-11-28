@@ -104,8 +104,10 @@ class LoggedDecision:
     strategy_version: str
     experiment_ref: str
     acted_at: datetime
+    decision_recorded_at: datetime
     maturity_at: datetime
     feedback_at: datetime | None
+    feedback_recorded_at: datetime | None
     source_refs: tuple[str, ...]
     observed: bool
     action: str
@@ -119,7 +121,8 @@ def evaluate_delayed_policy(decisions: Iterable[LoggedDecision], *, review: Caus
                             strategy_version: str, as_of: datetime, target: Mapping[str, float],
                             visible: Callable[[str], bool], recheck: Callable[[], bool],
                             scan_limit: int, min_samples: int, min_effective_samples: int,
-                            min_propensity: float, withdrawn_origins: frozenset[str] = frozenset()) -> dict | None:
+                            min_propensity: float, expected_mature_origins: frozenset[str],
+                            withdrawn_origins: frozenset[str] = frozenset()) -> dict | None:
     """Estimate under the reviewed assumptions on a complete, mature, independent cohort."""
     if review.hypothesis.scope != scope or not recheck():
         return None
@@ -133,13 +136,17 @@ def evaluate_delayed_policy(decisions: Iterable[LoggedDecision], *, review: Caus
     if (min(scan_limit, min_samples, min_effective_samples) < 1 or not strategy_version.strip()
             or not 0 < min_propensity <= 1):
         raise ValueError("positive cohort bounds and explicit version required")
-    if review.status != "conditionally_identified":
+    current = review_causality(review.hypothesis, scope=scope, max_nodes=256, visible=visible, recheck=recheck)
+    if current is None:
+        return None
+    if review.status != "conditionally_identified" or current.status != "conditionally_identified":
         return insufficient("causal_preconditions")
     if not review.hypothesis.adjustment <= dict(scope.context).keys():
         return insufficient("conditional_target_required")
-    h = review.hypothesis
-    if not all(visible(ref) for ref in sorted(refs)):
-        return None
+    h = current.hypothesis
+    expected = expected_mature_origins - withdrawn_origins
+    if len(expected) > scan_limit:
+        return insufficient("scan_limit")
     at = absolute_time(as_of)
     cohort = {}
     by_ref = {}
@@ -151,16 +158,24 @@ def evaluate_delayed_policy(decisions: Iterable[LoggedDecision], *, review: Caus
                 or not row.observed or row.origin in withdrawn_origins):
             continue
         acted, maturity = absolute_time(row.acted_at), absolute_time(row.maturity_at)
-        if acted > at or maturity > at:
+        decision_recorded = absolute_time(row.decision_recorded_at)
+        if decision_recorded > at:
+            continue
+        if min(maturity, decision_recorded) < acted:
+            return insufficient("invalid_temporal_order")
+        if maturity > at:
+            if row.origin in expected:
+                return insufficient("cohort_maturity_mismatch")
             continue
         incoming = {row.ref, *row.source_refs}
         if not row.origin.strip() or not row.source_refs or not all(ref.strip() and visible(ref) for ref in incoming):
             return None
         refs.update(incoming)
         feedback = absolute_time(row.feedback_at) if row.feedback_at is not None else None
-        if maturity < acted or feedback is not None and feedback < acted:
+        feedback_recorded = absolute_time(row.feedback_recorded_at) if row.feedback_recorded_at is not None else None
+        if feedback is not None and (feedback < acted or feedback_recorded is not None and feedback_recorded < feedback):
             return insufficient("invalid_temporal_order")
-        if feedback is None or feedback > at or row.reward is None:
+        if feedback is None or feedback_recorded is None or feedback_recorded > at or row.reward is None:
             return insufficient("mature_feedback_missing")
         if (not isfinite(row.logged_propensity) or row.logged_propensity < min_propensity
                 or any(0 < p < min_propensity and policy.get(a, 0) > 0 for a, p in row.behavior.items())):
@@ -175,6 +190,8 @@ def evaluate_delayed_policy(decisions: Iterable[LoggedDecision], *, review: Caus
         if row.origin in cohort and cohort[row.origin] != signature:
             return insufficient("conflicting_source")
         cohort[row.origin] = signature
+    if expected != cohort.keys():
+        return insufficient("mature_cohort_incomplete")
     result = evaluate_policy([row[3] for row in cohort.values()], min_samples=min_samples,
                              min_effective_samples=min_effective_samples)
     if not all(visible(ref) for ref in sorted(refs)) or not recheck():

@@ -57,7 +57,7 @@ def cause(seed):
             arms[a].append(outcome)
             ref = f"seed:{seed}:stratum:{z}:unit:{i}"
             # A fixed, independently specified but misspecified outcome model supplies DR nuisances.
-            logs.append(LoggedDecision(scope, ref, ref, "v1", hypothesis.experiment_ref, START, MATURE, MATURE,
+            logs.append(LoggedDecision(scope, ref, ref, "v1", hypothesis.experiment_ref, START, START, MATURE, MATURE, MATURE,
                                        (f"obs:{ref}",), True, a, behavior, outcome, behavior[a],
                                        {"0": 0.3, "1": 0.35}))
 
@@ -66,6 +66,7 @@ def cause(seed):
                 rows, review=reviewed, scope=scope, strategy_version="v1", as_of=MATURE,
                 target={a: float(a == target_arm) for a in behavior}, visible=ALLOW, recheck=ALLOW,
                 scan_limit=160, min_samples=160, min_effective_samples=10, min_propensity=0.1,
+                expected_mature_origins=frozenset(row.origin for row in logs),
             )
         estimate0, estimate1 = estimate("0", logs), estimate("1", logs)
         assert estimate0["status"] == estimate1["status"] == "evaluated"

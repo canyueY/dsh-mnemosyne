@@ -52,7 +52,7 @@ def test_causal_conditioning_on_collider_opens_path():
 
 
 def decision(ref, action):
-    return LoggedDecision(SCOPE, ref, ref, "v1", "experiment", EARLIER, AT, AT, (f"evidence:{ref}",), True, action,
+    return LoggedDecision(SCOPE, ref, ref, "v1", "experiment", EARLIER, EARLIER, AT, AT, AT, (f"evidence:{ref}",), True, action,
                           {"a": 0.5, "b": 0.5}, float(action == "a"), 0.5, {"a": 1.0, "b": 0.0})
 
 
@@ -60,6 +60,11 @@ def estimate(rows, **kwargs):
     options = dict(review=review(hypothesis()), scope=SCOPE, strategy_version="v1", as_of=AT,
                    target={"a": 1.0, "b": 0.0}, visible=allow, recheck=allow, scan_limit=20,
                    min_samples=2, min_effective_samples=1, min_propensity=0.05)
+    at = kwargs.get("as_of", AT)
+    options["expected_mature_origins"] = frozenset(
+        row.origin for row in rows if row.scope == SCOPE and row.observed and row.experiment_ref == "experiment"
+        and row.strategy_version == "v1" and row.decision_recorded_at <= at and row.maturity_at <= at
+    )
     return evaluate_delayed_policy(rows, **(options | kwargs))
 
 
