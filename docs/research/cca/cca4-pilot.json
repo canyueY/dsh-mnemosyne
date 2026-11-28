@@ -1,0 +1,72 @@
+{
+  "experiment": "cca4-synthetic-v1",
+  "fixture_hash": "1c8406a0511c1711c863bf80e58224f49a0229acb78576314982b7f122b1ecff",
+  "groups": {
+    "calibration": [
+      5000,
+      5599
+    ],
+    "evaluation": [
+      6000,
+      6599
+    ],
+    "shift": [
+      7000,
+      7599
+    ],
+    "control": [
+      8000,
+      8599
+    ]
+  },
+  "setup": {
+    "budget": 4,
+    "cost_per_unit": 0.08,
+    "max_risk": 0.45,
+    "bins": 10,
+    "min_groups": 50,
+    "beta_prior": [
+      1,
+      1
+    ],
+    "temperature_inverse_bounds": [
+      0.05,
+      2
+    ]
+  },
+  "controls": {
+    "adaptive": {
+      "n": 600,
+      "coverage": 0.185,
+      "selective_risk": 0.12612612612612611,
+      "correct_answer_rate": 0.16166666666666665,
+      "mean_cost": 1.6266666666666667,
+      "diagnostics_resolved": 0.155,
+      "p95_control_us": 13.1,
+      "denied_cases": 60,
+      "denied_compute_violations": 0
+    },
+    "diagnosis_driven": {
+      "n": 600,
+      "coverage": 0.4216666666666667,
+      "selective_risk": 0.13438735177865613,
+      "correct_answer_rate": 0.365,
+      "mean_cost": 1.7766666666666666,
+      "diagnostics_resolved": 0.39166666666666666,
+      "p95_control_us": 11.5,
+      "denied_cases": 60,
+      "denied_compute_violations": 0
+    },
+    "fixed_budget": {
+      "n": 600,
+      "coverage": 0.09833333333333333,
+      "selective_risk": 0.1016949152542373,
+      "correct_answer_rate": 0.08833333333333333,
+      "mean_cost": 1.6266666666666667,
+      "diagnostics_resolved": 0.06833333333333333,
+      "p95_control_us": 9.7,
+      "denied_cases": 60,
+      "denied_compute_violations": 0
+    }
+  }
+}
