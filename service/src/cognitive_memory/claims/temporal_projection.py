@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Callable, Iterable, Literal, Mapping
 
 
@@ -17,11 +17,14 @@ class TimeInterval:
     def contains(self, instant: datetime) -> bool | None:
         if any(t is not None and t.utcoffset() is None for t in (self.start, self.end, instant)):
             raise ValueError("timezone required")
-        if self.end is not None and (self.open_end or self.start is not None and self.end <= self.start):
+        start = self.start.astimezone(timezone.utc) if self.start is not None else None
+        end = self.end.astimezone(timezone.utc) if self.end is not None else None
+        instant = instant.astimezone(timezone.utc)
+        if end is not None and (self.open_end or start is not None and end <= start):
             raise ValueError("invalid time interval")
-        if self.start is not None and instant < self.start:
+        if start is not None and instant < start:
             return False
-        if self.end is not None and instant >= self.end:
+        if end is not None and instant >= end:
             return False
         if self.start is None or (self.end is None and not self.open_end):
             return None
