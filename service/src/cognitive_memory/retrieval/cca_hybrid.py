@@ -54,24 +54,38 @@ def rank_authorized(candidates: Iterable[Candidate],
     if not kept:
         return () if recheck() else None
     snapshot = tuple(kept.values())
-    rankings, advisory_rankings = [], []
-    for name in sorted(channels):
-        if not recheck():
-            return None
+    def read_ranks(name):
         ranks = []
         for i, ref in enumerate(channels[name](snapshot), 1):
             if i > per_channel_budget:
                 raise ValueError("channel rank budget exceeded")
             if ref in kept:
                 ranks.append(ref)
-        destination = advisory_rankings if name in advisory_channels else rankings
-        destination.append(list(dict.fromkeys(ranks)))
-    fused = rrf_fuse(rankings, k=k)
-    advisory = rrf_fuse(advisory_rankings, k=k)
-    if not recheck():
-        return None
+        return list(dict.fromkeys(ranks))
+
+    primary_rankings = []
+    for name in sorted(channels.keys() - advisory_channels):
+        if not recheck():
+            return None
+        primary_rankings.append(read_ranks(name))
+    fused = rrf_fuse(primary_rankings, k=k)
     primary = sorted(fused.items(), key=lambda entry: (-entry[1], entry[0]))
-    # Advisory channels can fill spare slots but cannot vote against the base ranking.
-    tail = sorted(((key, score) for key, score in advisory.items() if key not in fused),
-                  key=lambda entry: (-entry[1], entry[0]))
-    return tuple((primary + tail)[:limit])
+    result = primary
+    if len(primary) < limit:
+        advisory_rankings = []
+        for name in sorted(advisory_channels):
+            if not recheck():
+                return None
+            try:
+                advisory_rankings.append(read_ranks(name))
+            except Exception:
+                # Optional channels cannot discard the completed primary ranking.
+                continue
+        advisory = rrf_fuse(advisory_rankings, k=k)
+        tail = sorted(((key, score) for key, score in advisory.items() if key not in fused),
+                      key=lambda entry: (-entry[1], entry[0]))
+        result = primary + tail
+    selected = tuple(result[:limit])
+    if not recheck() or not all(authorize(kept[ref]) for ref, _ in selected) or not recheck():
+        return None
+    return selected

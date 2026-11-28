@@ -100,21 +100,36 @@ def compare_shadow(snapshot: ShadowSnapshot, *, scope: ProfileScope, at: datetim
 
     candidate = None
     state = "unavailable"
+    preference_inputs = set()
+
+    def visible_for_candidate(row):
+        allowed = preference_visible(row)
+        if allowed:
+            preference_inputs.add(row)
+        return allowed
+
     try:
         ranked = rank(candidate_channels, usable, advisory_channels)
         if ranked is not None and usable():
             # The scoped view may abstain. Only its categorical status is exposed.
             view = project_preference(snapshot.preferences, scope=scope, topic="detail", as_of=at, enabled=True,
-                                      min_roots=2, scan_limit=scan_budget, visible=preference_visible, recheck=usable)
+                                      min_roots=2, scan_limit=scan_budget, visible=visible_for_candidate, recheck=usable)
             if view is not None and usable():
                 candidate = lane(ranked, view.status)
                 state = "compared" if candidate else "unavailable"
     except Exception:
         state = "candidate_failed"
-    if not usable() and clock() >= deadline:
+    if not fresh() or not all(permits(by_id[ref]) for ref in baseline.retrieved):
+        return None
+    if candidate is not None:
+        try:
+            if (not all(permits(by_id[ref]) for ref in candidate.retrieved)
+                    or not all(preference_visible(row) for row in preference_inputs)):
+                candidate, state = None, "unavailable"
+        except Exception:
+            candidate, state = None, "candidate_failed"
+    if clock() >= deadline:
         candidate, state = None, "timeout"
-    if (not fresh() or not all(permits(by_id[ref]) for ref in baseline.retrieved)
-            or candidate is not None and not all(permits(by_id[ref]) for ref in candidate.retrieved)
-            or not fresh()):
+    if not fresh():
         return None
     return ShadowResult(baseline, candidate, state)
