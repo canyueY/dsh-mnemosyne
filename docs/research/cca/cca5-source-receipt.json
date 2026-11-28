@@ -1,0 +1,9 @@
+{
+  "service/src/cognitive_memory/cognition/profile_scope.py": "20c9e31ce9ba37d04076a6adf1ce042c1e16ddd6f7d99bd99690d77fc801f3c1",
+  "service/src/cognitive_memory/cognition/contextual_preferences.py": "f77dcd592e225a7b3e7d195c3ec09eddaa9ddb916f77dbb082b1ef8a8728ff0c",
+  "service/src/cognitive_memory/cognition/capability_trajectory.py": "b27f4cbdfde22a0ed56ab330ce208913d9b1a90763e05bcd6e883105025764f7",
+  "service/tests/unit/test_cca5_mechanisms.py": "b117e19785c28cecc240c13903aa061ba6762b384631cf67c8bc9ddc3c491239",
+  "docs/research/cca/benchmark_cca5.py": "4e63f722767d89e9c73a3ff7ee81d7775a3971115b7df25712e76a72d20b8816",
+  "docs/research/cca/cca5-experiment.json": "eb39ca3884ea1175d0e2ca8fddd0b83bba8480b3829143faa0898aa19d3a5541",
+  "docs/research/cca/cca5-default-comparison.json": "40db40d46210b18b67f564840e9c9a11515b0690af04d45033996c009b10af7a"
+}
