@@ -4,6 +4,8 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
+from tests.support import issue_node_grant
+
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.claims.store import ClaimStore
 from cognitive_memory.claims.ast import Atom, ClaimAST
@@ -24,11 +26,10 @@ def ctx():
         context.db.close()
 
 
-def agent(client, banks=("personal",)):
+def agent(client, db, banks=("personal",)):
     h={"Authorization":"Bearer audit-node"}
     client.post("/api/v1/agents/register",headers=h,json={"agent_id":"audit","display_name":"Audit"})
-    r=client.post("/api/v1/agents/audit/grants",headers=h,
-                  json={"permissions":["memory.read","memory.write"],"banks":list(banks)})
+    r=issue_node_grant(db, client, h, "audit", **{"permissions":["memory.read","memory.write"],"banks":list(banks)})
     assert r.status_code == 200, r.text
     return {"X-Agent-Id":"audit","X-Agent-Token":r.json()["agent_token"]}
 
@@ -45,7 +46,7 @@ def agent(client, banks=("personal",)):
 def test_cross_bank_write_and_inference_denied(ctx,operation,payload):
     store=ClaimStore(ctx.db)
     cid=store.propose_from_text("我喜欢私密项目",bank_id="projects")["claim_id"]
-    client=TestClient(ctx.app);h=agent(client)
+    client=TestClient(ctx.app);h=agent(client, ctx.db)
     assert client.get(f"/api/v1/claims/{cid}",headers=h).status_code == 404
     r=client.post(f"/api/v1/claims/{cid}/{operation}",headers=h,json=payload)
     assert r.status_code == 404, r.text
@@ -53,7 +54,7 @@ def test_cross_bank_write_and_inference_denied(ctx,operation,payload):
 
 
 def test_secondary_object_scope_and_actor(ctx):
-    store=ClaimStore(ctx.db);client=TestClient(ctx.app);h=agent(client)
+    store=ClaimStore(ctx.db);client=TestClient(ctx.app);h=agent(client, ctx.db)
     own=store.propose_from_text("我喜欢公开项目")["claim_id"]
     other=store.propose_from_text("我喜欢私密项目",bank_id="projects")["claim_id"]
     r=client.post(f"/api/v1/claims/{own}/supersede",headers=h,
@@ -160,7 +161,7 @@ def test_hidden_evidence_does_not_leak_through_decision_history(ctx):
     with ctx.db.transaction() as conn:
         conn.execute("UPDATE evidences SET security_json=? WHERE id='evd_restricted'",
                      ('{"owner_id":"another-owner"}',))
-    client=TestClient(ctx.app);headers=agent(client)
+    client=TestClient(ctx.app);headers=agent(client, ctx.db)
     result=client.get(f"/api/v1/claims/{cid}",headers=headers)
     assert result.status_code==200
     assert "verification_status" not in result.json()["claim"]
@@ -173,7 +174,7 @@ def test_grant_revoked_after_request_auth_is_rechecked_at_commit(ctx):
     from fastapi import HTTPException
     from cognitive_memory.governance.access import AccessContext,recheck_write_access
     from cognitive_memory.identity.grants import revoke_grant
-    client=TestClient(ctx.app);agent(client)
+    client=TestClient(ctx.app);agent(client, ctx.db)
     grant_id=ctx.db.connect().execute("SELECT id FROM agent_grants WHERE agent_id='audit'").fetchone()[0]
     snapshot=AccessContext(kind="agent",actor_id="audit",banks=["personal"],grant_id=grant_id)
     revoke_grant(ctx.db,"audit",reason="concurrent revoke")

@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request
 
+from cognitive_memory.governance import http_write_permits as http_permits
 from cognitive_memory.governance.access import AccessContext, make_access_dep
 from cognitive_memory.metacognition.roles import (
     EVALUATOR,
@@ -401,46 +402,69 @@ def register_metacog_routes(app: FastAPI, service: Any, pref: str) -> None:
         except MetacogError as exc:
             raise _err(exc) from exc
 
+    def snapshot_actor(request: Request, access: AccessContext, sponsor: str) -> None:
+        require_meta_role(request, access, PUBLISHER)
+        claimed = request.headers.get("x-meta-actor")
+        if claimed and claimed != sponsor:
+            raise HTTPException(403, detail={"code": "permit_actor_mismatch"})
+        if store().is_revoked(sponsor):
+            raise HTTPException(403, detail={"code": "actor_revoked"})
+
     @app.post(f"{pref}/snapshots/build")
     def snapshot_build(
         request: Request,
         body: dict[str, Any] = Body(default_factory=dict),
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="snapshot.build")),
     ) -> dict[str, Any]:
-        _guard(request, access)
+        from cognitive_memory.governance.remaining_operations import normalize
+
+        def build(sponsor):
+            snapshot_actor(request, access, sponsor)
+            return store().build_snapshot(normalize("snapshot.build", body), actor=sponsor)
+
         require_meta_role(request, access, PUBLISHER)
+        ref = f"{body.get('bank_id')}:{body.get('kind', 'strategy')}"
+        return http_permits.apply(service, request, "snapshot.build", ref, body, build, access=access)
+
+    def snapshot_change(snapshot_id, request, access, operation, mutate):
+        require_meta_role(request, access, PUBLISHER)
+
+        def apply(sponsor):
+            snapshot_actor(request, access, sponsor)
+            return mutate(sponsor)
+
         try:
-            return store().build_snapshot(body, actor=(request.headers.get("x-meta-actor") or access.actor_id))
+            return http_permits.apply(service, request, operation, snapshot_id, {}, apply, access=access)
         except MetacogError as exc:
             raise _err(exc) from exc
 
     @app.post(f"{pref}/snapshots/{{snapshot_id}}/validate")
     def snapshot_validate(
-        snapshot_id: str,
-        request: Request,
+        snapshot_id: str, request: Request,
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="snapshot.validate")),
     ) -> dict[str, Any]:
-        _guard(request, access)
-        require_meta_role(request, access, PUBLISHER)
-        try:
-            return store().validate_snapshot(
-                snapshot_id, actor=(request.headers.get("x-meta-actor") or access.actor_id)
-            )
-        except MetacogError as exc:
-            raise _err(exc) from exc
+        from cognitive_memory.governance.remaining_operations import snapshot_dependency_digest
+
+        def validate(actor):
+            digest, _ = snapshot_dependency_digest(service, snapshot_id)
+            return store().validate_snapshot(snapshot_id, actor=actor, dependency_digest=digest)
+
+        return snapshot_change(snapshot_id, request, access, "snapshot.validate", validate)
 
     @app.post(f"{pref}/snapshots/{{snapshot_id}}/publish")
     def snapshot_publish(
-        snapshot_id: str,
-        request: Request,
+        snapshot_id: str, request: Request,
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="snapshot.publish")),
     ) -> dict[str, Any]:
-        _guard(request, access)
-        role, actor = require_meta_role(request, access, PUBLISHER)
-        try:
-            return store().publish_snapshot(snapshot_id, actor=actor, role=role)
-        except MetacogError as exc:
-            raise _err(exc) from exc
+        from cognitive_memory.governance.remaining_operations import snapshot_dependency_digest
+
+        def publish(actor):
+            digest, validated = snapshot_dependency_digest(service, snapshot_id)
+            if digest != validated:
+                raise MetacogError("snapshot_validation_stale")
+            return store().publish_snapshot(snapshot_id, actor=actor, role=PUBLISHER)
+
+        return snapshot_change(snapshot_id, request, access, "snapshot.publish", publish)
 
     @app.get(f"{pref}/snapshots/current")
     def snapshot_current(
@@ -476,12 +500,8 @@ def register_metacog_routes(app: FastAPI, service: Any, pref: str) -> None:
         request: Request,
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="snapshot.rollback")),
     ) -> dict[str, Any]:
-        _guard(request, access)
-        role, actor = require_meta_role(request, access, PUBLISHER)
-        try:
-            return store().rollback_snapshot(snapshot_id, actor=actor, role=role)
-        except MetacogError as exc:
-            raise _err(exc) from exc
+        return snapshot_change(snapshot_id, request, access, "snapshot.rollback",
+                               lambda actor: store().rollback_snapshot(snapshot_id, actor=actor, role=PUBLISHER))
 
     @app.post(f"{pref}/snapshots/{{snapshot_id}}/mutate")
     def snapshot_mutate(
@@ -629,4 +649,12 @@ def register_metacog_routes(app: FastAPI, service: Any, pref: str) -> None:
         actor_id = str(body.get("actor_id") or "")
         if not actor_id:
             raise HTTPException(status_code=400, detail="actor_id_required")
-        return store().revoke(actor_id, by=(request.headers.get("x-meta-actor") or access.actor_id), reason=str(body.get("reason") or ""))
+        def revoke(sponsor):
+            snapshot_actor(request, access, sponsor)
+            if actor_id == sponsor:
+                raise HTTPException(403, detail={"code": "self_authority_change_denied"})
+            if store().is_revoked(actor_id):
+                return {"ok": False, "detail": "actor_already_revoked"}
+            return store().revoke(actor_id, by=sponsor, reason=str(body.get("reason") or ""))
+
+        return http_permits.apply(service, request, "meta.revoke", actor_id, body, revoke, access=access)

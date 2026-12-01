@@ -296,6 +296,7 @@ def apply_cognitive_change_plan(
         return merge_schemas(
             service,
             list(payload.get("source_ids") or targets),
+            name=payload.get("name"),
             note=str(plan.get("reason") or ""),
             confirm=True,
             existing_plan_id=plan_id,

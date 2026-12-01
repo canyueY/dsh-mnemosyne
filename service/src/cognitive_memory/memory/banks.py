@@ -121,10 +121,24 @@ def ensure_default_banks(db: Any) -> list[dict[str, Any]]:
 
 
 def list_banks(db: Any) -> list[dict[str, Any]]:
-    conn = db.connect()
-    rows = conn.execute(
-        "SELECT id, name, description, metadata_json FROM memory_banks ORDER BY id"
-    ).fetchall()
+    import sqlite3
+
+    rows: list[Any] = []
+    try:
+        getter = getattr(db, "exclusive", None)
+        if callable(getter):
+            with db.exclusive() as conn:
+                rows = conn.execute(
+                    "SELECT id, name, description, metadata_json FROM memory_banks ORDER BY id"
+                ).fetchall()
+        else:
+            rows = db.connect().execute(
+                "SELECT id, name, description, metadata_json FROM memory_banks ORDER BY id"
+            ).fetchall()
+    except sqlite3.Error:
+        rows = []
+    if not rows:
+        return [dict(meta) for meta in BANK_CATALOG.values()]
     out: list[dict[str, Any]] = []
     for r in rows:
         item = {

@@ -12,7 +12,16 @@ from cognitive_memory.fault.repair import repair_claim_invariant
 def snapshot_database(db):
     snapshot=sqlite3.connect(":memory:")
     with db.exclusive() as conn:
-        conn.backup(snapshot)
+        if conn.in_transaction:
+            # The outer Permit writer fences other writers. Use the committed pre-image
+            # for replay and avoid backing up the SQLite connection holding the write lock.
+            source = sqlite3.connect(db.path.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                source.backup(snapshot)
+            finally:
+                source.close()
+        else:
+            conn.backup(snapshot)
     return snapshot
 
 

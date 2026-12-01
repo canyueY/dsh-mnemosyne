@@ -11,6 +11,7 @@ export const TASK_TOOL = 'memory_task_status';
 export const OBSERVE_TOOL = 'memory_observe';
 export const HEALTH_TOOL = 'memory_health';
 export const SELECT_ANSWER_TOOL = 'memory_select_answer';
+export const RETRIEVE_TOOL = 'memory_retrieve';
 
 /**
  * DSH 0.2.1 output.schema is enforced JsonSchemaNode.
@@ -152,6 +153,25 @@ export function healthToolSpec() {
     name: HEALTH_TOOL,
     description: '检查外置演化记忆服务是否健康。',
     parameters: {},
+    output: jsonOut(),
+  };
+}
+
+export function retrieveToolSpec() {
+  return {
+    name: RETRIEVE_TOOL,
+    description:
+      '显式检索并打包上下文。scene_id 只在调用方传入时转发，不从问句猜测。CONTEXT_UNAVAILABLE 表示预算不足、上下文不可用，brief 为空字符串，count 与 token_estimate 为 0。',
+    parameters: {
+      query: { type: 'string', required: true },
+      force: { type: 'boolean', description: '显式要求检索。不从问句猜测场景' },
+      limit: { type: 'integer' },
+      mode: { type: 'string' },
+      token_budget: { type: 'integer' },
+      scene_id: { type: 'string', description: '显式场景。v1 仅 kitchen' },
+      scene_version: { type: 'string' },
+      task_context_id: { type: 'string', description: '任务上下文引用。服务端仍校验归属、Bank 和权限' },
+    },
     output: jsonOut(),
   };
 }

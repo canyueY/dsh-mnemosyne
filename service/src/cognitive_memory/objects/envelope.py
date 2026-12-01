@@ -234,6 +234,7 @@ def from_evidence_row(row: dict[str, Any]) -> dict[str, Any]:
             "independence_key": row.get("independence_key"),
             "root_source_id": row.get("root_source_id"),
         },
+        source_refs=[str(row.get("source_ref"))] if str(row.get("source_ref") or "").startswith("obs_") else [],
         metadata=meta,
     )
 

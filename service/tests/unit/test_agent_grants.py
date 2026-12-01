@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.support import issue_node_grant
+
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.identity import (
     AgentAccessError,
@@ -119,11 +121,7 @@ class AgentGrantsTests(unittest.TestCase):
             json={"agent_id": "agent:http-a", "display_name": "HA"},
         )
         self.assertEqual(ra.status_code, 200)
-        ga = client.post(
-            "/api/v1/agents/agent:http-a/grants",
-            headers=h,
-            json={"permissions": ["memory.read"], "banks": ["personal"]},
-        )
+        ga = issue_node_grant(self.ctx.db, client, h, "agent:http-a", **{"permissions": ["memory.read"], "banks": ["personal"]})
         self.assertEqual(ga.status_code, 200, ga.text)
         tok = ga.json()["agent_token"]
         ok = client.post(

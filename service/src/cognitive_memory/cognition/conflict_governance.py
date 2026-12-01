@@ -380,8 +380,9 @@ class ConflictGovernance:
             out["last_resolution"] = json.loads(row["last_resolution_json"] or "null")
         return out
 
-    def get_case(self, case_id: str) -> dict[str, Any] | None:
-        self.sync_from_relations()
+    def get_case(self, case_id: str, *, sync: bool = True) -> dict[str, Any] | None:
+        if sync:
+            self.sync_from_relations()
         conn = self._conn()
         row = conn.execute("SELECT * FROM conflict_cases WHERE id=?", (case_id,)).fetchone()
         if not row:
@@ -461,8 +462,8 @@ class ConflictGovernance:
             return {"dismiss": True}
         return {"a": a.get("content"), "b": b.get("content")}
 
-    def preview(self, case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
-        case = self.get_case(case_id)
+    def preview(self, case_id: str, payload: dict[str, Any], *, sync: bool = True) -> dict[str, Any]:
+        case = self.get_case(case_id, sync=sync)
         if not case:
             return {"ok": False, "detail": "conflict_not_found"}
         ops = self._plan_ops(case, payload)
@@ -566,13 +567,15 @@ class ConflictGovernance:
             "tms": tms,
         }
 
-    def commit(self, case_id: str, payload: dict[str, Any], *, actor: str, confirm: bool) -> dict[str, Any]:
+    def commit(
+        self, case_id: str, payload: dict[str, Any], *, actor: str, confirm: bool, rescan: bool = True,
+    ) -> dict[str, Any]:
         if not confirm:
             return {"ok": False, "detail": "confirm_required"}
-        preview = self.preview(case_id, payload)
+        preview = self.preview(case_id, payload, sync=rescan)
         if not preview.get("ok"):
             return preview
-        case = self.get_case(case_id)
+        case = self.get_case(case_id, sync=rescan)
         assert case is not None
         for side, key in (("a", "from_id"), ("b", "to_id")):
             expected = (preview.get("version_guard") or {}).get(side, {}).get("expected_version")
@@ -586,7 +589,8 @@ class ConflictGovernance:
                 applied.append(self._apply_op(op, actor=actor))
             tms_result = self._touch_tms(case, payload, actor=actor)
             self._mark_knowledge(preview["impact"].get("knowledge_revalidate") or [])
-            self.sync_from_relations()
+            if rescan:
+                self.sync_from_relations()
         except Exception as exc:
             code = getattr(exc, "code", "")
             if code == "version_conflict":
@@ -689,6 +693,7 @@ class ConflictGovernance:
                     content=content,
                     type=MemoryType.SEMANTIC,
                     status=MemoryStatus.CANDIDATE,
+                    bank_id=self.service.get_memory(sources[0])["bank_id"] if sources else "personal",
                     metadata={"source": "conflict_merge", "inferred": True, "verification_status": "unverified"},
                 )
             )

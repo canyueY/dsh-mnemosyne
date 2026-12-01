@@ -8,6 +8,18 @@ export type MnemosyneClientOptions = {
   fetchImpl?: typeof fetch;
 };
 
+export type WritePermitGrant = { agentId: string; grantId: string; agentToken: string };
+export type WritePermit = WritePermitGrant & { permitId: string; permitToken: string };
+
+function permitHeaders(grant: WritePermitGrant, permit?: WritePermit): Record<string, string> {
+  return {
+    "X-Permit-Agent-Id": grant.agentId,
+    "X-Permit-Grant-Id": grant.grantId,
+    "X-Permit-Agent-Token": grant.agentToken,
+    ...(permit ? { "X-Write-Permit-Id": permit.permitId, "X-Write-Permit-Token": permit.permitToken } : {}),
+  };
+}
+
 export class MnemosyneClientError extends Error {
   status: number;
   body: unknown;
@@ -51,10 +63,11 @@ export class MnemosyneClient {
     method: string,
     path: string,
     body?: unknown,
+    extraHeaders?: Record<string, string>,
   ): Promise<T> {
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method,
-      headers: this.headers(),
+      headers: this.headers(extraHeaders),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
@@ -66,6 +79,28 @@ export class MnemosyneClient {
       throw new MnemosyneClientError(detail || res.statusText, res.status, data);
     }
     return data as T;
+  }
+
+  issueWritePermit(grant: WritePermitGrant, operation: string, targetId: string,
+                   payload: Record<string, unknown> = {}) {
+    return this.request<Record<string, unknown>>("POST", "/api/v1/write-permits",
+      { operation, target_id: targetId, payload }, permitHeaders(grant));
+  }
+
+  readWritePermit(permit: WritePermit) {
+    return this.request<Record<string, unknown>>("GET",
+      `/api/v1/write-permits/${encodeURIComponent(permit.permitId)}/receipt`,
+      undefined, permitHeaders(permit, permit));
+  }
+
+  writeAgentGrant(agentId: string, payload: Record<string, unknown>, permit: WritePermit) {
+    return this.request<Record<string, unknown>>("POST", `/api/v1/agents/${encodeURIComponent(agentId)}/grants`,
+      payload, permitHeaders(permit, permit));
+  }
+
+  revokeAgentGrant(agentId: string, reason: string, permit: WritePermit) {
+    return this.request<Record<string, unknown>>("POST", `/api/v1/agents/${encodeURIComponent(agentId)}/revoke`,
+      { reason }, permitHeaders(permit, permit));
   }
 
   health() {
@@ -93,6 +128,16 @@ export class MnemosyneClient {
       query,
       ...extra,
     });
+  }
+
+  async retrieve(query: string, extra: Record<string, unknown> = {}) {
+    const body: Record<string, unknown> = { query };
+    for (const key of ["limit", "mode", "token_budget", "scene_id", "scene_version", "force", "domain", "task_context_id"]) {
+      const value = extra[key];
+      if (value !== undefined && value !== null && value !== "") body[key] = value;
+    }
+    const result = await this.request<Record<string, unknown>>("POST", "/api/v1/retrieve", body);
+    return normalizeRetrieval(result);
   }
 
   feedback(memoryId: string, opts: { useful?: boolean; incorrect?: boolean; note?: string; feedbackKind?: string }) {
@@ -152,10 +197,11 @@ export class MnemosyneClient {
     );
   }
 
-  executionAdopt(proposalId: string) {
+  executionAdopt(proposalId: string, permit?: WritePermit) {
     return this.request<Record<string, unknown>>(
       "POST",
       `/api/v1/cognition/executions/${encodeURIComponent(proposalId)}/adopt`,
+      undefined, permit ? permitHeaders(permit, permit) : undefined,
     );
   }
 
@@ -194,15 +240,53 @@ export class MnemosyneClient {
     return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/evaluate`);
   }
 
-  applyLearningUpdate(updateId: string, confirm = false) {
-    return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/apply?confirm=${confirm}`);
+  applyLearningUpdate(updateId: string, confirm = false, permit?: WritePermit) {
+    return this.request<Record<string, unknown>>("POST",
+      `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/apply?confirm=${confirm}`,
+      undefined, permit ? permitHeaders(permit, permit) : undefined);
   }
 
-  rollbackLearningUpdate(updateId: string, confirm = false) {
-    return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/rollback?confirm=${confirm}`);
+  rollbackLearningUpdate(updateId: string, confirm = false, permit?: WritePermit) {
+    return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/rollback?confirm=${confirm}`,
+      undefined, permit ? permitHeaders(permit, permit) : undefined);
   }
 
   recordProfileHypothesis(payload: Record<string, unknown>) {
     return this.request<Record<string, unknown>>("POST", "/api/v1/cognition/profile-hypotheses", payload);
   }
+}
+
+export type RetrievalResult = {
+  status: string;
+  brief: string;
+  count: number;
+  token_estimate: number;
+  items: unknown[];
+  fragments: unknown[];
+  retrieval_ready: boolean;
+  context_usable: boolean;
+  detail?: string;
+  context_status?: string;
+};
+
+export function normalizeRetrieval(result: Record<string, unknown> | null | undefined): RetrievalResult {
+  const raw = result ?? {};
+  const status = String(raw.status ?? "");
+  const blocked = status === "CONTEXT_UNAVAILABLE";
+  const brief = blocked || raw.brief == null ? "" : String(raw.brief);
+  const count = blocked || raw.count == null ? 0 : Number(raw.count);
+  const tokenEstimate = blocked || raw.token_estimate == null ? 0 : Number(raw.token_estimate);
+  return {
+    ...raw,
+    status,
+    brief,
+    count: Number.isFinite(count) ? count : 0,
+    token_estimate: Number.isFinite(tokenEstimate) ? tokenEstimate : 0,
+    items: blocked || !Array.isArray(raw.items) ? [] : raw.items,
+    fragments: blocked || !Array.isArray(raw.fragments) ? [] : raw.fragments,
+    retrieval_ready: blocked ? false : Boolean(raw.retrieval_ready),
+    context_usable: blocked ? false : brief.length > 0,
+    detail: blocked ? String(raw.detail ?? "budget_insufficient") : raw.detail as string | undefined,
+    context_status: blocked ? String(raw.context_status ?? "unavailable") : raw.context_status as string | undefined,
+  };
 }

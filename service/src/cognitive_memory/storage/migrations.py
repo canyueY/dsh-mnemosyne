@@ -1376,10 +1376,100 @@ INSERT OR IGNORE INTO capability_gates(id, frozen, autonomy_level, note, updated
  ('evolution_safety_gate', 1, 'none', 'self-evolution safety gate', '1970-01-01T00:00:00Z');
 """))
 
+MIGRATIONS.append(("033_scenario_membership_object_index", """
+CREATE INDEX IF NOT EXISTS idx_scn_mem_object
+  ON scenario_memberships(object_id, scenario_id, status);
+"""))
+
 MIGRATIONS.append((
     "034_tms_home_bank_grant_revision",
     "-- schema and backfill are applied by cognitive_memory.storage.m1d_schema.apply_m1d\nSELECT 1;",
 ))
+
+MIGRATIONS.append((
+    "038_schema_confidence_nullable",
+    """
+CREATE TABLE IF NOT EXISTS cognitive_schemas__nullconf (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  schema_type TEXT NOT NULL DEFAULT 'KNOWLEDGE',
+  state TEXT NOT NULL DEFAULT 'PROPOSED',
+  confidence REAL,
+  version INTEGER NOT NULL DEFAULT 1,
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+INSERT INTO cognitive_schemas__nullconf
+  SELECT id, name, description, schema_type, state, confidence, version, payload_json, created_at, updated_at
+  FROM cognitive_schemas;
+DROP TABLE cognitive_schemas;
+ALTER TABLE cognitive_schemas__nullconf RENAME TO cognitive_schemas;
+CREATE INDEX IF NOT EXISTS idx_cognitive_schemas_state ON cognitive_schemas(state, updated_at);
+CREATE INDEX IF NOT EXISTS idx_cognitive_schemas_type ON cognitive_schemas(schema_type, state);
+""",
+))
+
+MIGRATIONS.append(("039_single_use_change_permits", """
+CREATE TABLE change_permits (
+  permit_id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  grant_id TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  bank_id TEXT NOT NULL,
+  operation TEXT NOT NULL CHECK (operation IN ('apply','rollback')),
+  round_id TEXT NOT NULL,
+  intent_sha256 TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  receipt_json TEXT,
+  receipt_sha256 TEXT,
+  CHECK ((consumed_at IS NULL AND receipt_json IS NULL AND receipt_sha256 IS NULL)
+      OR (consumed_at IS NOT NULL AND receipt_json IS NOT NULL AND receipt_sha256 IS NOT NULL))
+);
+CREATE UNIQUE INDEX change_permits_one_committed_operation
+  ON change_permits(round_id,operation) WHERE consumed_at IS NOT NULL;
+"""))
+
+MIGRATIONS.append(("040_scoped_governed_write_permits", """
+ALTER TABLE change_permits RENAME TO change_permits_039;
+CREATE TABLE change_permits (
+  permit_id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  grant_id TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  bank_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  round_id TEXT NOT NULL,
+  intent_sha256 TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  receipt_json TEXT,
+  receipt_sha256 TEXT,
+  request_sha256 TEXT,
+  CHECK ((consumed_at IS NULL AND receipt_json IS NULL AND receipt_sha256 IS NULL)
+      OR (consumed_at IS NOT NULL AND receipt_json IS NOT NULL AND receipt_sha256 IS NOT NULL))
+);
+INSERT INTO change_permits
+  SELECT permit_id, token_hash, grant_id, agent_id, grant_revision, bank_id, operation,
+         round_id, intent_sha256, issued_at, expires_at, consumed_at, receipt_json, receipt_sha256, NULL
+  FROM change_permits_039;
+DROP TABLE change_permits_039;
+CREATE UNIQUE INDEX change_permits_one_committed_operation
+  ON change_permits(round_id,operation) WHERE consumed_at IS NOT NULL AND request_sha256 IS NULL;
+CREATE UNIQUE INDEX change_permits_one_committed_intent
+  ON change_permits(round_id,operation,intent_sha256) WHERE consumed_at IS NOT NULL AND request_sha256 IS NOT NULL;
+"""))
+
+MIGRATIONS.append(("041_permit_authority_scope", """
+ALTER TABLE change_permits ADD COLUMN authority_json TEXT;
+ALTER TABLE conflict_events ADD COLUMN permit_effects_json TEXT;
+"""))
 
 ROLLBACK_SQL = {
     "027_metacognition_v1": """
@@ -1427,6 +1517,10 @@ DROP TABLE IF EXISTS goal_actions;
 DROP TABLE IF EXISTS goal_plans;
 DROP TABLE IF EXISTS goals;
 DELETE FROM schema_migrations WHERE id='031_goal_attention_events_v1';
+""",
+    "033_scenario_membership_object_index": """
+DROP INDEX IF EXISTS idx_scn_mem_object;
+DELETE FROM schema_migrations WHERE id='033_scenario_membership_object_index';
 """,
     "032_evolution_governance_v1": """
 DROP TABLE IF EXISTS capability_gates;

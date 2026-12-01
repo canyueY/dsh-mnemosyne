@@ -181,6 +181,33 @@ class KnowledgeStore:
             "note": "knowledge_active_does_not_verify_claims_or_deploy_strategy",
         }
 
+    def activate_eligible(self, *, confirm: bool) -> dict[str, Any]:
+        """ACTIVE only through set_status gates. Does not forge Verified or Evidence."""
+        if not confirm:
+            return {"ok": False, "detail": "confirm_required"}
+        with self.db.transaction() as conn:
+            rows = conn.execute(
+                "SELECT id, status FROM knowledge_nodes WHERE lower(status) != 'active'"
+            ).fetchall()
+        activated: list[str] = []
+        blocked: dict[str, int] = {}
+        for row in rows:
+            kid = str(row["id"])
+            pack = self.set_status(kid, KnowledgeStatus.ACTIVE.value)
+            if pack.get("ok"):
+                activated.append(kid)
+            else:
+                key = str(pack.get("detail") or "denied")
+                blocked[key] = blocked.get(key, 0) + 1
+        return {
+            "ok": True,
+            "scanned": len(rows),
+            "activated": len(activated),
+            "activated_ids": activated[:50],
+            "blocked": blocked,
+            "note": "ACTIVE requires verified Claim + Evidence; Verified is not absolute truth",
+        }
+
     def revalidate_for_claims(self, claim_ids: list[str], *, reason: str = "evidence_retracted") -> dict[str, Any]:
         """Demote ACTIVE knowledge that cites these claims. Does not delete rows."""
         wanted = {str(x) for x in claim_ids if x}

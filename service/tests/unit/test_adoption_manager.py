@@ -38,7 +38,7 @@ def test_exports_keep_originals_and_roundtrip(tmp_path,provider,payload):
 def test_compat_api_subset_and_bank_permissions(tmp_path):
     ctx=build_context(data_dir=str(tmp_path/"bank"),token="audit-node")
     try:
-        client=TestClient(ctx.app);headers=agent(client)
+        client=TestClient(ctx.app);headers=agent(client, ctx.db)
         result=client.post("/api/v1/compat/mem0/add",headers=headers,
             json={"content":"compatibility fixture","idempotency_key":"one"})
         assert result.status_code==200,result.text

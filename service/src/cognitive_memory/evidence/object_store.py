@@ -236,6 +236,8 @@ class EvidenceObjectStore:
         legacy_memory_id: str | None = None,
         content: str = "",
         role_hint: str = "support",
+        metadata: dict[str, Any] | None = None,
+        chain: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         if not str(observation_id or "").strip():
             return {
@@ -243,17 +245,19 @@ class EvidenceObjectStore:
                 "detail": "source_ref_required",
                 "note": "never_invent_observation_id",
             }
+        oid = str(observation_id).strip()
         return self.create(
             source_type="observation",
-            source_ref=str(observation_id).strip(),
+            source_ref=oid,
             bank_id=bank_id,
             content_for_fingerprint=content,
             producer=producer,
-            root_source_id=str(observation_id).strip(),
+            root_source_id=oid,
             role_hint=role_hint,
             provenance_status="partial",
-            chain=[{"step": "observation", "ref": observation_id}],
+            chain=chain or [{"step": "observation", "ref": oid}],
             legacy_memory_id=legacy_memory_id,
+            metadata=metadata,
         )
 
     def from_legacy_memory_link(

@@ -422,16 +422,29 @@ def test_migration_preserves_old_bank_and_marks_historical_parser(tmp_path, monk
 
 
 def test_api_learning_roundtrip_with_fixed_suite(env):
-    ctx, loops = env
+    from cognitive_memory.identity.grants import issue_grant, register_agent
+    from cognitive_memory.sdk.client import MnemosyneClient
+
+    ctx, _ = env
     _, uid, *_ = learning(env)
     client = TestClient(ctx.app)
     headers = {"Authorization": "Bearer theory-node"}
+    sdk = MnemosyneClient("http://testserver", "theory-node", session=client)
+    agent_id = "synthetic-learning-reviewer"
+    register_agent(ctx.db, agent_id=agent_id)
+    issued = issue_grant(ctx.db, agent_id, permissions=["memory.write"], banks=["personal"])
+    grant = dict(agent_id=agent_id, grant_id=issued["grant"]["id"], agent_token=issued["agent_token"])
     path = f"/api/v1/cognition/learning-updates/{uid}"
     assert client.post(path + "/evaluate", headers=headers).json()["passed"]
-    assert not client.post(path + "/apply?confirm=true", headers=headers).json()["ok"]
+    assert client.post(path + "/apply?confirm=true", headers=headers).status_code == 428
+    apply_permit = grant | sdk.issue_write_permit(grant, "learning.apply", uid)
+    assert not sdk.apply_learning_update(uid, confirm=True, permit=apply_permit)["ok"]
+    assert sdk.read_write_permit(apply_permit)["status"] == "not_consumed"
     unlock(ctx)
-    assert client.post(path + "/apply?confirm=true", headers=headers).json()["ok"]
-    assert client.post(path + "/rollback?confirm=true", headers=headers).json()["ok"]
+    assert sdk.apply_learning_update(uid, confirm=True, permit=apply_permit)["ok"]
+    rollback_permit = grant | sdk.issue_write_permit(grant, "learning.rollback", uid)
+    assert sdk.rollback_learning_update(uid, confirm=True, permit=rollback_permit)["ok"]
+    assert sdk.read_write_permit(rollback_permit)["status"] == "committed"
 
 
 def test_context_injection_labels_hypotheses_and_honors_budget(env):

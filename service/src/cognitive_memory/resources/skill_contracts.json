@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "note": "Trace of the 17 skill contracts. planned means no product entry is claimed.",
+  "skills": [
+    {"id": "capture", "minimum_profile": "R2", "status": "planned", "entry": null, "permission": "source locator required", "failure": "caller payload is not an observation", "test": null},
+    {"id": "organize", "minimum_profile": "R2", "status": "planned", "entry": "cognitive_memory.claims.store.ClaimStore", "permission": "bank scope of the caller", "failure": "missing slot stays unresolved", "test": "service/tests/unit/test_r1_closeout.py"},
+    {"id": "schema-match", "minimum_profile": "R2", "status": "planned", "entry": null, "permission": "read schema versions", "failure": "text similarity is not a match", "test": null},
+    {"id": "context-recall", "minimum_profile": "R1", "status": "present", "entry": "cognitive_memory.retrieval.pipeline.run_retrieve", "permission": "resolved access banks only", "failure": "CONTEXT_UNAVAILABLE and scene_version_mismatch", "test": "service/tests/unit/test_kitchen_matrix.py"},
+    {"id": "feedback", "minimum_profile": "R2", "status": "planned", "entry": null, "permission": "feedback is not evidence", "failure": "missing outcome stays unknown", "test": null},
+    {"id": "schema-evolve", "minimum_profile": "R1", "status": "present", "entry": "cognitive_memory.cognition.schema_evolution.classify_evolution", "permission": "confirm required before write", "failure": "boundary change is accommodation, not assimilation", "test": "service/tests/unit/test_r1_closeout.py"},
+    {"id": "strategy-learn", "minimum_profile": "R2", "status": "planned", "entry": "cognitive_memory.metacognition.loop.cycle_review", "permission": "does not activate strategy", "failure": "singleton failure is skipped", "test": "service/tests/unit/test_r1_closeout.py"},
+    {"id": "value-state", "minimum_profile": "R4", "status": "planned", "entry": null, "permission": "no single moral score", "failure": "locked capability", "test": null},
+    {"id": "govern-change", "minimum_profile": "R1", "status": "present", "entry": "cognitive_memory.cognition.change_plan.apply_change_plan", "permission": "dry-run is not apply", "failure": "confirm_required", "test": null},
+    {"id": "evaluate", "minimum_profile": "R2", "status": "planned", "entry": null, "permission": "evaluation is not current authority", "failure": "missing baseline", "test": null},
+    {"id": "memory-lifecycle", "minimum_profile": "R1", "status": "present", "entry": "cognitive_memory.memory.shallow.policy", "permission": "one shallow policy file", "failure": "external perception requires shallow selection", "test": "tools/tests/test_cognitive_memory_bridge.py"},
+    {"id": "deliberate-reason", "minimum_profile": "R2", "status": "planned", "entry": null, "permission": "budget stop", "failure": "budget exhausted stops the branch", "test": null},
+    {"id": "emotion-regulate", "minimum_profile": "R3", "status": "planned", "entry": null, "permission": "does not change facts or grants", "failure": "expired state is not current", "test": null},
+    {"id": "motivation-plan", "minimum_profile": "R3", "status": "planned", "entry": null, "permission": "cannot widen its own grant", "failure": "missing goal source", "test": null},
+    {"id": "self-model", "minimum_profile": "R3", "status": "planned", "entry": null, "permission": "persona is not a capability claim", "failure": "missing evaluation reference", "test": null},
+    {"id": "social-context", "minimum_profile": "R3", "status": "planned", "entry": null, "permission": "ambiguous context stays unknown", "failure": "unresolved term", "test": null},
+    {"id": "cognition", "minimum_profile": "R1", "status": "present", "entry": "cognitive_memory.context.request.request_context", "permission": "client role claims are ignored", "failure": "unavailable capability returns unavailable", "test": "service/tests/unit/test_r1_closeout.py"}
+  ]
+}

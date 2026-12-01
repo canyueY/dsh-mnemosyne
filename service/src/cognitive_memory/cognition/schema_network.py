@@ -158,6 +158,7 @@ def split_schema(
                 "network_links": [
                     {"relation": "SPLIT_FROM", "target_id": schema_id},
                 ],
+                **({"bank_id": parent["bank_id"]} if parent.get("bank_id") else {}),
                 "parent_schema_id": schema_id,
             }
         )
@@ -230,7 +231,7 @@ def merge_schemas(
                 "approval_required": True,
                 "status": "PROPOSED",
                 "reason": note or "schema_merge",
-                "payload": {"source_ids": ids},
+                "payload": {"source_ids": ids, "name": name},
             }
         )
     if preview or not confirm:
@@ -285,6 +286,7 @@ def merge_schemas(
             "network_links": [
                 {"relation": "MERGED_FROM", "target_id": sid} for sid in ids
             ],
+            **({"bank_id": schemas[0]["bank_id"]} if schemas[0].get("bank_id") else {}),
             "merged_from": ids,
         }
     )

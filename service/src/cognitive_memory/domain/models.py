@@ -262,6 +262,11 @@ class RetrieveIn(BaseModel):
     ab_subject_key: str = ""
     token_budget: int | None = None
     types: list[MemoryType] | None = None
+    task_context_id: str | None = None
+    scene_id: str | None = None
+    scene_version: str | None = None
+    experience_refs: list[str] = Field(default_factory=list)
+    strategy_refs: list[str] = Field(default_factory=list)
 
 
 class TaskCreateIn(BaseModel):
@@ -531,6 +536,18 @@ class ExperienceCreateIn(BaseModel):
     reward: float | None = None
     bank_id: str = "personal"
     source: str = "manual"
+    goal: str = ""
+    request_id: str = ""
+    session_id: str = ""
+    principal_id: str = ""
+    scope: str | None = None
+    memory_snapshot_id: str | None = None
+    strategy_snapshot_id: str | None = None
+    self_model_snapshot_id: str | None = None
+    selected_strategy_ids: list[str] = Field(default_factory=list)
+    evidence_refs: list[str] = Field(default_factory=list)
+    tool_calls: list[Any] = Field(default_factory=list)
+    outcome_status: str | None = None
 
 
 class StrategyProposeIn(BaseModel):

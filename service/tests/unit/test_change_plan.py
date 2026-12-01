@@ -109,7 +109,9 @@ class ChangePlanTests(unittest.TestCase):
             "approval_requirement": "human",
             "execution_status": "proposed",
             "verification_status": "pending",
-            "expected_changes": {},
+            "expected_changes": {
+                "sandbox": {"ok": True, "rollback_plan": "restore_status_from_rollback_reference"}
+            },
         }
         self.svc.store_change_plan(plan)
         applied = apply_change_plan(self.svc, "cpl_test_merge", confirm=True)

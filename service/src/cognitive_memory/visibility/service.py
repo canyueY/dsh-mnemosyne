@@ -98,14 +98,28 @@ def filter_and_justifications(
     justifications: list[dict[str, Any]],
     *,
     principal_can_see_all_and_parts: bool,
+    premise_visible: Any = None,
 ) -> list[dict[str, Any]]:
     """AND justifications require full authorization; never stitch partial ANDs."""
-    if not principal_can_see_all_and_parts:
-        return []
     usable = []
     for j in justifications:
+        premises = [str(p) for p in (j.get("premises") or []) if p]
         parts = j.get("and_parts") or j.get("required") or []
-        if parts and not all(bool(p.get("authorized")) for p in parts if isinstance(p, dict)):
+        if callable(premise_visible):
+            if premises and not all(bool(premise_visible(p)) for p in premises):
+                continue
+            if parts:
+                ids = []
+                for p in parts:
+                    if isinstance(p, dict):
+                        ids.append(p.get("id") or p.get("premise_id"))
+                    else:
+                        ids.append(p)
+                if ids and not all(bool(premise_visible(str(x))) for x in ids if x):
+                    continue
+        elif not principal_can_see_all_and_parts:
+            return []
+        elif parts and not all(bool(p.get("authorized")) for p in parts if isinstance(p, dict)):
             continue
         usable.append(j)
     return usable

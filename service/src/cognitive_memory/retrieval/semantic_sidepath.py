@@ -11,7 +11,36 @@ from __future__ import annotations
 
 from typing import Any
 
+from cognitive_memory.retrieval.embedding_adapter import (
+    degraded_receipt,
+    embedding_failure_reason,
+    resolve_embedding_provider,
+)
 from cognitive_memory.retrieval.semantic import SemanticScorer
+
+
+def _resolve_scorer(
+    scorer: SemanticScorer | None,
+) -> tuple[SemanticScorer, dict[str, Any] | None]:
+    if scorer is not None:
+        return scorer, None
+    provider, receipt = resolve_embedding_provider(None)
+    return SemanticScorer(provider), receipt
+
+
+def _safe_scores(
+    scorer: SemanticScorer,
+    receipt: dict[str, Any] | None,
+    query: str,
+    texts: list[str],
+) -> tuple[list[float], dict[str, Any] | None]:
+    try:
+        return [scorer.score(query, text) for text in texts], receipt
+    except Exception as exc:
+        if receipt is None or receipt.get("kind") != "external":
+            raise
+        fallback = degraded_receipt(receipt, embedding_failure_reason(exc))
+        return [SemanticScorer(None).score(query, text) for text in texts], fallback
 
 
 def assist_rerank(
@@ -23,12 +52,12 @@ def assist_rerank(
     content_key: str = "content",
 ) -> dict[str, Any]:
     """Blend semantic score into existing lexical totals. Does not drop FTS hits."""
-    scorer = scorer or SemanticScorer()
+    scorer, receipt = _resolve_scorer(scorer)
+    texts = [str(it.get(content_key) or it.get("surface") or "") for it in items]
+    sems, receipt = _safe_scores(scorer, receipt, query, texts)
     assisted: list[dict[str, Any]] = []
-    for it in items:
+    for it, sem in zip(items, sems):
         row = dict(it)
-        text = str(row.get(content_key) or row.get("surface") or "")
-        sem = scorer.score(query, text)
         score = dict(row.get("score") or {})
         lexical = float(score.get("total") or score.get("R") or 0.0)
         blended = SemanticScorer.blend(lexical, sem, weight=weight)
@@ -49,6 +78,7 @@ def assist_rerank(
         "authoritative": False,
         "assistive_only": True,
         "items": assisted,
+        "embedding": receipt,
         "note": "semantic_is_assistive_never_verification",
     }
 
@@ -64,13 +94,12 @@ def pool_suggest(
     id_key: str = "id",
 ) -> dict[str, Any]:
     """Scan a candidate pool by semantic similarity (side suggestions only)."""
-    scorer = scorer or SemanticScorer()
+    scorer, receipt = _resolve_scorer(scorer)
+    docs = [doc for doc in corpus if str(doc.get(content_key) or doc.get("surface") or "").strip()]
+    texts = [str(doc.get(content_key) or doc.get("surface") or "") for doc in docs]
+    sems, receipt = _safe_scores(scorer, receipt, query, texts)
     scored: list[dict[str, Any]] = []
-    for doc in corpus:
-        text = str(doc.get(content_key) or doc.get("surface") or "")
-        if not text.strip():
-            continue
-        sem = scorer.score(query, text)
+    for doc, text, sem in zip(docs, texts, sems):
         if sem < min_score:
             continue
         scored.append(
@@ -89,6 +118,7 @@ def pool_suggest(
         "authoritative": False,
         "assistive_only": True,
         "items": scored[: max(0, int(limit))],
+        "embedding": receipt,
         "note": "pool_suggestions_do_not_verify_claims",
     }
 

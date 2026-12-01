@@ -32,12 +32,13 @@ def classify_evolution(
     """
     s = max(0, int(supporting_count))
     c = max(0, int(counter_count))
+    if applicability_changed:
+        return ACCOMMODATION
     if c <= 0:
         return ASSIMILATION
     if c >= s:
         return CONFLICT
-    # applicability 改变意味着图式边界改变，属于顺应
-    return ACCOMMODATION if (applicability_changed or c > 0) else ASSIMILATION
+    return ACCOMMODATION
 
 
 @schema_transaction

@@ -33,7 +33,8 @@ class TmsStore:
     def __init__(self, db: Database) -> None:
         self.db = db
         self.db.ensure_schema()
-        self.engine = TruthMaintenanceEngine()
+        # Propagation budget is per engine instance and includes persisted beliefs.
+        self.engine = TruthMaintenanceEngine(max_nodes=100_000, max_depth=32)
         with db.exclusive() as conn:
             for row in conn.execute("SELECT * FROM tms_justifications"):
                 just = Justification(

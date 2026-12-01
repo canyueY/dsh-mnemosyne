@@ -59,6 +59,7 @@ class Database:
             "tms_beliefs": {"node_id", "status", "home_bank_id", "belief_instance_id"},
             "tms_justifications": {"id", "conclusion_id", "home_bank_id"},
             "agent_grants": {"id", "revision"},
+            "change_permits": {"permit_id", "grant_revision", "receipt_sha256", "request_sha256", "authority_json"},
         }
         for table, columns in required.items():
             if table not in tables:
@@ -82,6 +83,10 @@ class Database:
                 return []
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             applied = {r[0] for r in conn.execute("SELECT id FROM schema_migrations")} if "schema_migrations" in tables else set()
+            known = {mid for mid, _ in MIGRATIONS}
+            newer = sorted(applied - known)
+            if newer:
+                raise StartupReadOnlyError("schema_newer:" + newer[0])
             pending = [mid for mid, _ in MIGRATIONS if mid not in applied]
             if pending and tables:
                 if conn.in_transaction:

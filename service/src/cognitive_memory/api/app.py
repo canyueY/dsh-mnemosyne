@@ -10,6 +10,7 @@ from typing import Any, Callable
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
+from cognitive_memory.governance import http_write_permits as http_permits
 from cognitive_memory.governance.access import AccessContext, make_access_dep, resolve_access
 from cognitive_memory.storage.startup_mode import StartupReadOnlyError, rejection_for_request
 
@@ -506,24 +507,18 @@ def create_app(
 
     @app.post(f"{pref}/agents/{{agent_id}}/grants")
     def agents_issue_grant(
-        agent_id: str, body: dict[str, Any], _: None = Depends(require_token)
+        agent_id: str, request: Request, body: dict[str, Any], _: None = Depends(require_token)
     ) -> dict[str, Any]:
+        from cognitive_memory.governance.remaining_operations import normalize
         from cognitive_memory.identity import AgentAccessError, issue_grant
 
         try:
-            return issue_grant(
-                service.db,
-                agent_id,
-                permissions=list(body.get("permissions") or ["memory.read"]),
-                banks=list(body.get("banks") or ["personal"]),
-                expires_in_sec=body.get("expires_in_sec", 86400 * 30),
-                consent=dict(body.get("consent") or {"user_consent": True}),
-                rotate_token=bool(body.get("rotate_token", True)),
+            return http_permits.apply(
+                service, request, "grant.issue", agent_id, body,
+                lambda _: issue_grant(service.db, agent_id, **normalize("grant.issue", body)),
             )
         except AgentAccessError as exc:
-            raise HTTPException(
-                status_code=400, detail={"code": exc.code, "message": str(exc)}
-            ) from exc
+            raise HTTPException(400, detail={"code": exc.code}) from exc
 
     @app.get(f"{pref}/agents/grants")
     def agents_list_grants(
@@ -536,12 +531,16 @@ def create_app(
 
     @app.post(f"{pref}/agents/{{agent_id}}/revoke")
     def agents_revoke(
-        agent_id: str, body: dict[str, Any] | None = None, _: None = Depends(require_token)
+        agent_id: str, request: Request, body: dict[str, Any] | None = None,
+        _: None = Depends(require_token),
     ) -> dict[str, Any]:
         from cognitive_memory.identity import revoke_grant
 
-        body = body or {}
-        return revoke_grant(service.db, agent_id, reason=str(body.get("reason") or ""))
+        payload = body or {}
+        return http_permits.apply(
+            service, request, "grant.revoke", agent_id, payload,
+            lambda _: revoke_grant(service.db, agent_id, reason=str(payload.get("reason") or "")),
+        )
 
     @app.post(f"{pref}/agents/check")
     def agents_check(body: dict[str, Any], _: None = Depends(require_token)) -> dict[str, Any]:
@@ -694,18 +693,28 @@ def create_app(
             )
         return {"ok": True, "evidence": ev}
 
+    @app.post(f"{pref}/write-permits")
+    def issue_write_permit(request: Request, body: http_permits.IssueIn,
+                           _: None = Depends(require_token)) -> dict[str, Any]:
+        return http_permits.issue(service, request, body)
+
+    @app.get(f"{pref}/write-permits/{{permit_id}}/receipt")
+    def read_write_permit(permit_id: str, request: Request) -> dict[str, Any]:
+        return http_permits.read(service, request, permit_id)
+
     @app.post(f"{pref}/evidences/{{evidence_id}}/assessment")
     def evidence_assessment(
-        evidence_id: str, body: dict[str, Any],
+        evidence_id: str, request: Request, body: dict[str, Any],
         access: AccessContext = Depends(make_access_dep(permission="memory.admin", resource="evidences.assess")),
     ) -> dict[str, Any]:
         if not access.is_node_admin:
             raise HTTPException(status_code=403, detail={"code":"node_admin_required"})
         from cognitive_memory.evidence.object_store import EvidenceObjectStore
-        return EvidenceObjectStore(service.db).assess(
-            evidence_id, state=str(body.get("state") or "unverified"),
-            actor=access.actor_id, provenance_chain=body.get("provenance_chain"),
-        )
+        return http_permits.apply(service, request, "evidence.assess", evidence_id, body,
+            lambda actor: EvidenceObjectStore(service.db).assess(
+                evidence_id, state=str(body.get("state") or "unverified"),
+                actor=actor, provenance_chain=body.get("provenance_chain"),
+            ), access=access)
 
     @app.post(f"{pref}/evidences/independence")
     def evidences_independence(
@@ -816,20 +825,43 @@ def create_app(
     ) -> dict[str, Any]:
         """统一检索：Planner → 召回/过滤/排序；结果态含 NOT_NEEDED/FAILED。"""
         from cognitive_memory.retrieval.pipeline import run_retrieve
+        from cognitive_memory.retrieval.result import finalize_retrieval
         from cognitive_memory.scenario.store import ScenarioStore
+
+        def _denied(detail: str) -> dict[str, Any]:
+            return finalize_retrieval({
+                "ok": False,
+                "status": "NOT_NEEDED",
+                "detail": detail,
+                "context_status": "unavailable",
+                "items": [],
+                "fragments": [],
+                "count": 0,
+                "brief": "",
+                "token_estimate": 0,
+                "retrieval_ready": False,
+                "note": detail,
+            })
 
         header_tid = (request.headers.get("x-task-context-id") or "").strip()
         tid = header_tid or str(body.task_context_id or "").strip()
         scn = ScenarioStore(service.db)
         ctx = scn.get_task_context(tid) if tid else None
-        if ctx is None and not access.is_node_admin:
-            return {
-                "ok": False,
-                "status": "NOT_NEEDED",
-                "detail": "scenario_required",
-                "items": [],
-                "note": "no_default_global_context",
-            }
+        if not access.is_node_admin:
+            denial = scn.bind_task_context(access, ctx)
+            if denial:
+                return _denied(denial)
+        from cognitive_memory.context.request import request_context
+        from cognitive_memory.retrieval.packing import pack_snapshot
+
+        req_ctx = request_context(
+            access,
+            request_id=(request.headers.get("x-request-id") or "").strip(),
+            task_context_id=tid,
+            token_budget=body.token_budget,
+            experience_refs=list(body.experience_refs or []),
+            strategy_refs=list(body.strategy_refs or []),
+        )
         pack = run_retrieve(
             service,
             query=body.query,
@@ -845,14 +877,45 @@ def create_app(
             token_budget=body.token_budget,
             types=body.types,
             domain=body.domain,
+            scene_id=body.scene_id,
+            scene_version=body.scene_version,
+            banks=None if access.is_node_admin else list(access.banks or []),
         )
+        pack["request"] = req_ctx.to_dict()
         if ctx is None:
             pack["scope"] = "node_admin_unscoped_not_scenario"
-            return pack
-        gated = scn.filter_items(pack.get("items") or [], ctx)
+            return finalize_retrieval(pack)
+        gated = scn.filter_items(
+            pack.get("items") or [],
+            ctx,
+            grant_banks=None if access.is_node_admin else list(access.banks or []),
+        )
+        if gated.get("ok") is False:
+            return _denied(str(gated.get("detail") or "scenario_required"))
         pack["items"] = gated.get("items") or []
+        packed = pack_snapshot(
+            pack["items"],
+            token_budget=body.token_budget
+            if body.token_budget is not None
+            else int(getattr(service, "context_token_budget", 1200) or 1200),
+        )
+        if pack["items"] and packed.get("fits") is False and not packed.get("fragments"):
+            pack["items"] = []
+            pack["count"] = 0
+            pack["fragments"] = []
+            pack["brief"] = ""
+            pack["token_estimate"] = 0
+            pack["retrieval_ready"] = False
+            pack["status"] = "CONTEXT_UNAVAILABLE"
+            pack["detail"] = "budget_insufficient"
+            pack["context_status"] = "unavailable"
+        else:
+            pack["fragments"] = packed["fragments"]
+            pack["brief"] = "" if packed.get("brief") is None else str(packed.get("brief"))
+            pack["token_estimate"] = 0 if packed.get("token_estimate") is None else int(packed["token_estimate"])
+            pack["count"] = len(pack["items"])
         pack["scenario_gate"] = {k: gated[k] for k in gated if k != "items"}
-        return pack
+        return finalize_retrieval(pack)
 
     @app.post(f"{pref}/tasks")
     def create_task(body: TaskCreateIn, _: None = Depends(require_token)) -> dict[str, Any]:
@@ -951,14 +1014,18 @@ def create_app(
 
     @app.post(f"{pref}/conflicts/{{case_id}}/commit")
     def conflicts_commit(
-        case_id: str,
+        case_id: str, request: Request,
         body: dict[str, Any],
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="conflicts.commit")),
     ) -> dict[str, Any]:
         payload = dict(body or {})
         confirm = bool(payload.pop("confirm", False))
-        actor = access.actor_id if not access.is_node_admin else str(payload.pop("actor", None) or access.actor_id)
-        result = _conflict_gov().commit(case_id, payload, actor=actor, confirm=confirm)
+        payload.pop("actor", None)
+        if not confirm:
+            result = _conflict_gov().commit(case_id, payload, actor=access.actor_id, confirm=False)
+        else:
+            result = http_permits.apply(service, request, "conflict.commit", case_id, payload,
+                lambda actor: _conflict_gov().commit(case_id, payload, actor=actor, confirm=True, rescan=False), access=access)
         if not result.get("ok"):
             code = 400 if result.get("detail") != "version_conflict" else 409
             if result.get("detail") == "conflict_not_found":
@@ -968,13 +1035,16 @@ def create_app(
 
     @app.post(f"{pref}/conflicts/{{case_id}}/rollback")
     def conflicts_rollback(
-        case_id: str,
+        case_id: str, request: Request,
         body: dict[str, Any],
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="conflicts.rollback")),
     ) -> dict[str, Any]:
         payload = dict(body or {})
-        actor = access.actor_id if not access.is_node_admin else str(payload.get("actor") or access.actor_id)
-        result = _conflict_gov().rollback_last(case_id, actor=actor, confirm=bool(payload.get("confirm")))
+        if not payload.get("confirm"):
+            result = _conflict_gov().rollback_last(case_id, actor=access.actor_id, confirm=False)
+        else:
+            result = http_permits.apply(service, request, "conflict.rollback", case_id, {},
+                lambda actor: _conflict_gov().rollback_last(case_id, actor=actor, confirm=True), access=access)
         if not result.get("ok"):
             raise HTTPException(status_code=400, detail=result)
         return result
@@ -1090,21 +1160,25 @@ def create_app(
 
     @app.post(f"{pref}/changes/plans/{{plan_id}}/apply")
     def changes_plans_apply(
-        plan_id: str,
+        plan_id: str, request: Request,
         body: ChangePlanApplyIn,
         _: None = Depends(require_token),
     ) -> dict[str, Any]:
         from cognitive_memory.cognition.change_plan import apply_change_plan
 
     
-        return apply_change_plan(service, plan_id, confirm=bool(body.confirm))
+        if not body.confirm:
+            return apply_change_plan(service, plan_id, confirm=False)
+        return http_permits.apply(service, request, "change_plan.apply", plan_id, {},
+                                  lambda _: apply_change_plan(service, plan_id, confirm=True))
 
 
     @app.post(f"{pref}/changes/plans/{{plan_id}}/rollback")
-    def changes_plans_rollback(plan_id: str, _: None = Depends(require_token)) -> dict[str, Any]:
+    def changes_plans_rollback(plan_id: str, request: Request, _: None = Depends(require_token)) -> dict[str, Any]:
         from cognitive_memory.cognition.change_plan import rollback_change_plan
 
-        return rollback_change_plan(service, plan_id)
+        return http_permits.apply(service, request, "change_plan.rollback", plan_id, {},
+                                  lambda _: rollback_change_plan(service, plan_id))
 
     @app.post(f"{pref}/interests/trends")
     def interests_trends(body: PatternScanIn, _: None = Depends(require_token)) -> dict[str, Any]:
@@ -1352,7 +1426,7 @@ def create_app(
             make_access_dep(permission="memory.write", resource="claims.transition")
         ),
     ) -> dict[str, Any]:
-        return _claim_store().transition(
+        result = _claim_store().transition(
             claim_id,
             body.target_status,
             expected_version=body.expected_version,
@@ -1362,6 +1436,9 @@ def create_app(
             replacement_claim_id=body.replacement_claim_id,
             confidence=body.confidence,
         )
+        if not result.get("ok") and result.get("detail") == "version_conflict":
+            raise HTTPException(status_code=409, detail=result)
+        return result
 
     @app.get(f"{pref}/claims/{{claim_id}}/as-of")
     def claim_as_of(claim_id: str, at: str,
@@ -1475,49 +1552,45 @@ def create_app(
         )
 
     @app.post(f"{pref}/claims/{{claim_id}}/redirect")
-    @claim_mutation
     def claims_redirect(
-        claim_id: str,
+        claim_id: str, request: Request,
         body: ClaimRedirectIn,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="claims.redirect")
         ),
     ) -> dict[str, Any]:
-        _ = access
-        return _claim_store().redirect(claim_id, body.target_id, reason=body.reason)
+        return http_permits.apply(
+            service, request, "claim.redirect", claim_id, body.model_dump(),
+            lambda _: _claim_store().redirect(claim_id, body.target_id, reason=body.reason),
+            access=access,
+        )
 
     @app.post(f"{pref}/claims/{{claim_id}}/merge")
-    @claim_mutation
     def claims_merge(
-        claim_id: str,
+        claim_id: str, request: Request,
         body: ClaimMergeIn,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="claims.merge")
         ),
     ) -> dict[str, Any]:
-        _ = access
-        return _claim_store().merge(
-            claim_id,
-            body.target_id,
-            reason=body.reason,
-            move_evidence=body.move_evidence,
+        return http_permits.apply(
+            service, request, "claim.merge", claim_id, body.model_dump(),
+            lambda _: _claim_store().merge(claim_id, body.target_id, reason=body.reason, move_evidence=body.move_evidence),
+            access=access,
         )
 
     @app.post(f"{pref}/claims/{{claim_id}}/split")
-    @claim_mutation
     def claims_split(
-        claim_id: str,
+        claim_id: str, request: Request,
         body: ClaimSplitIn,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="claims.split")
         ),
     ) -> dict[str, Any]:
-        _ = access
-        return _claim_store().split(
-            claim_id,
-            body.parts,
-            reason=body.reason,
-            bank_id=body.bank_id,
+        return http_permits.apply(
+            service, request, "claim.split", claim_id, body.model_dump(),
+            lambda _: _claim_store().split(claim_id, body.parts, reason=body.reason, bank_id=body.bank_id),
+            access=access,
         )
 
     @app.post(f"{pref}/claims/{{claim_id}}/relations")
@@ -1533,47 +1606,21 @@ def create_app(
 
     @app.post(f"{pref}/fault/pipeline")
     def fault_pipeline(
-        body: FaultPipelineIn,
+        request: Request, body: FaultPipelineIn,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="fault.pipeline")
         ),
     ) -> dict[str, Any]:
         from cognitive_memory.fault.pipeline import run_fault_pipeline
 
-        _ = access
+        if not body.apply_tombstone_repair:
+            return run_fault_pipeline(service.db, claim_id=body.claim_id, run_regression=body.run_regression)
 
-        def _repair() -> dict[str, Any]:
-            # Safe repair: if redirect missing tombstone lifecycle, force superseded
-            store = _claim_store()
-            claim = store.get(body.claim_id, follow_redirect=False)
-            if not claim:
-                return {"ok": False, "detail": "claim_not_found"}
-            if claim.get("redirects_to") and claim.get("lifecycle") not in (
-                "superseded",
-                "invalidated",
-            ):
-                return store.redirect(
-                    body.claim_id,
-                    str(claim["redirects_to"]),
-                    reason="fault_repair_tombstone",
-                )
-            if (
-                claim.get("verification_status") == "verified"
-                and claim.get("lifecycle") != "verified"
-            ):
-                return store.transition(
-                    body.claim_id,
-                    "verified",
-                    reason="fault_repair_lifecycle_align",
-                    actor=access.actor_id,
-                )
-            return {"ok": True, "detail": "no_auto_repair_applied"}
-
-        return run_fault_pipeline(
-            service.db,
-            claim_id=body.claim_id,
-            patch_fn=_repair if body.apply_tombstone_repair else None,
-            run_regression=body.run_regression,
+        return http_permits.apply(
+            service, request, "fault.repair", body.claim_id, {"run_regression": body.run_regression},
+            lambda _: run_fault_pipeline(
+                service.db, claim_id=body.claim_id, auto_repair=True, run_regression=body.run_regression
+            ), access=access,
         )
 
     def _fault_store():
@@ -1611,23 +1658,20 @@ def create_app(
         return {"ok": True, "fault": case, "note": "created_open_pipeline_not_run"}
 
     @app.post(f"{pref}/claims/{{claim_id}}/verify")
-    @claim_mutation
     def claims_verify(
-        claim_id: str,
+        claim_id: str, request: Request,
         body: ClaimVerifyIn,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="claims.verify")
         ),
     ) -> dict[str, Any]:
-        return _claim_store().submit_verified(
-            claim_id,
-            evidence_refs=body.evidence_refs,
-            actor=access.actor_id if not access.is_node_admin else (body.actor or access.actor_id),
-            authorized=True,
-            evidence_still_valid=body.evidence_still_valid,
-            principal=None if access.is_node_admin else access.to_security_context(),
-            expected_version=body.expected_version,
-        )
+        return http_permits.apply(service, request, "claim.verify", claim_id, body.model_dump(),
+            lambda actor: _claim_store().submit_verified(
+                claim_id, evidence_refs=body.evidence_refs, actor=actor, authorized=True,
+                evidence_still_valid=body.evidence_still_valid,
+                principal=None if access.is_node_admin else access.to_security_context(),
+                expected_version=body.expected_version,
+            ), access=access)
 
     @app.post(f"{pref}/claims/semantic-suggest")
     def claims_semantic_suggest(
@@ -1848,7 +1892,7 @@ def create_app(
 
     @app.post(f"{pref}/strategies/{{strategy_id}}/activate")
     def strategy_activate(
-        strategy_id: str,
+        strategy_id: str, request: Request,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="strategy.activate")
         ),
@@ -1856,11 +1900,12 @@ def create_app(
         from cognitive_memory.strategy.strategy_store import StrategyStore
 
         _ = access
-        return StrategyStore(service.db).activate(strategy_id)
+        return http_permits.apply(service, request, "strategy.activate", strategy_id, {},
+            lambda _: StrategyStore(service.db).activate(strategy_id), access=access)
 
     @app.post(f"{pref}/strategies/{{strategy_id}}/retire")
     def strategy_retire(
-        strategy_id: str,
+        strategy_id: str, request: Request,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="strategy.retire")
         ),
@@ -1868,7 +1913,8 @@ def create_app(
         from cognitive_memory.strategy.strategy_store import StrategyStore
 
         _ = access
-        return StrategyStore(service.db).retire(strategy_id)
+        return http_permits.apply(service, request, "strategy.retire", strategy_id, {},
+            lambda _: StrategyStore(service.db).retire(strategy_id), access=access)
 
     @app.post(f"{pref}/strategies/propensity")
     def strategy_propensity(
@@ -2060,7 +2106,7 @@ def create_app(
 
     @app.post(f"{pref}/knowledge/{{knowledge_id}}/status")
     def knowledge_status(
-        knowledge_id: str,
+        knowledge_id: str, request: Request,
         body: KnowledgeStatusIn,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="knowledge.status")
@@ -2069,7 +2115,24 @@ def create_app(
         from cognitive_memory.knowledge.store import KnowledgeStore
 
         _ = access
-        return KnowledgeStore(service.db).set_status(knowledge_id, body.status)
+        return http_permits.apply(service, request, "knowledge.status", knowledge_id, body.model_dump(),
+            lambda _: KnowledgeStore(service.db).set_status(knowledge_id, body.status), access=access)
+
+    @app.post(f"{pref}/knowledge/activate-eligible")
+    def knowledge_activate_eligible(
+        body: dict[str, Any] = Body(default_factory=dict),
+        access: AccessContext = Depends(
+            make_access_dep(permission="memory.write", resource="knowledge.activate_eligible")
+        ),
+    ) -> dict[str, Any]:
+        from cognitive_memory.knowledge.store import KnowledgeStore
+
+        _ = access
+        if not access.is_node_admin:
+            raise HTTPException(status_code=403, detail="node_admin_required")
+        if body.get("confirm"):
+            return {"ok":False,"detail":"target_scoped_permits_required"}
+        return KnowledgeStore(service.db).activate_eligible(confirm=False)
 
     @app.post(f"{pref}/knowledge/batch-from-memories")
     def knowledge_batch_from_memories(
@@ -2149,18 +2212,16 @@ def create_app(
 
     @app.post(f"{pref}/schemas/plans/{{plan_id}}/apply")
     def schemas_plans_apply(
-        plan_id: str,
+        plan_id: str, request: Request,
         body: CognitiveChangePlanApplyIn,
         _: None = Depends(require_token),
     ) -> dict[str, Any]:
         from cognitive_memory.cognition.schema_ops import apply_cognitive_change_plan
 
-        return apply_cognitive_change_plan(
-            service,
-            plan_id,
-            confirm=bool(body.confirm),
-            preview=bool(getattr(body, "preview", False)),
-        )
+        if not body.confirm or body.preview:
+            return apply_cognitive_change_plan(service, plan_id, confirm=False, preview=True)
+        return http_permits.apply(service, request, "schema.apply", plan_id, {},
+            lambda _: apply_cognitive_change_plan(service, plan_id, confirm=True))
 
     @app.get(f"{pref}/schemas/{{schema_id}}")
     def schemas_get(schema_id: str, _: None = Depends(require_token)) -> dict[str, Any]:
@@ -2179,6 +2240,8 @@ def create_app(
     ) -> dict[str, Any]:
         from cognitive_memory.cognition.schema_ops import assimilate_schema
 
+        if body.confirm and not body.preview:
+            raise HTTPException(409, detail={"code": "scoped_schema_plan_required"})
         return assimilate_schema(
             service,
             schema_id,
@@ -2196,6 +2259,8 @@ def create_app(
     ) -> dict[str, Any]:
         from cognitive_memory.cognition.schema_network import split_schema
 
+        if body.get("confirm") and not body.get("preview"):
+            raise HTTPException(409, detail={"code": "scoped_schema_plan_required"})
         return split_schema(
             service,
             schema_id,
@@ -2209,6 +2274,8 @@ def create_app(
     def schemas_merge(body: dict[str, Any], _: None = Depends(require_token)) -> dict[str, Any]:
         from cognitive_memory.cognition.schema_network import merge_schemas
 
+        if body.get("confirm") and not body.get("preview"):
+            raise HTTPException(409, detail={"code": "scoped_schema_plan_required"})
         return merge_schemas(
             service,
             list(body.get("schema_ids") or []),
@@ -2232,6 +2299,8 @@ def create_app(
     ) -> dict[str, Any]:
         from cognitive_memory.cognition.schema_ops import accommodate_schema
 
+        if body.confirm and not body.preview:
+            raise HTTPException(409, detail={"code": "scoped_schema_plan_required"})
         return accommodate_schema(
             service,
             schema_id,
@@ -2866,14 +2935,13 @@ def create_app(
 
     @app.post(f"{pref}/cognition/executions/{{proposal_id}}/adopt")
     def cognition_execution_adopt(
-        proposal_id: str,
+        proposal_id: str, request: Request,
         access: AccessContext = Depends(
             make_access_dep(permission="memory.write", resource="cognition.executions.adopt")
         ),
     ) -> dict[str, Any]:
-        result = _exec_store().adopt_runtime(proposal_id)
-        result["_actor"] = access.actor_id
-        return result
+        return http_permits.apply(service, request, "execution.adopt", proposal_id, {},
+            lambda actor: {**_exec_store().adopt_runtime(proposal_id), "_actor": actor}, access=access)
 
     @app.post(f"{pref}/cognition/executions/{{proposal_id}}/confirm")
     def cognition_execution_confirm(
@@ -2928,12 +2996,18 @@ def create_app(
         return _loops().evaluate(update_id)
 
     @app.post(f"{pref}/cognition/learning-updates/{{update_id}}/apply")
-    def cognitive_apply(update_id: str, confirm: bool = False, _: None = Depends(require_token)):
-        return _loops().apply(update_id, confirm=confirm)
+    def cognitive_apply(update_id: str, request: Request, confirm: bool = False, _: None = Depends(require_token)):
+        if not confirm:
+            return _loops().apply(update_id, confirm=False)
+        return http_permits.apply(service, request, "learning.apply", update_id, {},
+            lambda _: _loops().apply(update_id, confirm=True))
 
     @app.post(f"{pref}/cognition/learning-updates/{{update_id}}/rollback")
-    def cognitive_rollback(update_id: str, confirm: bool = False, _: None = Depends(require_token)):
-        return _loops().rollback(update_id, confirm=confirm)
+    def cognitive_rollback(update_id: str, request: Request, confirm: bool = False, _: None = Depends(require_token)):
+        if not confirm:
+            return _loops().rollback(update_id, confirm=False)
+        return http_permits.apply(service, request, "learning.rollback", update_id, {},
+            lambda _: _loops().rollback(update_id, confirm=True))
 
     @app.post(f"{pref}/cognition/profile-hypotheses")
     def cognitive_profile(body: ProfileHypothesis, _: None = Depends(require_token)):
