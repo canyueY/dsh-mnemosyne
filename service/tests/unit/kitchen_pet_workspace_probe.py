@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-desktop = next(parent for parent in Path(__file__).resolve().parents if (parent / "Murasame").is_dir())
+desktop = Path(os.environ["MNEMOSYNE_TEST_DESKTOP_ROOT"]).resolve()
 sys.path.insert(0, str(desktop))
 sys.path.insert(0, str(desktop / "tools"))
 

@@ -66,7 +66,7 @@ class IsolatedHostChainTests(unittest.TestCase):
         self.db.close()
         self.tmp.cleanup()
 
-    def test_typescript_dsh_pet_and_workspace_hit_the_same_node(self) -> None:
+    def _probe_env(self) -> dict[str, str]:
         env = os.environ.copy()
         env["K1_BASE_URL"] = self.base
         env["K1_TOKEN"] = "node-token"
@@ -74,6 +74,10 @@ class IsolatedHostChainTests(unittest.TestCase):
         env["K1_AGENT_TOKEN"] = self.agent_token
         env["K1_TASK"] = self.task_id
         env["PYTHONIOENCODING"] = "utf-8"
+        return env
+
+    def test_typescript_and_dsh_hit_the_same_node(self) -> None:
+        env = self._probe_env()
         env["DSH_TOOLS_PATH"] = str(Path(__file__).with_name("fake-define-tool.mjs"))
         probe = Path(__file__).with_name("kitchen_host_probe.mjs")
         completed = subprocess.run(
@@ -104,10 +108,17 @@ class IsolatedHostChainTests(unittest.TestCase):
         self.assertEqual(report["tool"]["count"], 1)
         self.assertIn("铁锅", report["tool"]["brief"])
 
-        desktop = next(parent for parent in Path(__file__).resolve().parents if (parent / "Murasame").is_dir())
-        host_python = desktop / ".venv" / "Scripts" / "python.exe"
-        host_env = os.environ.copy()
-        host_env.update(env)
+    @unittest.skipUnless(
+        os.environ.get("MNEMOSYNE_TEST_DESKTOP_ROOT"),
+        "requires an external MurasamePet checkout and its .venv",
+    )
+    def test_pet_and_workspace_hit_the_same_node(self) -> None:
+        desktop = Path(os.environ["MNEMOSYNE_TEST_DESKTOP_ROOT"]).resolve()
+        host_python = desktop / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        self.assertTrue((desktop / "Murasame").is_dir(), f"Murasame package missing from {desktop}")
+        self.assertTrue(host_python.is_file(), f"Host interpreter missing: {host_python}")
+        host_env = self._probe_env()
+        host_env["MNEMOSYNE_TEST_DESKTOP_ROOT"] = str(desktop)
         host_env["K1_QUERY"] = "宿主记录"
         host_env["K1_DATA_DIR"] = self.tmp.name
         host_probe = Path(__file__).with_name("kitchen_pet_workspace_probe.py")

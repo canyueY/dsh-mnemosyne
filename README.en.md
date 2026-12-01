@@ -25,8 +25,9 @@ pip install -e ".[dev]"
 
 ### 2. Run Automated Tests & Isolated Verification
 ```bash
-# Python service test suite (951 tests)
-cd service
+# From service/, build the SDK before running the cross-language tests
+npm --prefix sdk-ts ci
+npm --prefix sdk-ts run build
 python -m pytest tests -q
 
 # Isolated temporary-bank verification scripts (never touch personal data)
@@ -37,8 +38,12 @@ python scripts/verify_theory_loops.py
 cd ..
 npm run check
 npm test
-npx tsc --noEmit -p service/sdk-ts/tsconfig.json
+node --test service/sdk-ts/test/retrieve.test.mjs
 ```
+
+The pet and Workspace bridge test uses a separate MurasamePet checkout with its
+own `.venv`. Set `MNEMOSYNE_TEST_DESKTOP_ROOT` to that checkout's absolute path to
+enable the test against a temporary loopback service.
 
 ### 3. CLI Entry Points
 Once installed, the Python package exposes:
