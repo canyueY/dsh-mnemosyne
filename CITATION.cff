@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use Mnemosyne in your research, please cite the software release you used."
+type: software
+title: "Mnemosyne: Personal Cognitive Infrastructure"
+authors:
+  - family-names: canyueY
+repository-code: "https://github.com/canyueY/dsh-mnemosyne"
+abstract: >-
+  Mnemosyne is a local-first cognitive memory system for AI agents. It includes
+  a standalone Python service and SQLite-backed Memory Bank, a DeepSeek Harness
+  adapter, and Python and TypeScript clients.
+keywords:
+  - cognitive memory
+  - AI agents
+  - local-first software
