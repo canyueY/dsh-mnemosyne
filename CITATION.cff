@@ -1,6 +1,9 @@
 cff-version: 1.2.0
-message: "If you use Mnemosyne in your research, please cite the software release you used."
+message: "To cite the research-20261202 snapshot in a paper, use the version DOI listed below."
 type: software
+version: research-20261202
+doi: 10.5281/zenodo.24723977
+commit: 07a8c1f60d8c66bf822113d26ac266c1dc13b61f
 title: "Mnemosyne: Personal Cognitive Infrastructure"
 authors:
   - family-names: canyueY

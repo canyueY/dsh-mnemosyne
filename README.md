@@ -1,5 +1,9 @@
 # Mnemosyne 2.0
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723977.svg)](https://doi.org/10.5281/zenodo.24723977)
+
+论文引用 `research-20261202` 研究快照时，请使用版本 DOI [10.5281/zenodo.24723977](https://doi.org/10.5281/zenodo.24723977)。引用元数据见 [CITATION.cff](CITATION.cff)。
+
 2026-11-01：按重构理论补全证据依赖、反馈隔离、有界任务与独立验收后的规则采用／回滚。接口、兼容变化和验证范围见 [理论实现报告](service/docs/2.0/THEORY_IMPLEMENTATION_2026_11_01.md)。
 
 本轮修复了权限、Verified、Claim 身份、迁移审批和 Trace 等审查问题，并新增本地接入/迁移闭环。实际验收与尚未完成的长期目标见 [实现补全报告](service/docs/2.0/AUDIT_REMEDIATION_2026_10_31.md)。

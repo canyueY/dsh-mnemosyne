@@ -1,5 +1,9 @@
 # Mnemosyne 2.0 (English Guide)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723977.svg)](https://doi.org/10.5281/zenodo.24723977)
+
+When citing the `research-20261202` research snapshot in a paper, use its version DOI [10.5281/zenodo.24723977](https://doi.org/10.5281/zenodo.24723977). See [CITATION.cff](CITATION.cff) for citation metadata.
+
 **Mnemosyne** is an open-source, local-first cognitive memory infrastructure for AI agents. Rather than treating conversation logs or vector retrieval hits as verified facts, Mnemosyne separates the execution core (`service/`, a standalone Python Node exposing REST and MCP interfaces) from the isolated data store (`Memory Bank`, backed by SQLite with Write-Ahead Logging), and ships a Node.js host adapter (`src/`) plus Python and TypeScript (`service/sdk-ts/`) SDKs.
 
 > **Repository Boundary**: `canyueY/dsh-mnemosyne` is the unified Mnemosyne 2.0 repository (`Apache-2.0`). `service/` contains the Python Cognitive Memory Node, REST/MCP APIs, and `sdk-ts/`; root `src/` + `package.json` provide the DeepSeek Harness (DSH) adapter; `legacy/dsh-plugin/` is an archived 0.2 plugin.
