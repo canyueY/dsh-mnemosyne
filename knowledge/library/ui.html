@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mnemosyne 文档检索</title>
+<style>
+:root{color-scheme:light;--bg:#fafafa;--panel:#ffffff;--sidebar:#ffffff;--soft:#f5f5f5;--line:#e5e3e3;--fg:#1f2429;--muted:#6b7075;--accent:#3d63de;--warn:#b25e0a;--bad:#c93d3d;--ok:#1f9154}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.6 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#app{display:grid;grid-template-columns:224px minmax(0,1fr) 320px;height:100vh}
+aside,#reader,#analysis{overflow:auto}
+aside{border-right:1px solid var(--line);background:var(--sidebar);padding:16px 12px}
+#reader{padding:24px 32px;max-width:1050px;background:var(--bg)}
+#analysis{border-left:1px solid var(--line);background:var(--sidebar);padding:16px}
+h1,h2,h3{line-height:1.3;color:var(--fg)} h1{font-size:18px;font-weight:600;margin:0 0 4px} h2{font-size:17px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:24px}
+h3{font-size:14px;color:var(--accent)} a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+.brand{font-weight:600;font-size:13px;letter-spacing:0}.sub{color:var(--muted);font-size:11px;margin:4px 0 14px}
+input,select,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+button{cursor:pointer;width:auto} button:hover{border-color:var(--accent);color:var(--accent)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row button{flex:0 0 auto}
+.tabs{display:flex;gap:6px;margin:12px 0}.tabs button{flex:1;background:transparent;color:var(--muted)}.tabs button.on{background:#ededeb;border-color:var(--line);color:var(--fg);font-weight:500}
+#results{margin-top:10px}.hit{padding:8px;border:1px solid transparent;border-radius:6px;cursor:pointer}.hit:hover,.hit.on{background:var(--bg-muted,#f5f5f5);border-color:var(--line)}
+.hit .t{font-weight:600;color:var(--fg)}.hit .m{color:var(--muted);font-size:12px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tag{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin:2px 4px 2px 0;background:#fafafa}
+.meta{color:var(--muted);font-size:12px;margin-bottom:16px}.pill{color:var(--ok)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px;overflow:auto}code{background:var(--soft);border:1px solid #e8e6e4;border-radius:4px;padding:1px 4px;font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;color:#2b3035}
+pre code{border:0;padding:0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:12.5px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft);color:var(--fg);font-weight:500}
+blockquote{border-left:3px solid var(--accent);margin:10px 0;padding:4px 12px;color:var(--muted);background:var(--panel)}
+.panelbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0;background:var(--panel)}
+.panelbox h4{margin:0 0 6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.small{font-size:12px;color:var(--muted)}.err{color:var(--bad)}.ok{color:var(--ok)}
+#analysis .item{padding:5px 0;border-bottom:1px dashed #e8e6e4;cursor:pointer;font-size:12.5px}
+#analysis .item:hover{color:var(--accent)}
+@media (max-width:1100px){#app{grid-template-columns:224px minmax(0,1fr)}#analysis{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand">文档检索</div>
+    <div class="sub">MNE 全链路知识库 · 自动索引</div>
+    <div class="row"><input id="q" placeholder="搜索记忆、检索、API、工具…"><button id="go">搜索</button></div>
+    <div class="tabs"><button id="tab-books" class="on">主题书</button><button id="tab-catalog">组件目录</button></div>
+    <div class="row"><select id="kind"><option value="">全部类型</option><option value="book">主题书</option><option value="service">服务组件</option><option value="test">测试</option><option value="existing-doc">既有文档</option></select></div>
+    <div id="results"></div>
+  </aside>
+  <main id="reader"><h1>文档检索</h1><p class="meta">选择左侧主题书，或搜索任意模块。</p><div class="panelbox"><h4>给 Agent 的入口</h4><div class="small">REST: <code>/api/search</code> · <code>/api/analyze</code> · <code>/api/graph</code><br>MCP: <code>knowledge/library/mcp_server.py</code><br>CLI: <code>knowledge/library/cli.py</code></div></div></main>
+  <section id="analysis"><h3>链路分析</h3><div id="analysis-body" class="small">打开一个组件后显示依赖、被依赖、测试、API/表。</div></section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+let current = null;
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function inline(s){
+  s=esc(s);
+  s=s.replace(/`([^`]+)`/g,'<code>$1</code>');
+  s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
+  return s;
+}
+function md(text){
+  text=text.replace(/\r/g,'');
+  const blocks=text.split(/```/);
+  let out='';
+  blocks.forEach((b,i)=>{
+    if(i%2===1) { out+='<pre><code>'+esc(b.replace(/^\w+\n/,''))+'</code></pre>'; return; }
+    const lines=b.split('\n'); let list=null, table=null;
+    for(let n=0;n<lines.length;n++){
+      let line=lines[n];
+      if(/^\|/.test(line)){
+        if(!table){ table=[]; }
+        table.push(line); continue;
+      }
+      if(table){ out+=renderTable(table); table=null; }
+      if(/^#{1,4}\s/.test(line)){ const lvl=line.match(/^(#{1,4})/)[1].length; out+=`<h${lvl}>${inline(line.replace(/^#+\s*/,''))}</h${lvl}>`; continue; }
+      if(/^>\s?/.test(line)){ out+='<blockquote>'+inline(line.replace(/^>\s?/,''))+'</blockquote>'; continue; }
+      if(/^[-*]\s+/.test(line)){ if(!list) out+='<ul>'; out+='<li>'+inline(line.replace(/^[-*]\s+/,''))+'</li>'; list=true; continue; }
+      if(list){ out+='</ul>'; list=null; }
+      if(/^\s*$/.test(line)){ continue; }
+      out+='<p>'+inline(line)+'</p>';
+    }
+    if(list) out+='</ul>'; if(table) out+=renderTable(table);
+  });
+  return out;
+}
+function renderTable(rows){
+  const clean=rows.map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+  if(clean.length<2) return '';
+  let out='<table><thead><tr>'+clean[0].map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>';
+  for(let i=1;i<clean.length;i++){ if(clean[i].every(c=>/^:?-+:?$/.test(c))) continue; out+='<tr>'+clean[i].map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>'; }
+  return out+'</tbody></table>';
+}
+const API_BASE = window.MNE_API_BASE || '';
+async function api(url){
+  const r=await fetch(API_BASE+url); const j=await r.json().catch(()=>({ok:false,error:'bad json'}));
+  if(!r.ok || j.ok===false) throw new Error(j.error||('HTTP '+r.status)); return j;
+}
+function hit(d){
+  const div=document.createElement('div'); div.className='hit'; div.dataset.path=d.path;
+  div.innerHTML=`<div class="t">${esc(d.title)}</div><div class="m">${esc(d.summary||d.snippet||'')}</div><span class="tag">${esc(d.kind||'')}</span><span class="tag">${esc(d.category||'')}</span>`;
+  div.onclick=()=>openDoc(d.path); return div;
+}
+async function loadBooks(){
+  $('#results').innerHTML='';
+  const j=await api('/api/books');
+  j.books.forEach(b=>$('#results').appendChild(hit(b)));
+}
+async function loadDocs(){
+  $('#results').innerHTML='';
+  const kind=$('#kind').value;
+  const j=await api('/api/docs?limit=120'+(kind?`&kind=${encodeURIComponent(kind)}`:''));
+  j.documents.forEach(d=>$('#results').appendChild(hit(d)));
+}
+async function search(){
+  const q=$('#q').value.trim(); if(!q){ loadBooks(); return; }
+  $('#results').innerHTML='<div class="small">搜索中…</div>';
+  try{
+    const j=await api('/api/search?q='+encodeURIComponent(q)+'&limit=40');
+    $('#results').innerHTML='';
+    if(!j.results.length) $('#results').innerHTML='<div class="small">没有结果。试试“检索 / 证据 / 工具 / DSH”。</div>';
+    j.results.forEach(d=>$('#results').appendChild(hit(d)));
+  }catch(e){ $('#results').innerHTML='<div class="err">'+esc(e.message)+'</div>'; }
+}
+async function openDoc(path){
+  current=path;
+  document.querySelectorAll('.hit').forEach(x=>x.classList.toggle('on',x.dataset.path===path));
+  try{
+    const j=await api('/api/doc?path='+encodeURIComponent(path));
+    const d=j.document;
+    $('#reader').innerHTML=`<h1>${esc(d.title)}</h1><div class="meta">${esc(d.path)} · ${esc(d.kind)} · ${esc(d.category)} · ${d.line_count||''} 行</div>`+md(d.body||'');
+    renderAnalysis(path);
+  }catch(e){ $('#reader').innerHTML='<div class="err">'+esc(e.message)+'</div>'; }
+}
+async function renderAnalysis(path){
+  const box=$('#analysis-body');
+  box.innerHTML='<div class="small">分析中…</div>';
+  try{
+    const j=await api('/api/analyze?path='+encodeURIComponent(path));
+    if(!j.ok) throw new Error(j.error||'analyze failed');
+    let h='';
+    h+=`<div class="panelbox"><h4>组件</h4><div>${esc(j.document.title)}</div><div class="small">${esc(j.document.summary||'')}</div></div>`;
+    h+=`<div class="panelbox"><h4>依赖 (${(j.dependencies||[]).length})</h4>`+(j.dependencies||[]).slice(0,20).map(e=>`<div class="item" data-p="${esc(e.dst)}">→ ${esc(e.dst)}</div>`).join('')+'</div>';
+    h+=`<div class="panelbox"><h4>被依赖 (${(j.dependents||[]).length})</h4>`+(j.dependents||[]).slice(0,20).map(e=>`<div class="item" data-p="${esc(e.src)}">← ${esc(e.src)}</div>`).join('')+'</div>';
+    h+=`<div class="panelbox"><h4>测试 / 契约</h4><div class="small">routes: ${(j.routes||[]).length} · tables: ${(j.tables||[]).length} · tests: ${(j.tests||[]).length}</div>`;
+    h+=(j.tests||[]).slice(0,8).map(t=>`<div class="item" data-p="${esc(t)}">${esc(t)}</div>`).join('')+'</div>';
+    h+=`<div class="panelbox"><h4>分析清单</h4><ol>${(j.analysis_checklist||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`;
+    box.innerHTML=h;
+    box.querySelectorAll('.item').forEach(el=>el.onclick=()=>{ if(el.dataset.p) openDoc(el.dataset.p); });
+  }catch(e){ box.innerHTML='<div class="err">'+esc(e.message)+'</div>'; }
+}
+$('#go').onclick=search; $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+$('#tab-books').onclick=()=>{ $('#tab-books').classList.add('on'); $('#tab-catalog').classList.remove('on'); loadBooks(); };
+$('#tab-catalog').onclick=()=>{ $('#tab-catalog').classList.add('on'); $('#tab-books').classList.remove('on'); loadDocs(); };
+$('#kind').onchange=loadDocs;
+loadBooks();
+</script>
+</body>
+</html>

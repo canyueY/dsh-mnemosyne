@@ -22,6 +22,10 @@ import {
   healthToolSpec,
   observeToolSpec,
   proposeToolSpec,
+  demonstrationToolSpec,
+  perceptionToolSpec,
+  predictionToolSpec,
+  retrieveToolSpec,
   searchToolSpec,
   selectAnswerToolSpec,
   taskToolSpec,
@@ -44,9 +48,9 @@ export {
   assertRunnableConfig,
 } from './settings.js';
 
-// No Config export. DSH 0.2.1-rc.5 through 0.2.2 treat a null Config as
-// present and then crash settings.describe on `'toJSON' in null`
-// (desktop welcome: Web RPC failed). Configure the plugin row instead.
+// No Config export. DSH 0.2.1-rc.5 treats a null Config as present and then
+// crashes settings.describe on `'toJSON' in null`. Plugin-row config is applied
+// below; see cordis.patch.yml.
 
 async function loadDefineTool() {
   try {
@@ -88,9 +92,9 @@ function contentText(content) {
 export async function apply(ctx, config = null) {
   // The loader passes the plugin-row config as the second argument. Do not read
   // ctx.config: DSH 0.2.1 treats it as an injected service and would leave the
-  // plugin pending when that service is absent. Do not call settings.describe
-  // during activation: that walk crashes the welcome page when any plugin
-  // publishes a null Config.
+  // plugin pending when that service is absent. Legacy settings-file values are
+  // merged inside resolvePluginConfig; the host settings service is never read
+  // during activation.
   const hasConfig = config !== null && config !== undefined;
   const fiberCfg = hasConfig && typeof config === 'object' && !Array.isArray(config) ? config : null;
   if (hasConfig) {
@@ -136,6 +140,7 @@ export async function apply(ctx, config = null) {
     dataDir: cfg.data_dir,
     python: cfg.python,
     token: cfg.token || process.env.DSH_MEMORY_TOKEN,
+    startupReadOnly: cfg.startup_read_only === true,
   });
 
   let client = null;
@@ -184,6 +189,53 @@ export async function apply(ctx, config = null) {
       async execute(args, exec) {
         const c = await ensureClient();
         return c.get(args.id, Boolean(args.include_evidence), { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...predictionToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        return c.registerPrediction({
+          target: args.target,
+          probability: args.probability,
+          metric: args.metric,
+          calibration_version: args.calibration_version,
+        }, { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...perceptionToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        const body = {};
+        for (const key of ['text', 'media_refs', 'scene_id', 'scene_version']) {
+          if (args[key] !== undefined && args[key] !== null && args[key] !== '') body[key] = args[key];
+        }
+        return c.createPerception(body, { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...demonstrationToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        return c.reproduceDemonstration(args.demonstration_id, {
+          reason: args.reason,
+          skill: args.skill,
+          authorized: args.authorized,
+          tool_receipt: args.tool_receipt,
+          task_id: args.task_id,
+        }, { signal: exec?.signal });
+      },
+    }),
+    defineTool({
+      ...retrieveToolSpec(),
+      async execute(args, exec) {
+        const c = await ensureClient();
+        const body = { query: args.query };
+        for (const key of ['force', 'limit', 'mode', 'token_budget', 'scene_id', 'scene_version', 'task_context_id']) {
+          if (args[key] !== undefined && args[key] !== null && args[key] !== '') body[key] = args[key];
+        }
+        return c.retrieve(body, { signal: exec?.signal });
       },
     }),
     defineTool({

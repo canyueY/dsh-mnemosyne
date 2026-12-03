@@ -57,13 +57,33 @@ class BackgroundRuntime:
         self.watermarks = ConsumerWatermarkStore(db)
         self._worker_id = f"dispatcher_{id(self) & 0xFFFF:x}"
         self._lease: dict[str, Any] | None = None
+        self._shallow_checked = 0.0
+        self._cycle_checked = 0.0
 
     def start(self) -> None:
+        if getattr(self.db, "startup_read_only", False):
+            from cognitive_memory.storage.startup_mode import StartupReadOnlyError
+
+            raise StartupReadOnlyError("dispatcher_forbidden")
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, name="cm-dispatcher", daemon=True)
         self._thread.start()
+
+    def maybe_cycle_review(self, *, limit: int = 40) -> dict[str, Any]:
+        """Bounded level-2 review. It never activates a strategy or writes Knowledge."""
+        if self._stop.is_set():
+            return {"ok": False, "detail": "cancelled", "strategy_activated": False, "skipped": True}
+        if int(limit) <= 0:
+            return {"ok": False, "detail": "budget_exhausted", "strategy_activated": False, "skipped": True}
+        from cognitive_memory.metacognition.loop import cycle_review
+        from cognitive_memory.metacognition.store import MetacogStore
+
+        out = cycle_review(MetacogStore(self.db), actor="dispatcher", min_cluster=2, limit=int(limit))
+        out["strategy_activated"] = False
+        out["skipped"] = not bool(out.get("hypotheses"))
+        return out
 
     def stop(self, timeout: float = 2.0) -> None:
         self._stop.set()
@@ -75,6 +95,13 @@ class BackgroundRuntime:
             try:
                 self.dispatch_outbox_once()
                 self.run_tasks_once()
+                if time.monotonic() - self._cycle_checked >= 60:
+                    self.maybe_cycle_review()
+                    self._cycle_checked = time.monotonic()
+                if time.monotonic() - self._shallow_checked >= 60:
+                    from cognitive_memory.memory.shallow import maintain
+                    maintain(self.service)
+                    self._shallow_checked = time.monotonic()
             except Exception as exc:  # noqa: BLE001
                 print(f"[dispatcher] loop error: {exc}", flush=True)
             self._stop.wait(self.poll_interval)

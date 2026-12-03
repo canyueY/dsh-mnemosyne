@@ -1,0 +1,25 @@
+{
+  "queries": 158,
+  "query_rows_equal": true,
+  "metrics_equal": true,
+  "metrics": {
+    "mrr_at_5": 0.8348039215686275,
+    "old_fact_false_recall_count": 10,
+    "old_fact_false_recall_rate": 1.0,
+    "old_fact_queries": 10,
+    "queries": 158,
+    "recall_at_5": 0.8897058823529411,
+    "scored_queries": 136,
+    "unseen_false_answer_proxy_count": 10,
+    "unseen_false_answer_proxy_rate": 1.0,
+    "unseen_queries": 10
+  },
+  "service_checkout_sha256": "fac3d4568ae351d1433d4164d2c4f618431e30511359cea0e42f27920845ec04",
+  "inputs": {
+    "engineering/mnemosyne-retrieval-benchmark-v1/benchmark.json": "81c2a4bf6a30dda617ef6a21668f166a637f0c825d17058ec673b8685cd8c73e",
+    "engineering/mnemosyne-retrieval-benchmark-v1/score_benchmark.py": "4b91d9d1b0387b128152d877604329951f655321a42d21938ec008653a3d281d",
+    "engineering/mnemosyne-retrieval-quality/ACCEPTANCE_CASES.json": "49846ed12e2d18cf279df0fd74e7b74152f757c11ee633d91bd5291e5d9a7ef2",
+    "service/tests/cognitive/fixtures/golden_samples.json": "295c762895e75c4e597f27e533b743c9d82cef0e9dddcbba2a9d76b660abdff7"
+  },
+  "cca7_replay_equal_excluding_wall_time": true
+}

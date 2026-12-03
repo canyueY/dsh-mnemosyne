@@ -1,0 +1,159 @@
+{
+  "scope": "temporary synthetic Bank",
+  "dry_run_sha256_before": "7e0af6a54aa627289dbad1ec5bcda9a92fd036759f3b8c0cad0adb4ecb0a9569",
+  "dry_run_sha256_after": "7e0af6a54aa627289dbad1ec5bcda9a92fd036759f3b8c0cad0adb4ecb0a9569",
+  "dry_run_database_unchanged": true,
+  "snapshotted_business_fields": [
+    "bank_id",
+    "confidence",
+    "content",
+    "created_at",
+    "expires_at",
+    "id",
+    "last_confirmed_at",
+    "metadata",
+    "source_ids",
+    "status",
+    "type"
+  ],
+  "rollback_all_business_fields_equal": true,
+  "status_after_apply": {
+    "mem_1a21d4ee2d576f1811127": "active",
+    "mem_1a21d4ee2e86cbe7af2d5": "candidate",
+    "mem_1a21d4ee2ee5349d26271": "candidate"
+  },
+  "preview": {
+    "bank": "personal",
+    "checked": 2,
+    "created_at": "2026-11-27T14:00:38.944281+00:00",
+    "cursor": "",
+    "digest": "2868e097d8f72c42b837f96b54c47ad0fa599e88bc4d75047bebff9c531f2f81",
+    "discard_policy": "no_batch_discard_authorized",
+    "elapsed_ms": 15,
+    "fail_limit": 2,
+    "failures": [],
+    "limit": 8,
+    "max_attempts": 3,
+    "phase": "preview",
+    "planned_discards": [],
+    "planned_promotions": [
+      {
+        "claim_id": "clm_4efeaebe6b41",
+        "claim_version": 3,
+        "evidence_ids": [
+          "evd_e0f63c07cf87"
+        ],
+        "expected_version": 1,
+        "from_status": "candidate",
+        "memory_id": "mem_1a21d4ee2d576f1811127",
+        "to_status": "active"
+      }
+    ],
+    "round_id": "consolidation_4a5f5e424f2c4c7da0638ab9963dd2b3",
+    "schema": 1,
+    "skip_reasons": {
+      "no_rule": 1
+    },
+    "stop": "finished",
+    "target": "429631c49ef616ee91bb78c64a85cbfafe645f6f2dd3daa9f7c86e84a87cc78f",
+    "timeout": 20.0
+  },
+  "apply": {
+    "applied_at": "2026-11-27T14:00:38Z",
+    "approval_requirement": "human",
+    "bank": "personal",
+    "change_id": "consolidation_4a5f5e424f2c4c7da0638ab9963dd2b3",
+    "change_type": "CONSOLIDATION_PROMOTION_ROUND",
+    "checked": 1,
+    "confidence": 0.0,
+    "created_at": "2026-11-27T14:00:38Z",
+    "elapsed_ms": 15,
+    "execution_status": "applied",
+    "observation_id": null,
+    "plan_digest": "2868e097d8f72c42b837f96b54c47ad0fa599e88bc4d75047bebff9c531f2f81",
+    "planned": [
+      {
+        "claim_id": "clm_4efeaebe6b41",
+        "claim_version": 3,
+        "evidence_ids": [
+          "evd_e0f63c07cf87"
+        ],
+        "expected_version": 1,
+        "from_status": "candidate",
+        "memory_id": "mem_1a21d4ee2d576f1811127",
+        "to_status": "active"
+      }
+    ],
+    "results": {
+      "mem_1a21d4ee2d576f1811127": {
+        "applied_version": 2,
+        "attempts": 1,
+        "status": "promoted"
+      }
+    },
+    "risk_level": "medium",
+    "rollback_reference": null,
+    "skip_reasons": {},
+    "status_counts": {
+      "promoted": 1
+    },
+    "stop": "finished",
+    "target": "429631c49ef616ee91bb78c64a85cbfafe645f6f2dd3daa9f7c86e84a87cc78f",
+    "updated_at": "2026-11-27T14:00:38Z",
+    "verification_status": "pending"
+  },
+  "rollback": {
+    "applied_at": "2026-11-27T14:00:38Z",
+    "approval_requirement": "human",
+    "bank": "personal",
+    "change_id": "consolidation_4a5f5e424f2c4c7da0638ab9963dd2b3",
+    "change_type": "CONSOLIDATION_PROMOTION_ROUND",
+    "checked": 1,
+    "confidence": 0.0,
+    "created_at": "2026-11-27T14:00:38Z",
+    "elapsed_ms": 15,
+    "execution_status": "rolled_back",
+    "observation_id": null,
+    "plan_digest": "2868e097d8f72c42b837f96b54c47ad0fa599e88bc4d75047bebff9c531f2f81",
+    "planned": [
+      {
+        "claim_id": "clm_4efeaebe6b41",
+        "claim_version": 3,
+        "evidence_ids": [
+          "evd_e0f63c07cf87"
+        ],
+        "expected_version": 1,
+        "from_status": "candidate",
+        "memory_id": "mem_1a21d4ee2d576f1811127",
+        "to_status": "active"
+      }
+    ],
+    "results": {
+      "mem_1a21d4ee2d576f1811127": {
+        "applied_version": 2,
+        "attempts": 1,
+        "status": "promoted"
+      }
+    },
+    "risk_level": "medium",
+    "rollback": {
+      "at": "2026-11-27T14:00:38.995623+00:00",
+      "elapsed_ms": 0,
+      "restored": [
+        {
+          "memory_id": "mem_1a21d4ee2d576f1811127",
+          "version": 3
+        }
+      ]
+    },
+    "rollback_reference": null,
+    "skip_reasons": {},
+    "status_counts": {
+      "promoted": 1
+    },
+    "stop": "finished",
+    "target": "429631c49ef616ee91bb78c64a85cbfafe645f6f2dd3daa9f7c86e84a87cc78f",
+    "updated_at": "2026-11-27T14:00:38Z",
+    "verification_status": "pending"
+  }
+}

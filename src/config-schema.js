@@ -13,6 +13,7 @@ export const CONFIG_DEFAULTS = Object.freeze({
   base_url: '',
   token: '',
   auto_capture: true,
+  startup_read_only: false,
 });
 
 /** Field metadata for describe() when schemastery is unavailable. */
@@ -24,6 +25,7 @@ export const CONFIG_FIELD_SCHEMA = Object.freeze({
   base_url: { type: 'string', default: '', secret: false },
   token: { type: 'string', default: '', secret: true, role: 'secret' },
   auto_capture: { type: 'boolean', default: true, secret: false },
+  startup_read_only: { type: 'boolean', default: false, secret: false },
 });
 
 /**
@@ -39,14 +41,18 @@ export function buildConfig(Schema) {
     base_url: Schema.string().default('').volatile(),
     token: Schema.string().role('secret').default('').volatile(),
     auto_capture: Schema.boolean().default(true).volatile(),
+    startup_read_only: Schema.boolean().default(false).volatile(),
   });
 }
 
 /**
- * Diagnostic loader only. The plugin entry must not export the result.
- * DSH 0.2.1-rc.5 through 0.2.2 accept a null Config (`if (!runtime.Config)`
- * is false for null) and then crash settings.describe on `'toJSON' in null`.
- * A failed load throws; it must not be published as null.
+ * Load a schemastery schema for diagnostics.
+ * DSH 0.2.1-rc.5 only accepts a Config export that implements
+ * `~standard.validate` and `toJSON`. `null` passes activation
+ * (`if (!runtime.Config)`) and then crashes settings.describe,
+ * because that path evaluates `'toJSON' in schema` after rejecting
+ * only `undefined`. This entry therefore does not export Config.
+ * A failed load throws; it must not be published as `null`.
  */
 export async function resolveConfigExport() {
   let mod;

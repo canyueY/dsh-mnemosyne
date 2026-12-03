@@ -1,0 +1,57 @@
+✔ auto-capture writes user + final assistant, not reasoning (95.2236ms)
+✔ apply() registers all tools without a config service (17.5579ms)
+✔ apply() survives a throwing config lookup (7.3864ms)
+✔ start() drops stale service.json before spawning (474.4436ms)
+✔ resolveServiceRoot finds bundled service/ without env (1.6125ms)
+✔ selectAnswer tool spec is 0.2.1 schema-safe and distinct from search (5.0702ms)
+✔ normalizeSelectionDelivery labels partial/unknown boundaries (0.583ms)
+✔ unavailableSelection does not invent Top1 fact (1.3055ms)
+✔ MemoryClient.selectAnswer maps transport failure to unavailable (31.9176ms)
+✔ entry does not export Config, so rc.5 settings.describe does not touch toJSON (17.3179ms)
+✔ a null Config is what crashes rc.5; this entry must not publish one (1.3358ms)
+✔ resolveConfigExport never returns null when schemastery is missing (3.7724ms)
+✔ plugin-row config wins over a broken root config and is not rewritten (11.6903ms)
+✔ a failed settings read keeps the plugin row and does not write defaults (16.4207ms)
+✔ invalid plugin-row config fails before touching the host settings service (1.0533ms)
+✔ package.json admits DSH 0.2.1 and 0.2.2 (not 0.3) (7.8986ms)
+✔ dsh.plugin.json contributes the memory_* catalog for 0.2.2 plugin manager (4.6273ms)
+✔ tool output schemas are 0.2.1/0.2.2 JsonSchemaNode-safe (0.5334ms)
+✔ DA04: missing DSH CLI returns structured failure (147.8446ms)
+✔ DA04: missing profile returns structured failure (81.1756ms)
+﹣ DA02/DA03: install preserves other bundles and second run is idempotent (0.434ms) # local DSH CLI not present
+✔ DA13: tools/list returns memory tools after initialize (1.8867ms)
+✔ DA14: tools/call success + invalid params -32602 + unknown -32601 (0.9105ms)
+✔ DA15: gateway uses injected REST client and never opens sqlite (0.4713ms)
+✔ FA11: stdio subprocess initialize/initialized/tools/list/tools/call (753.6122ms)
+✔ DA05: migrates old bundle/dependency and preserves others (142.7614ms)
+✔ DA06: rollback restores pre-migration package.json (212.0446ms)
+✔ DA07: interrupted migrate is re-entrant; data dir not deleted (202.1893ms)
+✔ missing profile fails visibly (80.8303ms)
+✔ FA12: profile-only then retry continues data stage (not already_migrated without data) (386.2163ms)
+✔ FA18: unrelated plugin sourcePath containing old name is byte-preserved (85.6511ms)
+✔ FA18b: quoted owned row changes; other plugin nested id/name is byte-preserved (88.1132ms)
+✔ FA18c: nested list and block scalar rows are not owned plugin rows (84.9802ms)
+✔ DA12: guard allows memory/ask/todo and denies local/unknown tools (1.8107ms)
+✔ DA12: restrict failures do not disable the execution guard (0.3931ms)
+✔ DA11: agentPresets/list includes mnemosyne after host register; session/create accepts it (4.3039ms)
+✔ DA12: local execute / file / process tools denied; unknown fail-closed (1.6145ms)
+✔ preset shape has persona guidance and memory allowlist; cordis declares a real preset row (1.0955ms)
+﹣ real rc.5 cold start: settings.describe twice, tools register, Config is absent (0.9796ms) # SKIP
+✔ retrieve tool names the unavailable context status (2.5253ms)
+✔ normalizeRetrieval keeps numeric zeros and an empty brief (1.2273ms)
+✔ retrieve forwards an explicit scene and does not invent one (0.6941ms)
+✔ DA08: settings.describe lists dsh-mnemosyne namespace and field schema (1.6531ms)
+✔ DA09: settings.update persists token but describe redacts it; logs stay masked (0.7353ms)
+✔ DA09b: illegal field/type rejected (0.6358ms)
+✔ DA10: auto_start=false without base_url/token fails apply with diagnosable error (1.2216ms)
+✔ DA10b: assertRunnableConfig helper (0.2935ms)
+✔ redactSecrets never echoes plaintext token (1.2018ms)
+✔ FA19: settings persist to file and reload after process-store reset (restart) (9.8111ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 1539.1808

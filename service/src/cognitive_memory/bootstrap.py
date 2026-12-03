@@ -16,6 +16,7 @@ from cognitive_memory.events.bus import EventBus
 from cognitive_memory.jobs.dispatcher import BackgroundRuntime
 from cognitive_memory.storage.db import Database
 from cognitive_memory.storage.paths import ensure_layout
+from cognitive_memory.storage.startup_mode import StartupReadOnlyError
 
 
 @dataclass
@@ -29,6 +30,7 @@ class AppContext:
     access_token: str
     host: str
     port: int
+    startup_read_only: bool = False
 
 
 def _resolve_token() -> str:
@@ -46,11 +48,25 @@ def build_context(
     host: str = "127.0.0.1",
     port: int = 0,
     token: str | None = None,
+    startup_read_only: bool = False,
 ) -> AppContext:
+    read_only = bool(startup_read_only)
     root = Path(data_dir).resolve() if data_dir else None
-    paths = ensure_layout(root)
-    db = Database(paths["db"])
-    db.ensure_schema()
+    if read_only and root is None:
+        raise StartupReadOnlyError("data_dir_required")
+    paths = ensure_layout(root, create=not read_only)
+    if read_only and not paths["db"].is_file():
+        raise StartupReadOnlyError("database_missing")
+    db = Database(paths["db"], startup_read_only=read_only)
+    try:
+        done = db.ensure_schema()
+    except Exception:
+        # Failed read-only startup must release its SQLite handle as well as
+        # refuse migration; on Windows an open handle prevents recovery/cleanup.
+        db.close()
+        raise
+    if read_only and done:
+        raise StartupReadOnlyError("schema_changed")
     bus = EventBus()
     # host 经 DSH_MEMORY_SPATIOTEMPORAL=0|1 控制；默认开启
     st_env = str(os.environ.get("DSH_MEMORY_SPATIOTEMPORAL", "1")).strip().lower()
@@ -83,13 +99,15 @@ def build_context(
     from cognitive_memory.identity import ensure_default_principals
     from cognitive_memory.memory.banks import ensure_default_banks
 
-    ensure_default_capabilities(db)
-    ensure_default_principals(db)
-    ensure_default_banks(db)
-    ensure_authority_row(db)
+    if not read_only:
+        ensure_default_capabilities(db)
+        ensure_default_principals(db)
+        ensure_default_banks(db)
+        ensure_authority_row(db)
     runtime = BackgroundRuntime(db, bus, service)
     access_token = token or _resolve_token()
-    app = create_app(service, access_token=access_token)
+    app = create_app(service, access_token=access_token, startup_read_only=read_only)
+    app.state.runtime = runtime
     return AppContext(
         paths=paths,
         db=db,
@@ -100,6 +118,7 @@ def build_context(
         access_token=access_token,
         host=host,
         port=port,
+        startup_read_only=read_only,
     )
 
 
@@ -114,6 +133,7 @@ def write_service_json(ctx: AppContext, bound_port: int) -> Path:
         "token_env": "DSH_MEMORY_TOKEN",
     }
     path = ctx.paths["service_json"]
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     # token 单独写受保护文件，不进 service.json 明文展示给随意读取者时可选
     token_path = ctx.paths["runtime"] / "token"

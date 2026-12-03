@@ -11,6 +11,10 @@ export const TASK_TOOL = 'memory_task_status';
 export const OBSERVE_TOOL = 'memory_observe';
 export const HEALTH_TOOL = 'memory_health';
 export const SELECT_ANSWER_TOOL = 'memory_select_answer';
+export const RETRIEVE_TOOL = 'memory_retrieve';
+export const PREDICTION_TOOL = 'cognition_register_prediction';
+export const PERCEPTION_TOOL = 'cognition_perceive';
+export const DEMONSTRATION_TOOL = 'cognition_reproduce_demonstration';
 
 /**
  * DSH 0.2.1 output.schema is enforced JsonSchemaNode.
@@ -152,6 +156,69 @@ export function healthToolSpec() {
     name: HEALTH_TOOL,
     description: '检查外置演化记忆服务是否健康。',
     parameters: {},
+    output: jsonOut(),
+  };
+}
+
+export function retrieveToolSpec() {
+  return {
+    name: RETRIEVE_TOOL,
+    description:
+      '显式检索并打包上下文。scene_id 只在调用方传入时转发，不从问句猜测。CONTEXT_UNAVAILABLE 表示预算不足、上下文不可用，brief 为空字符串，count 与 token_estimate 为 0。',
+    parameters: {
+      query: { type: 'string', required: true },
+      force: { type: 'boolean', description: '显式要求检索。不从问句猜测场景' },
+      limit: { type: 'integer' },
+      mode: { type: 'string' },
+      token_budget: { type: 'integer' },
+      scene_id: { type: 'string', description: '显式场景。v1 仅 kitchen' },
+      scene_version: { type: 'string' },
+      task_context_id: { type: 'string', description: '任务上下文引用。服务端仍校验归属、Bank 和权限' },
+    },
+    output: jsonOut(),
+  };
+}
+
+export function predictionToolSpec() {
+  return {
+    name: PREDICTION_TOOL,
+    description: '登记一条先于观察的预测。调用方不能声明预测已经通过。概率不是主张置信度。',
+    parameters: {
+      target: { type: 'string' },
+      probability: { type: 'number' },
+      metric: { type: 'string', required: true },
+      calibration_version: { type: 'string' },
+    },
+    output: jsonOut(),
+  };
+}
+
+export function perceptionToolSpec() {
+  return {
+    name: PERCEPTION_TOOL,
+    description: '提交一次感知。没有提供者时，媒体引用返回不可用，不会编造画面。自动感知保持关闭。scene_id 只转发调用方给出的值。',
+    parameters: {
+      text: { type: 'string' },
+      media_refs: { type: 'json', description: '没有真实提供者时服务返回 503' },
+      scene_id: { type: 'string', description: '显式场景。不从问句猜测' },
+      scene_version: { type: 'string' },
+    },
+    output: jsonOut(),
+  };
+}
+
+export function demonstrationToolSpec() {
+  return {
+    name: DEMONSTRATION_TOOL,
+    description: '准备复现一条示范。没有技能、授权或真实工具收据时不执行。',
+    parameters: {
+      demonstration_id: { type: 'string', required: true },
+      reason: { type: 'string', required: true },
+      skill: { type: 'string' },
+      authorized: { type: 'boolean' },
+      tool_receipt: { type: 'string', description: '宿主可解析的真实收据 ID；传入文本不能证明已执行' },
+      task_id: { type: 'string', description: '与宿主收据绑定的任务 ID' },
+    },
     output: jsonOut(),
   };
 }

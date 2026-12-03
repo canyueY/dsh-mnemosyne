@@ -18,7 +18,7 @@ from cognitive_memory.evidence.source_contract import (
     normalize_coverage,
     normalize_source_ref,
 )
-from cognitive_memory.evidence.store import attach_evidence, list_evidence_for_memory
+from cognitive_memory.evidence.store import attach_evidence, detach_evidence, list_evidence_for_memory
 
 __all__ = [
     "Coverage",
@@ -31,6 +31,7 @@ __all__ = [
     "SourceRole",
     "ValidationState",
     "attach_evidence",
+    "detach_evidence",
     "count_independent_supports",
     "coverage_adequacy",
     "list_evidence_for_memory",

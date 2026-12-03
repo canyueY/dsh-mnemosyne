@@ -32,8 +32,30 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "query": {"type": "string"},
+                "user_id": {"type": "string", "minLength": 1},
+                "agent_id": {"type": "string", "minLength": 1},
+                "run_id": {"type": "string", "minLength": 1},
+                "banks": {"type": "array", "items": {"type": "string"}},
+                "mode": {"type": "string", "enum": ["current", "historical", "any"]},
                 "limit": {"type": "integer"},
                 "types": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "memory_retrieve",
+        "description": "与 REST /retrieve 相同的上下文结果。调用方的 banks 和 role 不扩大权限。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "force": {"type": "boolean"},
+                "limit": {"type": "integer"},
+                "mode": {"type": "string"},
+                "token_budget": {"type": "integer"},
+                "scene_id": {"type": "string"},
+                "scene_version": {"type": "string"},
             },
             "required": ["query"],
         },
@@ -168,9 +190,29 @@ def _dispatch(service: MemoryService, name: str, args: dict[str, Any]) -> Any:
         if args.get("types"):
             types = [MemoryType(t) for t in args["types"]]
         rows = service.search(
-            SearchQuery(query=args.get("query") or "", limit=int(args.get("limit") or 10), types=types)
+            SearchQuery(query=args.get("query") or "", limit=int(args.get("limit") or 10), types=types,
+                        user_id=args.get("user_id"), agent_id=args.get("agent_id"),
+                        run_id=args.get("run_id"), banks=args.get("banks"), mode=args.get("mode") or "current")
         )
         return {"items": [m.model_dump() for m in rows]}
+    if name == "memory_retrieve":
+        from cognitive_memory.retrieval.pipeline import run_retrieve
+        from cognitive_memory.retrieval.result import finalize_retrieval
+
+        out = run_retrieve(
+            service,
+            query=str(args.get("query") or ""),
+            force=bool(args.get("force")),
+            limit=int(args.get("limit") or 8),
+            mode=str(args.get("mode") or "current"),
+            token_budget=args.get("token_budget"),
+            scene_id=args.get("scene_id"),
+            scene_version=args.get("scene_version"),
+            banks=None,
+        )
+        out["client_permissions_ignored"] = True
+        out["scope"] = "node_admin_unscoped_not_scenario"
+        return finalize_retrieval(out)
     if name == "memory_get":
         return service.get_memory(args["id"], include_evidence=bool(args.get("include_evidence")))
     if name == "memory_context":

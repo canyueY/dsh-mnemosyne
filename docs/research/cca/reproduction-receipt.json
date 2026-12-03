@@ -1,0 +1,18 @@
+{
+  "node_head": "6ac41517e6d43c02a41a2ea2bd24058f7a08f38f",
+  "unchanged": true,
+  "pytest_exit": 0,
+  "benchmark_exit": 0,
+  "query_rows_equal": true,
+  "metrics_equal": true,
+  "tests": [
+    "tests/unit/test_foundation_t6.py",
+    "tests/unit/test_consolidation_round.py",
+    "tests/unit/test_consolidation_discard.py",
+    "tests/unit/test_tms_propagate_authz.py",
+    "tests/unit/test_claim_temporal.py",
+    "tests/unit/test_p6_propensity_schedule.py",
+    "tests/unit/test_activation_reclassification_guard.py",
+    "tests/unit/test_startup_read_only.py"
+  ]
+}

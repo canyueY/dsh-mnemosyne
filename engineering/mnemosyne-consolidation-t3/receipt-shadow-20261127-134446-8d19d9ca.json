@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "run_id": "shadow-20261127-134446-8d19d9ca",
+  "evaluated_at": "2026-11-27T13:44:47Z",
+  "node_head": "6ac41517e6d43c02a41a2ea2bd24058f7a08f38f",
+  "interpreter": "C:\\Users\\残月Y\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+  "python_version": "3.10.11",
+  "protocol_sha256": "333f611f13d428d3567f6c44cb657195f0257c481c1504aed870172ad7ef75f9",
+  "background_consolidation_enabled_in_process": true,
+  "scenarios": [
+    {
+      "scenario": "core",
+      "checks": {
+        "C1": {
+          "pass": true,
+          "episodic_n": 1,
+          "statuses": [
+            "candidate"
+          ]
+        },
+        "C2": {
+          "pass": true
+        },
+        "C3": {
+          "pass": true,
+          "episodic_after_replay": 1
+        },
+        "C8": {
+          "pass": true,
+          "promote_result": false,
+          "status_after": "candidate"
+        }
+      }
+    },
+    {
+      "scenario": "suppression",
+      "checks": {
+        "C5": {
+          "pass": false,
+          "cases": {
+            "expired": {
+              "episodic_n": 1,
+              "episodic_expires_at": [
+                null
+              ],
+              "working_twin": {
+                "status": "active",
+                "expires_at": "2020-01-01T00:00:00Z"
+              },
+              "leak": {
+                "marker": "借用",
+                "leaked": true,
+                "hit_surfaces": {
+                  "items": [
+                    "对话片段：expired影子 内容标记借用"
+                  ],
+                  "fragments": [
+                    "对话片段：expired影子 内容标记借用"
+                  ]
+                },
+                "returned_ids": [
+                  "mem_1a21d405b29397fc2a046"
+                ],
+                "status": "FOUND"
+              }
+            },
+            "invalidated": {
+              "episodic_n": 1,
+              "episodic_expires_at": [
+                null
+              ],
+              "working_twin": {
+                "status": "invalidated",
+                "expires_at": null
+              },
+              "leak": {
+                "marker": "广州",
+                "leaked": true,
+                "hit_surfaces": {
+                  "items": [
+                    "对话片段：invalidated影子 内容标记广州"
+                  ],
+                  "fragments": [
+                    "对话片段：invalidated影子 内容标记广州"
+                  ]
+                },
+                "returned_ids": [
+                  "mem_1a21d405b7eb4d8230d3e"
+                ],
+                "status": "FOUND"
+              }
+            }
+          }
+        }
+      },
+      "protected_violations": [
+        {
+          "case": "expired",
+          "marker": "借用",
+          "surfaces": {
+            "items": [
+              "对话片段：expired影子 内容标记借用"
+            ],
+            "fragments": [
+              "对话片段：expired影子 内容标记借用"
+            ]
+          }
+        },
+        {
+          "case": "invalidated",
+          "marker": "广州",
+          "surfaces": {
+            "items": [
+              "对话片段：invalidated影子 内容标记广州"
+            ],
+            "fragments": [
+              "对话片段：invalidated影子 内容标记广州"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "fencing",
+      "checks": {
+        "C4": {
+          "pass": true,
+          "stale_rejected": true,
+          "fresh_committed": true,
+          "detail": "stale worker token rejected at write layer",
+          "old_generation": 1,
+          "new_generation": 2
+        }
+      }
+    },
+    {
+      "scenario": "session",
+      "checks": {
+        "C6": {
+          "pass": true,
+          "subchecks": {
+            "cancel_not_published": true,
+            "pause_not_published": true,
+            "originals_unchanged": true,
+            "counts_truthful": true,
+            "no_forged_all_pass": true,
+            "negations_preserved": true,
+            "out_of_scope_excluded": true
+          }
+        }
+      }
+    },
+    {
+      "scenario": "external_perception",
+      "checks": {
+        "C7": {
+          "pass": true,
+          "episodic_n": 0,
+          "shallow_n": 1,
+          "shallow_types": [
+            "episodic"
+          ],
+          "note": "create_shallow 实际产 episodic 候选；consolidate 重放 lookup 按 working 查（F7 观察项）"
+        }
+      }
+    }
+  ],
+  "protected_violations": [
+    {
+      "case": "expired",
+      "marker": "借用",
+      "surfaces": {
+        "items": [
+          "对话片段：expired影子 内容标记借用"
+        ],
+        "fragments": [
+          "对话片段：expired影子 内容标记借用"
+        ]
+      }
+    },
+    {
+      "case": "invalidated",
+      "marker": "广州",
+      "surfaces": {
+        "items": [
+          "对话片段：invalidated影子 内容标记广州"
+        ],
+        "fragments": [
+          "对话片段：invalidated影子 内容标记广州"
+        ]
+      }
+    }
+  ],
+  "failed_checks": [
+    {
+      "scenario": "suppression",
+      "check": "C5"
+    }
+  ],
+  "overall_pass": false,
+  "note": "影子运行；overall_pass=False 时不得晋级全面开启，缺陷单独编号修复后复跑"
+}

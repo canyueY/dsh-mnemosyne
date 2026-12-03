@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "resource": "cognition_policy",
+  "policy_version": "2026-11-28",
+  "scene": {
+    "infer_from_query": false,
+    "known": [
+      {"scene_id": "kitchen", "scene_version": "kitchen-v1"}
+    ]
+  },
+  "error": {
+    "caller_may_declare_pass": false,
+    "missing_provider_http_status": 503,
+    "automatic_perception": false
+  },
+  "schedule": {
+    "immediate_char_budget": 4000,
+    "severe_error_at": 0.5,
+    "rerun_on_light_error": ["group", "output"],
+    "rerun_on_severe_error": ["parse", "group", "direct_evidence", "prior_context", "output"]
+  },
+  "state": {
+    "familiarity_is_preference": false,
+    "prediction_probability_is_claim_confidence": false,
+    "explanation_lock_is_authorization": false
+  }
+}

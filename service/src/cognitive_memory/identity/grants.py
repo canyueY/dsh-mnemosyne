@@ -50,6 +50,14 @@ def hash_token(token: str) -> str:
 
 def ensure_grant_tables(db: Any) -> None:
     """迁移 008 已建表；此处幂等兜底（测试/旧库）。"""
+    if getattr(db, "startup_read_only", False):
+        with db.exclusive() as conn:
+            found = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "agent_grants" not in found or "agent_audit" not in found:
+            from cognitive_memory.storage.startup_mode import StartupReadOnlyError
+
+            raise StartupReadOnlyError("grant_tables_missing")
+        return
     with db.transaction() as conn:
         conn.execute(
             """
@@ -108,6 +116,7 @@ class AgentGrant:
     consent: dict[str, Any]
     created_at: str
     updated_at: str
+    revision: int = 0
 
     def to_dict(self, *, include_hash: bool = False) -> dict[str, Any]:
         out = {
@@ -121,6 +130,7 @@ class AgentGrant:
             "consent": dict(self.consent),
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "revision": int(self.revision or 0),
             "active": self.is_active(),
         }
         if include_hash:
@@ -163,6 +173,7 @@ def _row_to_grant(row: Any) -> AgentGrant:
         consent=consent if isinstance(consent, dict) else {},
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        revision=int(row["revision"] or 0) if "revision" in row.keys() else 0,
     )
 
 
@@ -226,7 +237,7 @@ def issue_grant(
             conn.execute(
                 """
                 UPDATE agent_grants
-                SET revoked_at=?, revoke_reason=?, updated_at=?
+                SET revoked_at=?, revoke_reason=?, updated_at=?, revision=revision+1
                 WHERE id=? AND revoked_at IS NULL
                 """,
                 (now_s, "superseded", now_s, active.id),
@@ -239,8 +250,9 @@ def issue_grant(
             """
             INSERT INTO agent_grants(
               id, agent_id, token_hash, permissions_json, banks_json,
-              consent_json, expires_at, revoked_at, revoke_reason, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, '', ?, ?)
+              consent_json, expires_at, revoked_at, revoke_reason, created_at, updated_at,
+              revision
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, '', ?, ?, 1)
             """,
             (
                 gid,
@@ -332,7 +344,7 @@ def revoke_grant(db: Any, agent_id: str, *, reason: str = "") -> dict[str, Any]:
         conn.execute(
             """
             UPDATE agent_grants
-            SET revoked_at=?, revoke_reason=?, token_hash='', updated_at=?
+            SET revoked_at=?, revoke_reason=?, token_hash='', updated_at=?, revision=revision+1
             WHERE agent_id=? AND revoked_at IS NULL
             """,
             (now_s, reason or "revoked", now_s, agent_id),
@@ -377,6 +389,7 @@ def authenticate_agent(db: Any, agent_id: str, token: str) -> AgentGrant:
                 consent=dict(cached.get("consent") or {}),
                 created_at=str(cached.get("created_at") or ""),
                 updated_at=str(cached.get("updated_at") or ""),
+                revision=int(cached.get("revision") or 0),
             )
             if grant.is_active():
                 return grant

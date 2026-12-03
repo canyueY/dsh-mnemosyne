@@ -1,0 +1,57 @@
+{
+  "base_commit": "889f9e5e6788e95eb5afdcaa69940b3bb781b89d",
+  "tested_scope": "isolated synthetic only, working tree with pre-existing changes",
+  "service_checkout_sha256": "2ef990f860b9310dd5e038bdfb9f74ad3816cbb087c0dfc0d03f5e487af0d439",
+  "junit": {
+    "cca8_review": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "20",
+      "time": "3.767",
+      "timestamp": "2026-11-28T17:43:33.727699+08:00",
+      "hostname": "Thinkbook"
+    },
+    "cca9_targeted": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "25",
+      "time": "4.251",
+      "timestamp": "2026-11-28T17:47:25.301642+08:00",
+      "hostname": "Thinkbook"
+    },
+    "full": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "838",
+      "time": "246.835",
+      "timestamp": "2026-11-28T17:47:43.716641+08:00",
+      "hostname": "Thinkbook"
+    }
+  },
+  "node": {
+    "passed": 47,
+    "failed": 0,
+    "skipped": 2
+  },
+  "sha256": {
+    "docs/research/cca/CCA9_ADMISSION_REPORT.md": "cac28e7a2cc62fc6445b2d1c9608b7a5ff4270aa3608f28798be6a48373ac5ab",
+    "docs/research/cca/cca9-admission.json": "159c9826000b5295807c82f353836e3fec39ece2a4fa3d05fa3cd866a83d8d38",
+    "docs/research/cca/cca9-default-comparison.json": "236c344eca5055f4493762c3bc918572c82bc998d76b2280a0dba4e1ebbb0958",
+    "docs/research/cca/cca9-drill.json": "05cc220db8d57d9862aa349e1a2b1d79ffe501b080457703a51161d252f06e9e",
+    "docs/research/cca/cca9-full-junit.xml": "393f29b2eed9e4e4ace0cbe4a8f025e7ae97b8700efb236d2453b8cc07b2b6bd",
+    "docs/research/cca/cca9-node-regression.log": "21f86361ad0a0fff82155ea8a946b2161f166a398a28968bfd27a5c9b05e7778",
+    "docs/research/cca/cca9-regression.log": "ce171547d8dc335956b80bbc2766de4bdf611371783a63d0f10de0b31841d3bf",
+    "docs/research/cca/cca9-targeted.xml": "c88684535eac88ee7822aedb0dafea0f7c13594ad9df89cf614dddab0c591d77",
+    "docs/research/cca/cca9-wheel-rebuild-check.json": "ae39e309f4d92f75c4b034580690275af766be77f5e85eb7dfcdfbc1625a0193",
+    "docs/research/cca/cca9-wheel-receipt.json": "482b2fc2b4868d84d4c05e5334a4bb7a8132178433a70b646711a28fe1af293d",
+    "docs/research/cca/freeze_cca9_candidate.py": "2fc41eea3fac6b47ce51fe08a7567c528d9044f1089a4bb74c81e87e7f49cd6a",
+    "docs/research/cca/rehearse_cca9.py": "fecd91512c6bca271c36e59a32a145761cebda3e762f9964bbf2adda8a0b0a76",
+    "service/tests/unit/test_cca9_rehearsal.py": "e1ed406d4e58c2b8cfba0f97c2938ac26c0412d421d1564f01431f37d9d16918"
+  }
+}

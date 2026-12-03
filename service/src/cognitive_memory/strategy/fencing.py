@@ -90,16 +90,12 @@ class WorkerLeaseManager:
         aid = f"art_{uuid.uuid4().hex[:10]}"
         with self.db.transaction() as conn:
             # 再次检查（防 TOCTOU）
-            row = conn.execute(
-                "SELECT fencing_token, generation, status FROM worker_leases WHERE resource=?",
-                (resource,),
-            ).fetchone()
-            if not row or row["status"] != "active":
-                raise FencingError("lease_inactive", "lease not active at write")
-            if row["fencing_token"] != fencing_token:
-                raise FencingError("fencing_token_mismatch", "stale worker token rejected at write layer")
-            if int(row["generation"]) != int(expected_generation):
-                raise FencingError("generation_mismatch", "stale generation rejected at write layer")
+            assert_lease_writable_conn(
+                conn,
+                fencing_token=fencing_token,
+                expected_generation=int(expected_generation),
+                resource=resource,
+            )
             conn.execute(
                 """
                 INSERT INTO worker_artifacts(id, resource, fencing_token, generation, payload_json, created_at)
@@ -117,6 +113,26 @@ class WorkerLeaseManager:
         return {"ok": True, "artifact_id": aid, "fenced": True}
 
 
+def assert_lease_writable_conn(
+    conn: Any,
+    *,
+    fencing_token: str,
+    expected_generation: int | None,
+    resource: str = "consolidation",
+) -> None:
+    """Check lease validity using an existing transaction/connection (prevents TOCTOU)."""
+    row = conn.execute(
+        "SELECT fencing_token, generation, status FROM worker_leases WHERE resource=?",
+        (resource,),
+    ).fetchone()
+    if not row or row["status"] != "active":
+        raise FencingError("lease_inactive", "no active lease for write")
+    if fencing_token and row["fencing_token"] != fencing_token:
+        raise FencingError("fencing_token_mismatch", "stale worker token rejected at write layer")
+    if expected_generation is not None and int(row["generation"]) != int(expected_generation):
+        raise FencingError("generation_mismatch", "stale generation rejected at write layer")
+
+
 def assert_lease_writable(
     db: Database,
     *,
@@ -126,13 +142,9 @@ def assert_lease_writable(
 ) -> None:
     db.ensure_schema()
     with db.exclusive() as conn:
-        row = conn.execute(
-            "SELECT fencing_token, generation, status FROM worker_leases WHERE resource=?",
-            (resource,),
-        ).fetchone()
-    if not row or row["status"] != "active":
-        raise FencingError("lease_inactive", "no active lease for write")
-    if fencing_token and row["fencing_token"] != fencing_token:
-        raise FencingError("fencing_token_mismatch", "stale worker token rejected at write layer")
-    if expected_generation is not None and int(row["generation"]) != int(expected_generation):
-        raise FencingError("generation_mismatch", "stale generation rejected at write layer")
+        assert_lease_writable_conn(
+            conn,
+            fencing_token=fencing_token,
+            expected_generation=expected_generation,
+            resource=resource,
+        )

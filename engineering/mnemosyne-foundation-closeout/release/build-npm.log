@@ -1,0 +1,1471 @@
+[
+  {
+    "id": "dsh-mnemosyne@2.0.0",
+    "name": "dsh-mnemosyne",
+    "version": "2.0.0",
+    "size": 522095,
+    "unpackedSize": 2246549,
+    "shasum": "6d122533ac1ebffa05a7b211a129bf3b3130270b",
+    "integrity": "sha512-5vzcoa1Hi3TFH4FgYO0zDbPJW3zzRZcZqLpwNNFQP7xuKE/PYaRMv8AK2Kv4jr4JqrwIYxHaP6vG7PUg5g5Pog==",
+    "filename": "dsh-mnemosyne-2.0.0.tgz",
+    "files": [
+      {
+        "path": "CHANGELOG.md",
+        "size": 1609,
+        "mode": 420
+      },
+      {
+        "path": "DSH_INTEGRATION.md",
+        "size": 5157,
+        "mode": 420
+      },
+      {
+        "path": "LICENSE",
+        "size": 11358,
+        "mode": 420
+      },
+      {
+        "path": "MIGRATION_2.0.md",
+        "size": 1189,
+        "mode": 420
+      },
+      {
+        "path": "NOTICE",
+        "size": 258,
+        "mode": 420
+      },
+      {
+        "path": "README.md",
+        "size": 35437,
+        "mode": 420
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.md",
+        "size": 730,
+        "mode": 420
+      },
+      {
+        "path": "cordis.patch.yml",
+        "size": 1669,
+        "mode": 420
+      },
+      {
+        "path": "dsh.plugin.json",
+        "size": 1055,
+        "mode": 420
+      },
+      {
+        "path": "dsh/agent-presets/mnemosyne/agent.cordis.yml",
+        "size": 1479,
+        "mode": 420
+      },
+      {
+        "path": "package.json",
+        "size": 2052,
+        "mode": 420
+      },
+      {
+        "path": "scripts/install-dsh.mjs",
+        "size": 13383,
+        "mode": 420
+      },
+      {
+        "path": "scripts/install-dsh.ps1",
+        "size": 780,
+        "mode": 420
+      },
+      {
+        "path": "scripts/migrate-dsh.mjs",
+        "size": 19546,
+        "mode": 420
+      },
+      {
+        "path": "scripts/migrate-dsh.ps1",
+        "size": 585,
+        "mode": 420
+      },
+      {
+        "path": "service/manifest/mnemosyne.manifest.json",
+        "size": 1767,
+        "mode": 420
+      },
+      {
+        "path": "service/manifest/schema.json",
+        "size": 2021,
+        "mode": 420
+      },
+      {
+        "path": "service/pyproject.toml",
+        "size": 1300,
+        "mode": 420
+      },
+      {
+        "path": "service/README.md",
+        "size": 28208,
+        "mode": 420
+      },
+      {
+        "path": "service/schemas/openapi.v1.yaml",
+        "size": 12414,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/ablation_retrieval_fusion.py",
+        "size": 1493,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/cbcc_bank_ownership_audit.py",
+        "size": 15497,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/export_bootstrap_manifest.py",
+        "size": 848,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/mnemosyne_backup_restore_drill.py",
+        "size": 7172,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/mnemosyne_claim_ga_check.py",
+        "size": 3003,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/mnemosyne_clean_install_e62.py",
+        "size": 4631,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/mnemosyne_production_backup_signoff.py",
+        "size": 13580,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/mnemosyne_readiness_suite.py",
+        "size": 9356,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/reconstruction_release.py",
+        "size": 12313,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/verify_clean_install.py",
+        "size": 5677,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/verify_memory_continuity.py",
+        "size": 9220,
+        "mode": 420
+      },
+      {
+        "path": "service/scripts/verify_theory_loops.py",
+        "size": 3933,
+        "mode": 420
+      },
+      {
+        "path": "service/sdk-ts/dist/index.d.ts",
+        "size": 3612,
+        "mode": 420
+      },
+      {
+        "path": "service/sdk-ts/dist/index.js",
+        "size": 7108,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/__init__.py",
+        "size": 64,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/adapters/__init__.py",
+        "size": 273,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/adapters/dsh_http.py",
+        "size": 5330,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/api/__init__.py",
+        "size": 0,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/api/app.py",
+        "size": 121949,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/autonomy/__init__.py",
+        "size": 115,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/autonomy/routes.py",
+        "size": 7803,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/autonomy/store.py",
+        "size": 12952,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/bootstrap.py",
+        "size": 5245,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/__init__.py",
+        "size": 947,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/ast.py",
+        "size": 2337,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/dsh_assist.py",
+        "size": 9487,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/lifecycle.py",
+        "size": 5932,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/normalize.py",
+        "size": 5424,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/parser.py",
+        "size": 17084,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/shadow_replay.py",
+        "size": 5016,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/claims/store.py",
+        "size": 64921,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cli.py",
+        "size": 10361,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/__init__.py",
+        "size": 0,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/answer_selection.py",
+        "size": 31395,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/attributed_feedback.py",
+        "size": 10210,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/change_detect.py",
+        "size": 7397,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/change_plan.py",
+        "size": 11636,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/conflict_governance.py",
+        "size": 43319,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/conflict.py",
+        "size": 1457,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/consolidate.py",
+        "size": 13181,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/consolidation_round.py",
+        "size": 18765,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/emotion_assess.py",
+        "size": 5233,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/emotion_extract.py",
+        "size": 12539,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/emotion_patterns.py",
+        "size": 5349,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/execution_receipts.py",
+        "size": 14057,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/feedback_learning.py",
+        "size": 3541,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/loop_models.py",
+        "size": 4042,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/loops.py",
+        "size": 21180,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/metacognition.py",
+        "size": 3089,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/persistence.py",
+        "size": 6015,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/promote.py",
+        "size": 5527,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/reevaluate.py",
+        "size": 4586,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/schema_discovery.py",
+        "size": 5549,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/schema_evolution.py",
+        "size": 4657,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/schema_network.py",
+        "size": 11551,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/schema_ops.py",
+        "size": 12740,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/cognition/session_checkpoint.py",
+        "size": 19003,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/components/__init__.py",
+        "size": 888,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/components/contract.py",
+        "size": 5677,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/components/manager.py",
+        "size": 18607,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/components/manifest.py",
+        "size": 6321,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/components/profiles.py",
+        "size": 1612,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/components/resolver.py",
+        "size": 1910,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/context/__init__.py",
+        "size": 24,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/context/request.py",
+        "size": 2369,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/core/__init__.py",
+        "size": 0,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/core/service.py",
+        "size": 102775,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domain/__init__.py",
+        "size": 42,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domain/emotion.py",
+        "size": 8612,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domain/entity.py",
+        "size": 3468,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domain/models.py",
+        "size": 18865,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domain/spatiotemporal.py",
+        "size": 8884,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domains/__init__.py",
+        "size": 539,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domains/pack.py",
+        "size": 3416,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domains/registrar.py",
+        "size": 8597,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domains/retrieval.py",
+        "size": 2809,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/domains/text_book.py",
+        "size": 3851,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/events/__init__.py",
+        "size": 389,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/events/bus.py",
+        "size": 1323,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/events/contract.py",
+        "size": 1158,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/__init__.py",
+        "size": 1102,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/derivation.py",
+        "size": 15931,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/from_sources.py",
+        "size": 8360,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/models.py",
+        "size": 1279,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/object_store.py",
+        "size": 30534,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/source_contract.py",
+        "size": 11805,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evidence/store.py",
+        "size": 6683,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evolution/__init__.py",
+        "size": 118,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evolution/routes.py",
+        "size": 5553,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/evolution/store.py",
+        "size": 9739,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/__init__.py",
+        "size": 256,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/inject.py",
+        "size": 4444,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/invariants.py",
+        "size": 1804,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/models.py",
+        "size": 700,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/pipeline.py",
+        "size": 8863,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/repair.py",
+        "size": 6149,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/rollback.py",
+        "size": 3601,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/store.py",
+        "size": 5116,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/fault/validation.py",
+        "size": 3341,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/__init__.py",
+        "size": 1222,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/ab_experiment.py",
+        "size": 7194,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/access.py",
+        "size": 10673,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/authority.py",
+        "size": 5066,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/capability_gate.py",
+        "size": 6431,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/cutover.py",
+        "size": 5748,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/ingestion.py",
+        "size": 24965,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/policy.py",
+        "size": 4918,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/reinforcement_learning.py",
+        "size": 5722,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/schema_governance.py",
+        "size": 5984,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/value_system.py",
+        "size": 6835,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/governance/workspace.py",
+        "size": 5033,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/identity/__init__.py",
+        "size": 964,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/identity/grant_cache.py",
+        "size": 1937,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/identity/grants.py",
+        "size": 17705,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/identity/models.py",
+        "size": 728,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/identity/store.py",
+        "size": 4903,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/ingestion/__init__.py",
+        "size": 387,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/ingestion/normalize.py",
+        "size": 2543,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/ingestion/pipeline.py",
+        "size": 3399,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/jobs/__init__.py",
+        "size": 0,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/jobs/dispatcher.py",
+        "size": 18542,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/judgment/__init__.py",
+        "size": 491,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/judgment/relations.py",
+        "size": 12003,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/judgment/truth_value.py",
+        "size": 966,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/knowledge/__init__.py",
+        "size": 424,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/knowledge/models.py",
+        "size": 439,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/knowledge/store.py",
+        "size": 12393,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/knowledge/upgrade.py",
+        "size": 5720,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/knowledge/validator.py",
+        "size": 1608,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/main.py",
+        "size": 4733,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/mcp/__init__.py",
+        "size": 0,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/mcp/server.py",
+        "size": 13547,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/media/__init__.py",
+        "size": 106,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/media/routes.py",
+        "size": 9830,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/media/store.py",
+        "size": 15404,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/memory/__init__.py",
+        "size": 544,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/memory/banks.py",
+        "size": 4890,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/memory/contract.py",
+        "size": 972,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/memory/shallow.py",
+        "size": 7566,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/__init__.py",
+        "size": 215,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/loop.py",
+        "size": 5324,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/online.py",
+        "size": 3490,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/roles.py",
+        "size": 2521,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/routes.py",
+        "size": 28649,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/rubrics.py",
+        "size": 3489,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/metacognition/store.py",
+        "size": 54861,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration_spike/__init__.py",
+        "size": 326,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration_spike/cli.py",
+        "size": 2199,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration_spike/runner.py",
+        "size": 9556,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration_spike/sampler.py",
+        "size": 7041,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/__init__.py",
+        "size": 886,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/checkpoint.py",
+        "size": 2272,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/claim_dry_run.py",
+        "size": 7795,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/claim_trial.py",
+        "size": 8448,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/compat_gateway.py",
+        "size": 4498,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/engine.py",
+        "size": 5541,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/export_interchange.py",
+        "size": 2224,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/importers.py",
+        "size": 3669,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/interchange.py",
+        "size": 6645,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/manager.py",
+        "size": 7021,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/mapping.py",
+        "size": 3175,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/mem0_adapter.py",
+        "size": 1516,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/models.py",
+        "size": 1159,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/sink.py",
+        "size": 4756,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/sources.py",
+        "size": 3567,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/staging.py",
+        "size": 13318,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/migration/text_book_import.py",
+        "size": 12942,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/node_cli.py",
+        "size": 33558,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/node_config.py",
+        "size": 8288,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/objects/__init__.py",
+        "size": 102,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/objects/envelope.py",
+        "size": 13755,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/objects/read_model.py",
+        "size": 44089,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/objects/relations.py",
+        "size": 2111,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/objects/routes.py",
+        "size": 8506,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/onboarding_contract.py",
+        "size": 674,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/onboarding.py",
+        "size": 11315,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/resources/mnemosyne.manifest.json",
+        "size": 1445,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/resources/onboarding/SKILL.md",
+        "size": 3264,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/resources/retrieval-scenes.json",
+        "size": 706,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/resources/schema.json",
+        "size": 2021,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/resources/shallow-memory.json",
+        "size": 224,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/resources/skill_contracts.json",
+        "size": 3960,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/__init__.py",
+        "size": 306,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/context_budget.py",
+        "size": 8132,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/embedding_adapter.py",
+        "size": 8647,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/embedding_backfill.py",
+        "size": 7124,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/fusion.py",
+        "size": 13531,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/live_eval.py",
+        "size": 9015,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/local_bge.py",
+        "size": 2896,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/packing.py",
+        "size": 2851,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/pipeline.py",
+        "size": 18651,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/planner.py",
+        "size": 4738,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/result.py",
+        "size": 1537,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/scene.py",
+        "size": 5694,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/scoring.py",
+        "size": 2429,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/semantic_sidepath.py",
+        "size": 5091,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/retrieval/semantic.py",
+        "size": 6033,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/scenario/__init__.py",
+        "size": 115,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/scenario/routes.py",
+        "size": 9380,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/scenario/store.py",
+        "size": 24835,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/sdk/__init__.py",
+        "size": 224,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/sdk/client.py",
+        "size": 10028,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/security/context.py",
+        "size": 1254,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/security/disclosure.py",
+        "size": 3473,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/__init__.py",
+        "size": 629,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/db.py",
+        "size": 6307,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/ids.py",
+        "size": 305,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/m1d_schema.py",
+        "size": 10223,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/migrations.py",
+        "size": 53076,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/paths.py",
+        "size": 8743,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/provider.py",
+        "size": 3000,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/storage/startup_mode.py",
+        "size": 1346,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/__init__.py",
+        "size": 529,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/evaluation.py",
+        "size": 3241,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/experience_store.py",
+        "size": 4185,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/fencing.py",
+        "size": 5269,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/metacontroller.py",
+        "size": 7247,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/models.py",
+        "size": 309,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/offline_eval.py",
+        "size": 4673,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/propensity.py",
+        "size": 3718,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/strategy_store.py",
+        "size": 8773,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/task_queue.py",
+        "size": 5834,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/strategy/watermarks.py",
+        "size": 4864,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/__init__.py",
+        "size": 288,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/authorize.py",
+        "size": 5842,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/engine.py",
+        "size": 12850,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/models.py",
+        "size": 1216,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/scc.py",
+        "size": 1453,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/schema_bridge.py",
+        "size": 6557,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/store.py",
+        "size": 22506,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tms/tombstone.py",
+        "size": 9564,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tracing/__init__.py",
+        "size": 283,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tracing/cost_ledger.py",
+        "size": 16145,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tracing/health_probes.py",
+        "size": 18976,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tracing/models.py",
+        "size": 857,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/tracing/service.py",
+        "size": 3345,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/verification/__init__.py",
+        "size": 350,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/verification/assessment.py",
+        "size": 3944,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/verification/engine.py",
+        "size": 6790,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/verification/models.py",
+        "size": 1963,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/verification/persist.py",
+        "size": 4553,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/visibility/__init__.py",
+        "size": 277,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/visibility/models.py",
+        "size": 811,
+        "mode": 420
+      },
+      {
+        "path": "service/src/cognitive_memory/visibility/service.py",
+        "size": 4792,
+        "mode": 420
+      },
+      {
+        "path": "service/src/mnemosyne.egg-info/dependency_links.txt",
+        "size": 1,
+        "mode": 420
+      },
+      {
+        "path": "service/src/mnemosyne.egg-info/entry_points.txt",
+        "size": 156,
+        "mode": 420
+      },
+      {
+        "path": "service/src/mnemosyne.egg-info/PKG-INFO",
+        "size": 29155,
+        "mode": 420
+      },
+      {
+        "path": "service/src/mnemosyne.egg-info/requires.txt",
+        "size": 171,
+        "mode": 420
+      },
+      {
+        "path": "service/src/mnemosyne.egg-info/SOURCES.txt",
+        "size": 10098,
+        "mode": 420
+      },
+      {
+        "path": "service/src/mnemosyne.egg-info/top_level.txt",
+        "size": 17,
+        "mode": 420
+      },
+      {
+        "path": "src/agent-preset.js",
+        "size": 9643,
+        "mode": 420
+      },
+      {
+        "path": "src/config-schema.js",
+        "size": 3016,
+        "mode": 420
+      },
+      {
+        "path": "src/index.js",
+        "size": 15149,
+        "mode": 420
+      },
+      {
+        "path": "src/mcp-gateway.js",
+        "size": 9254,
+        "mode": 420
+      },
+      {
+        "path": "src/memory-client.js",
+        "size": 8127,
+        "mode": 420
+      },
+      {
+        "path": "src/memory-process.js",
+        "size": 8455,
+        "mode": 420
+      },
+      {
+        "path": "src/preset-guard.js",
+        "size": 1558,
+        "mode": 420
+      },
+      {
+        "path": "src/settings.js",
+        "size": 8094,
+        "mode": 420
+      },
+      {
+        "path": "src/test/answer-selection.test.mjs",
+        "size": 2376,
+        "mode": 420
+      },
+      {
+        "path": "src/test/cold-start-config.test.mjs",
+        "size": 5084,
+        "mode": 420
+      },
+      {
+        "path": "src/test/host-compat-021.mjs",
+        "size": 2523,
+        "mode": 420
+      },
+      {
+        "path": "src/test/install-dsh.test.mjs",
+        "size": 4637,
+        "mode": 420
+      },
+      {
+        "path": "src/test/mcp.test.mjs",
+        "size": 5251,
+        "mode": 420
+      },
+      {
+        "path": "src/test/migrate-dsh.test.mjs",
+        "size": 9228,
+        "mode": 420
+      },
+      {
+        "path": "src/test/preset-guard.test.mjs",
+        "size": 1547,
+        "mode": 420
+      },
+      {
+        "path": "src/test/preset.test.mjs",
+        "size": 3287,
+        "mode": 420
+      },
+      {
+        "path": "src/test/real-coldstart.test.mjs",
+        "size": 2181,
+        "mode": 420
+      },
+      {
+        "path": "src/test/retrieve-context.test.mjs",
+        "size": 1931,
+        "mode": 420
+      },
+      {
+        "path": "src/test/settings.test.mjs",
+        "size": 5466,
+        "mode": 420
+      },
+      {
+        "path": "src/tool-spec.js",
+        "size": 6659,
+        "mode": 420
+      }
+    ],
+    "entryCount": 290,
+    "bundled": []
+  }
+]
+npm notice
+npm notice New major version of npm available! 11.19.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

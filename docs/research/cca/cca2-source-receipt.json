@@ -1,0 +1,11 @@
+{
+  "service/src/cognitive_memory/events/episodes.py": "aaf91677c8c19cc348caf9712e368b1ee4cd5e57b3e3f249d544e0c2d5a29555",
+  "service/src/cognitive_memory/events/segmentation.py": "9a9191bd79a66b36aab57bd42dcf68376cb61dc1bcad028f71edb66ead6f22cb",
+  "service/src/cognitive_memory/retrieval/pattern_candidates.py": "f56122add9428ca65e4fdf7bb2b3a1aa290161f7f31f8c6973b24a2adf4b68d1",
+  "service/src/cognitive_memory/retrieval/authorized_graph.py": "4ac6ec3fa1b994cc459c7a554741f1849e265756b90e05256cfc9e579e6214c9",
+  "service/src/cognitive_memory/retrieval/cca_hybrid.py": "54340de15cce23edcc493fc528cc695b3580b31e02bcee5e5a2b940b03f65227",
+  "service/src/cognitive_memory/strategy/procedure.py": "4963b8173c0dad1994f3b2747d383e52a5679fd0ecb946b4cbc3d79967642936",
+  "service/tests/unit/test_cca2_mechanisms.py": "ea779c6b5025b3ad9f54b80599333ac8ac8edd59013948bef889d65cffe12eba",
+  "docs/research/cca/benchmark_cca2.py": "026f00ef85b019f192ce7f4ef97f910e13c6f5ab213408fcf123e4870f5898c9",
+  "docs/research/cca/cca2-experiment.json": "5ca1685e2330917200ae08549257a5c97bcef8ee5b64a6817d5fb22822c2e592"
+}

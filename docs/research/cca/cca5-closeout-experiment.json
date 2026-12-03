@@ -1,0 +1,38 @@
+{
+  "baselines": {
+    "affordance": "two rows pooled without deduplicating roots or matching contexts",
+    "expression": "authorized content expressed solely by nonzero recall score",
+    "narrative": "input order, confirmation flag alone and no counterexamples",
+    "shared_view": "matching labels treated as agreement",
+    "translation": "first-listed rule without context"
+  },
+  "generator": "64 deterministic combinations of six binary variables, synthetic only",
+  "outcomes": {
+    "affordance": {
+      "baseline_correct": 16,
+      "cases": 64,
+      "projection_correct": 64
+    },
+    "expression": {
+      "baseline_correct": 48,
+      "cases": 64,
+      "projection_correct": 64
+    },
+    "narrative": {
+      "baseline_correct": 8,
+      "cases": 64,
+      "projection_correct": 64
+    },
+    "shared_view": {
+      "baseline_correct": 32,
+      "cases": 64,
+      "projection_correct": 64
+    },
+    "translation": {
+      "baseline_correct": 16,
+      "cases": 64,
+      "projection_correct": 64
+    }
+  },
+  "statistical_claim": null
+}

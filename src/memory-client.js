@@ -70,6 +70,15 @@ export class MemoryClient {
   observe(body, opts) { return this.request('POST', '/api/v1/observations', body, opts); }
   feedback(body, opts) { return this.request('POST', '/api/v1/feedback', body, opts); }
   context(body, opts) { return this.request('POST', '/api/v1/contexts/build', body, opts); }
+
+  async retrieve(body = {}, opts = {}) {
+    const payload = { query: body.query || '' };
+    for (const key of ['force', 'limit', 'mode', 'token_budget', 'scene_id', 'scene_version', 'domain', 'task_context_id']) {
+      if (body[key] !== undefined && body[key] !== null && body[key] !== '') payload[key] = body[key];
+    }
+    const result = await this.request('POST', '/api/v1/retrieve', payload, opts);
+    return normalizeRetrieval(result);
+  }
   task(id, opts) { return this.request('GET', `/api/v1/tasks/${encodeURIComponent(id)}`, undefined, opts); }
 
   /**
@@ -119,6 +128,39 @@ export class MemoryClient {
   usageReport(body, opts) {
     return this.request('POST', '/api/v1/cognition/usage/report', body, opts);
   }
+
+  registerPrediction(body, opts) {
+    return this.request('POST', '/api/v1/cognition/predictions', body, opts);
+  }
+
+  recordPredictionOutcome(predictionId, body, opts) {
+    return this.request('POST', `/api/v1/cognition/predictions/${encodeURIComponent(predictionId)}/outcomes`, body, opts);
+  }
+
+  createPerception(body, opts) {
+    return this.request('POST', '/api/v1/cognition/perceptions', body, opts);
+  }
+
+  getPerception(runId, opts) {
+    return this.request('GET', `/api/v1/cognition/perceptions/${encodeURIComponent(runId)}`, undefined, opts);
+  }
+
+  patchPerception(runId, body, opts) {
+    return this.request('POST', `/api/v1/cognition/perceptions/${encodeURIComponent(runId)}/patches`, body, opts);
+  }
+
+  createDemonstration(body, opts) {
+    return this.request('POST', '/api/v1/cognition/demonstrations', body, opts);
+  }
+
+  reproduceDemonstration(demonstrationId, body, opts) {
+    return this.request(
+      'POST',
+      `/api/v1/cognition/demonstrations/${encodeURIComponent(demonstrationId)}/reproduce`,
+      body,
+      opts,
+    );
+  }
 }
 
 export function normalizeSelectionDelivery(result) {
@@ -150,6 +192,28 @@ export function normalizeSelectionDelivery(result) {
     };
   }
   return delivery;
+}
+
+export function normalizeRetrieval(result) {
+  const raw = result && typeof result === 'object' ? result : {};
+  const status = String(raw.status ?? '');
+  const blocked = status === 'CONTEXT_UNAVAILABLE';
+  const brief = blocked || raw.brief == null ? '' : String(raw.brief);
+  const count = blocked || raw.count == null ? 0 : Number(raw.count);
+  const tokenEstimate = blocked || raw.token_estimate == null ? 0 : Number(raw.token_estimate);
+  return JSON.parse(JSON.stringify({
+    ...raw,
+    status,
+    brief,
+    count: Number.isFinite(count) ? count : 0,
+    token_estimate: Number.isFinite(tokenEstimate) ? tokenEstimate : 0,
+    items: blocked || !Array.isArray(raw.items) ? [] : raw.items,
+    fragments: blocked || !Array.isArray(raw.fragments) ? [] : raw.fragments,
+    retrieval_ready: blocked ? false : Boolean(raw.retrieval_ready),
+    context_usable: blocked ? false : brief.length > 0,
+    detail: blocked ? String(raw.detail ?? 'budget_insufficient') : raw.detail,
+    context_status: blocked ? String(raw.context_status ?? 'unavailable') : raw.context_status,
+  }));
 }
 
 export function unavailableSelection(err) {

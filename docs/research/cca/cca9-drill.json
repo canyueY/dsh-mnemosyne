@@ -1,0 +1,121 @@
+{
+  "backup": {
+    "backup": {
+      "memory.db": {
+        "sha256": "bf6d3fd619a3d8a809e56d301ddabb50c480aba185183374efcc320e6807de57",
+        "bytes": 1245184
+      },
+      "manifest.json": {
+        "sha256": "c5c1a01bb260f7f76f963abd46d8f4cb4616de49c315015f8275ff2cde029384",
+        "bytes": 1179
+      },
+      "node.config.json": {
+        "sha256": "f1a8594e8976c89f1e5c028870c3d3764a7a5423473cd8635448d7f6d8cc6574",
+        "bytes": 19
+      }
+    },
+    "migrations": [
+      "001_core",
+      "002_spatiotemporal",
+      "003_mnemosyne_emotion",
+      "004_change_plans",
+      "005_cognitive_schema_v2",
+      "006_identity_principals",
+      "007_evidence_bank_authority",
+      "008_agent_grants_audit",
+      "009_claims_v1",
+      "010_evidence_objects_v1",
+      "011_tms_v1",
+      "012_strategy_v1",
+      "013_ab_v1",
+      "014_knowledge_v1",
+      "015_fault_v1",
+      "016_audit_hardening",
+      "016_judgment_temporal_v1",
+      "017_theory_loops",
+      "018_derivation_manifest",
+      "019_session_checkpoint",
+      "020_usage_ledger",
+      "021_consumer_watermarks_fencing",
+      "022_execution_receipts",
+      "023_strategy_learning_candidates",
+      "024_ingestion_governance_v1",
+      "025_ingestion_profile_versions",
+      "026_conflict_governance",
+      "027_metacognition_v1",
+      "028_relation_governance",
+      "029_scenario_task_context_v1",
+      "030_media_assets_v1",
+      "031_goal_attention_events_v1",
+      "032_evolution_governance_v1",
+      "033_scenario_membership_object_index",
+      "034_tms_home_bank_grant_revision",
+      "038_schema_confidence_nullable"
+    ],
+    "integrity": "ok",
+    "foreign_key_errors": 0,
+    "coverage_counts": {
+      "observations": 1,
+      "memory_versions": 1,
+      "claims": 1,
+      "evidences": 1,
+      "verification_records": 1
+    },
+    "wal_data_recovered": true,
+    "fts_matches": 1,
+    "later_source_write_preserved": true,
+    "tampered_backup_refused": true,
+    "insufficient_disk_refused": true,
+    "isolated_minimum_disk_bytes": 24143800
+  },
+  "canary": {
+    "stages": [
+      {
+        "percent": 0,
+        "total": 512,
+        "observed_shadow": 0
+      },
+      {
+        "percent": 5,
+        "total": 512,
+        "observed_shadow": 29
+      },
+      {
+        "percent": 25,
+        "total": 512,
+        "observed_shadow": 135
+      }
+    ],
+    "observed_after_stop": 0,
+    "late_candidate_suppressed": true,
+    "promotion_after_stop_denied": true,
+    "stage_skip_denied": true,
+    "serving_route_remains_baseline": true,
+    "external_actions": 0
+  },
+  "rollback": {
+    "planned": 3,
+    "promoted": 2,
+    "discarded": 1,
+    "restored": 3,
+    "later_write_preserved": true,
+    "unconfirmed_denied": true,
+    "apply_replay_idempotent": true,
+    "rollback_replay_idempotent": true,
+    "restore_is_compensating_revision": true
+  },
+  "rollback_conflict": {
+    "conflict_denied": true,
+    "atomic_rollback_on_conflict": true,
+    "later_write_preserved": true
+  },
+  "reconcile": {
+    "observed_status": "commit_unknown",
+    "reconciled_state": "revoked",
+    "read_only_reconcile": true,
+    "apply_calls": 1,
+    "retry_calls": 0
+  },
+  "production_approved": false,
+  "cutover_executed": false
+}

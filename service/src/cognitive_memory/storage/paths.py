@@ -44,7 +44,7 @@ def default_data_root() -> Path:
     return (Path.home() / ".local" / "share" / MEMORY_BANK_NAME).resolve()
 
 
-def ensure_layout(root: Path | None = None) -> dict[str, Path]:
+def ensure_layout(root: Path | None = None, *, create: bool = True) -> dict[str, Path]:
     base = (root or default_data_root()).resolve()
     paths = {
         "root": base,
@@ -58,10 +58,11 @@ def ensure_layout(root: Path | None = None) -> dict[str, Path]:
         "service_lock": base / "runtime" / "service.lock",
         "bank_readme": base / "README.txt",
     }
-    for key in ("runtime", "data", "logs", "cache", "components"):
-        paths[key].mkdir(parents=True, exist_ok=True)
+    if create:
+        for key in ("runtime", "data", "logs", "cache", "components"):
+            paths[key].mkdir(parents=True, exist_ok=True)
     readme = paths["bank_readme"]
-    if not readme.is_file():
+    if create and not readme.is_file():
         readme.write_text(
             (
                 f"{MEMORY_BANK_NAME}\n"

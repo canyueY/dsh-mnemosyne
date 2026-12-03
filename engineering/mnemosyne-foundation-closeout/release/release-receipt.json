@@ -1,0 +1,37 @@
+{
+  "production_accessed": false,
+  "actual_deployed": false,
+  "isolated_deployed": true,
+  "work": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\dsh-mnemosyne\\mnemosyne-foundation-release-2vk63i6r",
+  "ready_for_production": false,
+  "launcher_pid": 22732,
+  "runtime_pid": 38160,
+  "worker_enabled_health": {
+    "ok": true,
+    "overall": "OK",
+    "outbox_pending": 0
+  },
+  "artifacts": {
+    "mnemosyne-2.0.0-py3-none-any.whl": "9ef14445ecf550e24440b467a66b21401543b3016e421d5220e32d0c27408f81",
+    "dsh-mnemosyne-2.0.0.tgz": "41cb2a0b8c5bf533b8010f6588e02e4229554a318da91470f5e898edc6066d74"
+  },
+  "installed_origin": "D:\\HuaweiMoveData\\Users\\残月Y\\Desktop\\桌宠\\dsh-mnemosyne\\mnemosyne-foundation-release-2vk63i6r\\venv\\lib\\site-packages\\cognitive_memory",
+  "stage_retrieve": "FOUND",
+  "budget_contract": "passed",
+  "real_dsh_tools": true,
+  "workspace_bff": {
+    "route_ok": true,
+    "missing_context_denied": true
+  },
+  "backup_restore": "same ID and brief, authorization retained",
+  "restored_clone_worker_start": "passed",
+  "bad_config_exit": 1,
+  "restart_after_failure": "passed",
+  "processes_stopped": true,
+  "source_drift": false,
+  "release_acceptance": "isolated_passed",
+  "limitations": [
+    "No production target or model session",
+    "Bad-config recovery and backup restoration tested; no claim of arbitrary schema downgrade"
+  ]
+}

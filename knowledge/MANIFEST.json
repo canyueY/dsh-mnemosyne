@@ -1,0 +1,208 @@
+{
+  "project": "dsh-mnemosyne",
+  "generated_at": "2026-11-04T17:47:53+08:00",
+  "documents": {
+    "components": 358,
+    "existing_docs": 207,
+    "books": 11
+  },
+  "stats": {
+    "documents": 576,
+    "symbols": 2198,
+    "edges": 2298,
+    "by_kind": [
+      {
+        "kind": "existing-doc",
+        "n": 207
+      },
+      {
+        "kind": "service",
+        "n": 182
+      },
+      {
+        "kind": "test",
+        "n": 94
+      },
+      {
+        "kind": "component",
+        "n": 78
+      },
+      {
+        "kind": "book",
+        "n": 10
+      },
+      {
+        "kind": "config",
+        "n": 4
+      }
+    ],
+    "by_category": [
+      {
+        "category": "existing/engineering",
+        "n": 116
+      },
+      {
+        "category": "tests",
+        "n": 94
+      },
+      {
+        "category": "existing/service",
+        "n": 70
+      },
+      {
+        "category": "legacy",
+        "n": 47
+      },
+      {
+        "category": "service/cognition",
+        "n": 23
+      },
+      {
+        "category": "existing/root",
+        "n": 21
+      },
+      {
+        "category": "dsh-adapter",
+        "n": 19
+      },
+      {
+        "category": "service/migration",
+        "n": 17
+      },
+      {
+        "category": "service/governance",
+        "n": 11
+      },
+      {
+        "category": "service/strategy",
+        "n": 11
+      },
+      {
+        "category": "books",
+        "n": 10
+      },
+      {
+        "category": "service-scripts",
+        "n": 10
+      },
+      {
+        "category": "service/fault",
+        "n": 9
+      },
+      {
+        "category": "service/retrieval",
+        "n": 9
+      },
+      {
+        "category": "service/cognitive_memory",
+        "n": 8
+      },
+      {
+        "category": "service/claims",
+        "n": 7
+      },
+      {
+        "category": "service/tms",
+        "n": 7
+      },
+      {
+        "category": "service/components",
+        "n": 6
+      },
+      {
+        "category": "service/evidence",
+        "n": 6
+      },
+      {
+        "category": "service/storage",
+        "n": 6
+      },
+      {
+        "category": "service/domain",
+        "n": 5
+      },
+      {
+        "category": "service/domains",
+        "n": 5
+      },
+      {
+        "category": "service/identity",
+        "n": 5
+      },
+      {
+        "category": "service/tracing",
+        "n": 5
+      },
+      {
+        "category": "service/verification",
+        "n": 5
+      },
+      {
+        "category": "service/memory",
+        "n": 4
+      },
+      {
+        "category": "service/migration_spike",
+        "n": 4
+      },
+      {
+        "category": "config",
+        "n": 3
+      },
+      {
+        "category": "service/events",
+        "n": 3
+      },
+      {
+        "category": "service/ingestion",
+        "n": 3
+      },
+      {
+        "category": "service/judgment",
+        "n": 3
+      },
+      {
+        "category": "service/resources",
+        "n": 3
+      },
+      {
+        "category": "service/visibility",
+        "n": 3
+      },
+      {
+        "category": "scripts",
+        "n": 2
+      },
+      {
+        "category": "service/adapters",
+        "n": 2
+      },
+      {
+        "category": "service/api",
+        "n": 2
+      },
+      {
+        "category": "service/core",
+        "n": 2
+      },
+      {
+        "category": "service/jobs",
+        "n": 2
+      },
+      {
+        "category": "service/mcp",
+        "n": 2
+      },
+      {
+        "category": "service/sdk",
+        "n": 2
+      }
+    ]
+  },
+  "roots": {
+    "catalog": "catalog/",
+    "books": "books/",
+    "database": "library.db",
+    "index": "INDEX.md"
+  }
+}

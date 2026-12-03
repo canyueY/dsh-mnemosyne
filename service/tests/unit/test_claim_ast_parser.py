@@ -46,6 +46,41 @@ class ClaimAstParserTests(unittest.TestCase):
         r = parse_memory_text("如果下雨就带伞")
         self.assertEqual(r.ast.root.kind, "conditional")
 
+    def test_music_structured_event_and_played(self) -> None:
+        saved = parse_memory_text(
+            "[music:music.favorite_added|user_action|saved] target=track:2056914217 snapshot=snap_x"
+        )
+        self.assertEqual(saved.status, "parsed")
+        self.assertEqual(saved.ast.root.predicate, "收藏")
+        self.assertEqual(saved.ast.root.arguments[0], "track:2056914217")
+        played = parse_memory_text("[music:observed] 用户播放过歌曲《青のすみか》(2056914217)")
+        self.assertEqual(played.ast.root.predicate, "播放")
+        rec = parse_memory_text(
+            "[music:music.recommendation_seen|catalog|recommendation_seen] target=track:38689864 snapshot=s"
+        )
+        self.assertEqual(rec.ast.root.predicate, "见过推荐")
+        self.assertNotEqual(rec.ast.root.predicate, "喜欢")
+
+    def test_inference_music_prefix_skips_modal(self) -> None:
+        r = parse_memory_text(
+            "[music:inference] 用户可能偏好艺术家「LiSA」的作品（基于 4 首收藏）"
+        )
+        self.assertEqual(r.status, "parsed")
+        self.assertEqual(r.ast.root.arguments[0], "LiSA")
+        self.assertEqual(r.ast.scope.get("epistemic"), "inferred_signal")
+
+    def test_labeled_preference_first_clause(self) -> None:
+        r = parse_memory_text("喜欢：我喜欢吃香菜，我一般一点睡")
+        self.assertEqual(r.ast.root.kind, "atom")
+        self.assertEqual(r.ast.root.arguments[0], "吃香菜")
+
+    def test_quantified_and_modal_unresolved(self) -> None:
+        q = parse_memory_text("所有人都喜欢香菜")
+        self.assertEqual(q.status, "unresolved")
+        self.assertIn("quantified_or_modal_unresolved", q.ast.root.reason_codes)
+        m = parse_memory_text("用户可能喜欢香菜")
+        self.assertEqual(m.status, "unresolved")
+
     def test_unresolved_long_noise(self) -> None:
         r = parse_memory_text("嗯……那个……随便聊聊天气吧哈哈哈" * 3)
         self.assertEqual(r.status, "unresolved")

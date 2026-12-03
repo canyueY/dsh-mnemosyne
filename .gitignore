@@ -20,6 +20,9 @@ logs/
 cache/
 components/installed/
 tmp/
+tmp*/
+mnemosyne-discard-*/
+mnemosyne-foundation-release-*/
 .DS_Store
 Thumbs.db
 COMMIT_MSG.txt
@@ -33,6 +36,9 @@ service/runtime/
 service/logs/
 service/cache/
 service/tmp/
+service/tmp*/
+service/mnemo-bench-*/
+service/pytest-of-*/
 release-dist/
 
 # Generated verification fixtures/logs; reports and JSON evidence are tracked.

@@ -17,7 +17,12 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
-from cognitive_memory.retrieval.semantic import hashed_embedding, cosine
+from cognitive_memory.retrieval.embedding_adapter import (
+    degraded_receipt,
+    embedding_failure_reason,
+    resolve_embedding_provider,
+)
+from cognitive_memory.retrieval.semantic import EmbeddingSpace
 
 _CN_RE = re.compile(r"[\u4e00-\u9fff]+")
 _WORD_RE = re.compile(r"[a-zA-Z0-9_]+|[\u4e00-\u9fff]")
@@ -138,6 +143,28 @@ def _hash_channel_label(provider: str | None) -> dict[str, Any]:
     }
 
 
+def _embedding_label(receipt: dict[str, Any]) -> dict[str, Any]:
+    if receipt.get("kind") == "external" and receipt.get("status") == "ok":
+        out: dict[str, Any] = {
+            "embedding_kind": "provider",
+            "provider": receipt.get("provider"),
+            "quality": "external",
+            "do_not_overclaim": False,
+            "status": "ok",
+        }
+        for key in ("model", "dims", "timeout_ms", "model_id", "version"):
+            if receipt.get(key) is not None:
+                out[key] = receipt[key]
+        return out
+    out = _hash_channel_label("hash")
+    out["status"] = receipt.get("status")
+    if receipt.get("reason_codes"):
+        out["reason_codes"] = list(receipt["reason_codes"])
+    if receipt.get("requested_provider"):
+        out["requested_provider"] = receipt["requested_provider"]
+    return out
+
+
 def fuse_channels(
     *,
     query: str,
@@ -167,14 +194,30 @@ def fuse_channels(
     channel_meta: list[dict[str, Any]] = [
         {"name": "lexical_nfkc", "count": len(lexical_ids)}
     ]
-    emb_meta = _hash_channel_label(embedding_provider)
+    provider, provider_receipt = resolve_embedding_provider(embedding_provider)
+    emb_meta = _embedding_label(provider_receipt)
+    vector_degraded = ""
     if use_vector and pre:
-        q_vec = hashed_embedding(nfkc_normalize(query))
-        vec_scored = []
-        for item in pre:
-            text = nfkc_normalize(str(item.get("content") or ""))
-            score = max(0.0, cosine(q_vec, hashed_embedding(text)))
-            vec_scored.append((str(item["id"]), score))
+        def rank_vectors(space: EmbeddingSpace) -> list[tuple[str, float]]:
+            q_vec = space.query(nfkc_normalize(query))
+            return [
+                (
+                    str(item["id"]),
+                    q_vec.similarity(space.document(nfkc_normalize(str(item.get("content") or "")))),
+                )
+                for item in pre
+            ]
+
+        try:
+            vec_scored = rank_vectors(EmbeddingSpace(provider))
+        except Exception as exc:
+            # provider 失效整路降级哈希，不带着半成品向量继续
+            if provider is None:
+                raise
+            vector_degraded = embedding_failure_reason(exc)
+            provider_receipt = degraded_receipt(provider_receipt, vector_degraded)
+            emb_meta = _embedding_label(provider_receipt)
+            vec_scored = rank_vectors(EmbeddingSpace())
         vec_scored.sort(key=lambda x: x[1], reverse=True)
         rankings.append([doc_id for doc_id, _ in vec_scored])
         channel_meta.append(
@@ -243,6 +286,9 @@ def fuse_channels(
 
     status = "ok"
     reason_codes: list[str] = []
+    if vector_degraded:
+        status = "partial"
+        reason_codes.append("embedding_provider_degraded")
     if ce_unchecked:
         status = "partial"
         reason_codes.append("counterevidence_unchecked")
@@ -306,7 +352,7 @@ def ablation_report(
         mode=mode,
         limit=limit,
         use_vector=True,
-        embedding_provider="hash",
+        embedding_provider="force_hash",
     )
     fusion_ids = [str(c.get("id")) for c in fused["items"]]
 

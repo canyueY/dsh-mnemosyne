@@ -85,6 +85,10 @@ class ExperienceLoopTests(unittest.TestCase):
 
     def test_classify_evolution(self) -> None:
         self.assertEqual(classify_evolution(supporting_count=2, counter_count=0), ASSIMILATION)
+        self.assertEqual(
+            classify_evolution(supporting_count=3, counter_count=0, applicability_changed=True),
+            ACCOMMODATION,
+        )
         self.assertEqual(classify_evolution(supporting_count=2, counter_count=1), ACCOMMODATION)
         self.assertEqual(classify_evolution(supporting_count=1, counter_count=2), CONFLICT)
 

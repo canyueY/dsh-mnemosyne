@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-27",
+  "acceptance": "isolated_passed",
+  "source_tests": {
+    "tests": 670,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "installed_wheel_tests": {
+    "tests": 128,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "host_tests": {
+    "tests": 18,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "plugin_tests": {
+    "pass": 48,
+    "fail": 0,
+    "skipped": 1
+  },
+  "plugin_syntax_check": "passed",
+  "closed_isolated_ports": [
+    1171,
+    4294,
+    9345,
+    10390,
+    14119,
+    22886,
+    41895,
+    48996,
+    56605,
+    58575,
+    59329
+  ],
+  "source_files_verified": 256,
+  "post_build_line_ending_changes": [
+    {
+      "path": "service/src/cognitive_memory/context/__init__.py",
+      "artifact_sha256": "8b084a9f378124b2b1a51563bf3c22444eb7ff33692017da28b2136ae56987ed",
+      "current_sha256": "9552f854fcf77389160a08cfb4be2eb902cd9a0c0af76ab57df02cbf9125d369",
+      "change": "LF_to_CRLF_only"
+    },
+    {
+      "path": "service/src/cognitive_memory/retrieval/packing.py",
+      "artifact_sha256": "103d734385270438197305cf30b64f3af459f86f92bfceb3a7f48fcf036d96a3",
+      "current_sha256": "803437c53e50b5e09d38d7f4be8a2d09a8db7853fa1e9cd14dd770905f4f748a",
+      "change": "LF_to_CRLF_only"
+    },
+    {
+      "path": "service/src/cognitive_memory/retrieval/result.py",
+      "artifact_sha256": "a6932ba5ef1de3b0c673c7e800a70c5e0c010d197e921b6556df203007499a2f",
+      "current_sha256": "9352126dcb52eb3c01be80c3fdb655bc4a1918bb7f35854fa7f82eff0b8d79be",
+      "change": "LF_to_CRLF_only"
+    },
+    {
+      "path": "src/test/retrieve-context.test.mjs",
+      "artifact_sha256": "6cf304cc836c968a1f17ff57b6c2b944737c2fd956ec3357c8ce4fa07fc8983c",
+      "current_sha256": "d5333c6c7fd1a74aca193aced51f1cac4ea27c9b09585232cd851c7c6c47652b",
+      "change": "LF_to_CRLF_only"
+    }
+  ],
+  "artifacts": {
+    "mnemosyne-2.0.0-py3-none-any.whl": "9ef14445ecf550e24440b467a66b21401543b3016e421d5220e32d0c27408f81",
+    "dsh-mnemosyne-2.0.0.tgz": "41cb2a0b8c5bf533b8010f6588e02e4229554a318da91470f5e898edc6066d74"
+  },
+  "runtime_lock": "runtime-requirements.lock",
+  "t4_queries_exactly_equal": 158,
+  "t5_source_documents_unchanged": true,
+  "production_accessed": false,
+  "production_deployed": false,
+  "limitations": [
+    "No production target or model session",
+    "Bad-config recovery and backup restoration tested; no claim of arbitrary schema downgrade",
+    "Constructed retrieval benchmark retains original old-fact and unseen-information failures.",
+    "T5 is a conservative line inventory plus focused review, not proof of every documented capability.",
+    "Plugin test skip remains explicitly recorded; no model-driven DSH session was run."
+  ]
+}

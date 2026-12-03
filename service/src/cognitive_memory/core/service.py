@@ -51,6 +51,53 @@ _CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 _QUERY_SPLIT_RE = re.compile(r"[\s,，。.!！?？;；:：/\\|]+")
 
 
+def _rule_summary_origin(table: str) -> str:
+    meta = f"CASE WHEN json_valid({table}.metadata_json) THEN {table}.metadata_json ELSE '{{}}' END"
+    return f"""
+        CASE WHEN {table}.type='episodic' AND json_extract({meta}, '$.consolidation')='rule_v1'
+        THEN json_extract({meta}, '$.original_observation_id') END
+    """
+
+
+def _rule_summary_source_rows(bank: str, origin: str, own_id: str) -> str:
+    return f"""
+        FROM memory_evidence source
+        JOIN memories sibling ON sibling.id=source.memory_id
+        WHERE source.observation_id=({origin}) AND sibling.bank_id=({bank})
+          AND sibling.id!=({own_id}) AND sibling.type!='working'
+    """
+
+
+def _rule_summary_tombstones(bank: str, origin: str) -> str:
+    return f"""
+        SELECT 1 FROM source_revision_tombstones
+        WHERE bank_id=({bank}) AND root_source_id=({origin}) AND content_hash=''
+    """
+
+
+def _rule_summary_recall_guard(table: str, *, current: bool) -> str:
+    # Older rows already written before F6 may still carry stale fields.
+    # Check eligibility before LIMIT, without repairing rows during a read.
+    origin = _rule_summary_origin(table)
+    restrictions = "sibling.status='invalidated'"
+    if current:
+        restrictions += (
+            " OR (sibling.expires_at IS NOT NULL "
+            "AND COALESCE(julianday(sibling.expires_at) > julianday('now'), 0)=0)"
+        )
+    return f"""
+        AND CASE WHEN ({origin}) IS NOT NULL AND EXISTS (
+            SELECT 1 FROM memory_evidence own
+            WHERE own.memory_id={table}.id AND own.observation_id=({origin})
+        ) THEN NOT ({restrictions.replace("sibling.", f"{table}.")}) AND NOT EXISTS (
+            SELECT 1 {_rule_summary_source_rows(f'{table}.bank_id', origin, f'{table}.id')}
+            AND ({restrictions})
+        ) AND NOT EXISTS (
+            {_rule_summary_tombstones(f'{table}.bank_id', origin)}
+        ) ELSE 1 END
+    """
+
+
 def _query_terms(query: str, *, max_terms: int = 12) -> list[str]:
     """Chinese has no spaces; derive 2-char shingles for LIKE fallback."""
     terms: list[str] = []
@@ -306,6 +353,8 @@ class MemoryService:
             dump["metadata"] = meta
             dump["occurred_at"] = occurred
             obs = Observation(id=oid, created_at=now, **dump)
+            from cognitive_memory.memory.shallow import create_shallow
+            create_shallow(self, conn, obs, now)
             self._emit(
                 conn,
                 "observation.captured",
@@ -442,6 +491,12 @@ class MemoryService:
             # only its task-completion record is rejected.
             if write_guard is not None:
                 write_guard()
+            if body.type != MemoryType.WORKING and body.source_ids:
+                from cognitive_memory.memory.shallow import is_external_perception
+                for oid in body.source_ids:
+                    source = conn.execute("SELECT source_kind, metadata_json FROM observations WHERE id=?", (oid,)).fetchone()
+                    if source and is_external_perception(source[0], _loads(source[1], {})):
+                        raise ConflictError("external perception requires shallow selection", code="shallow_selection_required")
             cached = self._idempotent_get(conn, body.idempotency_key, "memory_propose")
             if cached:
                 return Memory.model_validate(cached)
@@ -481,12 +536,20 @@ class MemoryService:
                 metadata=meta,
                 bank_id=bank_id,
             )
+            self._inherit_rule_summary_restrictions(conn, mem)
+            status = mem.status
             self._insert_memory(conn, mem)
+            if body.type != MemoryType.WORKING and body.expires_at:
+                self._sync_observation_copies(
+                    conn, mem.source_ids, bank_id=mem.bank_id,
+                    expires_at=mem.expires_at, cascade_from=mid,
+                )
             self._emit(
                 conn,
-                "memory.candidate_created"
-                if status == MemoryStatus.CANDIDATE
-                else "memory.activated",
+                {
+                    MemoryStatus.CANDIDATE: "memory.candidate_created",
+                    MemoryStatus.INVALIDATED: "memory.invalidated",
+                }.get(status, "memory.activated"),
                 {"memory_id": mid, "type": body.type.value, "status": status.value},
             )
             if status == MemoryStatus.CANDIDATE:
@@ -502,25 +565,25 @@ class MemoryService:
             return mem
 
     def get_memory(self, memory_id: str, *, include_evidence: bool = False) -> dict[str, Any]:
-        conn = self.db.connect()
-        row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
-        if not row:
-            raise NotFoundError(f"memory not found: {memory_id}")
-        mem = self._row_memory(row)
-        out = mem.model_dump()
-        if include_evidence:
-            from cognitive_memory.evidence import list_evidence_for_memory
+        with self.db.exclusive() as conn:
+            row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+            if not row:
+                raise NotFoundError(f"memory not found: {memory_id}")
+            mem = self._row_memory(row)
+            out = mem.model_dump()
+            if include_evidence:
+                from cognitive_memory.evidence import list_evidence_for_memory
 
-            out["evidence"] = [
-                e.model_dump() for e in list_evidence_for_memory(self.db, memory_id)
-            ]
-            vers = conn.execute(
-                "SELECT version, created_at FROM memory_versions WHERE memory_id=? ORDER BY version",
-                (memory_id,),
-            ).fetchall()
-            out["versions"] = [dict(r) for r in vers]
-            out["relations"] = self.list_relations(memory_id, limit=40)
-        return out
+                out["evidence"] = [
+                    e.model_dump() for e in list_evidence_for_memory(self.db, memory_id)
+                ]
+                vers = conn.execute(
+                    "SELECT version, created_at FROM memory_versions WHERE memory_id=? ORDER BY version",
+                    (memory_id,),
+                ).fetchall()
+                out["versions"] = [dict(r) for r in vers]
+                out["relations"] = self.list_relations(memory_id, limit=40)
+            return out
 
     def attach_evidence(self, body: Any) -> dict[str, Any]:
         from cognitive_memory.evidence import EvidenceAttachIn, attach_evidence
@@ -587,13 +650,26 @@ class MemoryService:
                 )
             if body.content is not None:
                 mem.content = body.content
+            if body.status == MemoryStatus.ACTIVE and mem.status != MemoryStatus.ACTIVE and mem.type != MemoryType.WORKING:
+                from cognitive_memory.ingestion.pipeline import coerce_long_term_status
+                checked, _ = coerce_long_term_status(
+                    memory_type=mem.type.value, status="active", source_ids=mem.source_ids,
+                    metadata=body.metadata if body.metadata is not None else mem.metadata)
+                if checked != "active":
+                    from cognitive_memory.cognition.promote import inspect_promotion
+                    original, assessment = inspect_promotion(self, memory_id)
+                    effective_meta = body.metadata if body.metadata is not None else mem.metadata
+                    if (not assessment.get("promote") or assessment.get("claim_bank") != mem.bank_id
+                        or mem.content != original["content"]
+                        or (effective_meta or {}).get("epistemic") in {"inference", "inferred_signal", "summary", "generated"}):
+                        raise ConflictError("activation requires grounded evidence", code="promotion_guard")
             if body.status is not None:
                 mem.status = body.status
             if body.metadata is not None:
                 mem.metadata = body.metadata
             if body.confidence is not None:
                 mem.confidence = body.confidence
-            if body.expires_at is not None:
+            if "expires_at" in body.model_fields_set:
                 mem.expires_at = body.expires_at
             mem.version += 1
             mem.updated_at = _now()
@@ -620,6 +696,15 @@ class MemoryService:
             )
             self._snapshot_version(conn, mem)
             self._fts_upsert(conn, mem)
+            if mem.status == MemoryStatus.INVALIDATED:
+                self._sync_observation_copies(
+                    conn, mem.source_ids, bank_id=mem.bank_id, invalidate=True, cascade_from=mem.id
+                )
+            elif "expires_at" in body.model_fields_set and mem.expires_at:
+                self._sync_observation_copies(
+                    conn, mem.source_ids, bank_id=mem.bank_id,
+                    expires_at=mem.expires_at, cascade_from=mem.id,
+                )
             et = (
                 "memory.invalidated"
                 if mem.status == MemoryStatus.INVALIDATED
@@ -627,6 +712,137 @@ class MemoryService:
             )
             self._emit(conn, et, {"memory_id": mem.id, "version": mem.version})
             return mem
+
+    def _inherit_rule_summary_restrictions(self, conn: sqlite3.Connection, mem: Memory) -> None:
+        origin = mem.metadata.get("original_observation_id")
+        if (
+            mem.type != MemoryType.EPISODIC or mem.metadata.get("consolidation") != "rule_v1"
+            or not origin or origin not in mem.source_ids
+        ):
+            return
+        if conn.execute(_rule_summary_tombstones("?", "?"), (mem.bank_id, origin)).fetchone():
+            mem.status = MemoryStatus.INVALIDATED
+        row = conn.execute(
+            f"""
+            SELECT sibling.status, sibling.expires_at {_rule_summary_source_rows("?", "?", "?")}
+              AND (sibling.status='invalidated' OR sibling.expires_at IS NOT NULL)
+            ORDER BY (sibling.status='invalidated') DESC, julianday(sibling.expires_at), sibling.id
+            LIMIT 1
+            """,
+            (origin, mem.bank_id, mem.id),
+        ).fetchone()
+        if row is not None:
+            if row["status"] == "invalidated":
+                mem.status = MemoryStatus.INVALIDATED
+            expiry = row["expires_at"]
+            if expiry is not None and conn.execute(
+                "SELECT ? IS NULL OR COALESCE(julianday(?) < julianday(?), julianday(?) IS NULL)",
+                (mem.expires_at, expiry, mem.expires_at, expiry),
+            ).fetchone()[0]:
+                mem.expires_at = expiry
+        if mem.status == MemoryStatus.INVALIDATED:
+            mem.last_confirmed_at = None
+
+    def restore_promotion_snapshot(
+        self, memory_id: str, *, candidate_version: int, expected_version: int,
+        applied_status: str = "active",
+    ) -> Memory:
+        """Reverse one promotion while appending a new audit revision."""
+        with self.db.transaction() as conn:
+            row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+            saved = conn.execute(
+                "SELECT snapshot_json FROM memory_versions WHERE memory_id=? AND version=?",
+                (memory_id, candidate_version),
+            ).fetchone()
+            if row is None or saved is None:
+                raise NotFoundError("promotion rollback snapshot missing")
+            current = self._row_memory(row)
+            original = Memory.model_validate_json(saved["snapshot_json"])
+            if (
+                current.version != expected_version or current.version != candidate_version + 1
+                or applied_status not in {"active", "superseded"}
+                or current.status.value != applied_status or original.status != MemoryStatus.CANDIDATE
+                or original.id != current.id or original.bank_id != current.bank_id
+            ):
+                raise ConflictError("promotion rollback precondition failed", code="version_conflict")
+            restored = original.model_copy(update={"version": current.version + 1, "updated_at": _now()})
+            conn.execute(
+                """UPDATE memories SET status=?, metadata_json=?, expires_at=?, last_confirmed_at=?,
+                          version=?, updated_at=? WHERE id=?""",
+                (
+                    restored.status.value, json.dumps(restored.metadata, ensure_ascii=False),
+                    restored.expires_at, restored.last_confirmed_at, restored.version,
+                    restored.updated_at, restored.id,
+                ),
+            )
+            self._snapshot_version(conn, restored)
+            self._fts_upsert(conn, restored)
+            self._emit(conn, "memory.updated", {"memory_id": memory_id, "version": restored.version})
+            return restored
+
+    def _sync_observation_copies(
+        self,
+        conn: sqlite3.Connection,
+        source_ids: list[str],
+        *,
+        bank_id: str,
+        invalidate: bool = False,
+        expires_at: str | None = None,
+        cascade_from: str = "",
+    ) -> list[str]:
+        # Preserve the existing working-copy rule. Limit the new rule-summary
+        # cascade to matching evidence inside the same Bank.
+        if not source_ids or (not invalidate and not expires_at):
+            return []
+        placeholders = ",".join("?" * len(source_ids))
+        rows = conn.execute(
+            f"""
+            SELECT id, type FROM memories
+            WHERE type='working' AND status IN ('active','candidate')
+              AND json_extract(
+                    CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{{}}' END,
+                    '$.from_observation') IN ({placeholders})
+            UNION ALL
+            SELECT summary.id, summary.type FROM memories summary
+            WHERE summary.bank_id=? AND summary.id!=? AND summary.status IN ('active','candidate')
+              AND EXISTS (
+                  SELECT 1 FROM memory_evidence own WHERE own.memory_id=summary.id
+                    AND own.observation_id=({_rule_summary_origin("summary")})
+                    AND own.observation_id IN ({placeholders})
+              )
+            """,
+            (*source_ids, bank_id, cascade_from, *source_ids),
+        ).fetchall()
+        touched: list[str] = []
+        now = _now()
+        for row in rows:
+            wid = row["id"]
+            if invalidate:
+                conn.execute(
+                    "UPDATE memories SET status='invalidated', version=version+1, updated_at=? WHERE id=?",
+                    (now, wid),
+                )
+                event = "memory.invalidated"
+            else:
+                conn.execute(
+                    """
+                    UPDATE memories SET
+                      expires_at = CASE
+                        WHEN expires_at IS NULL OR julianday(?) < julianday(expires_at) THEN ?
+                        ELSE expires_at END,
+                      version=version+1, updated_at=?
+                    WHERE id=?
+                    """,
+                    (expires_at, expires_at, now, wid),
+                )
+                event = "memory.updated"
+            if row["type"] == MemoryType.EPISODIC.value:
+                summary = self._row_memory(conn.execute("SELECT * FROM memories WHERE id=?", (wid,)).fetchone())
+                self._snapshot_version(conn, summary)
+                self._fts_upsert(conn, summary)
+            self._emit(conn, event, {"memory_id": wid, "cascade_from": cascade_from})
+            touched.append(wid)
+        return touched
 
     def forget_memory(self, memory_id: str, *, hard: bool = False) -> dict[str, Any]:
         """软删除默认：invalidated；hard=True 时清理主表+FTS+证据（版本保留审计）。
@@ -698,6 +914,10 @@ class MemoryService:
             conn.execute("DELETE FROM memory_evidence WHERE memory_id=?", (memory_id,))
             conn.execute("DELETE FROM memory_feedback WHERE memory_id=?", (memory_id,))
             conn.execute("DELETE FROM memories WHERE id=?", (memory_id,))
+            removed = self._row_memory(row)
+            self._sync_observation_copies(
+                conn, removed.source_ids, bank_id=removed.bank_id, invalidate=True, cascade_from=memory_id
+            )
             self._emit(conn, "memory.invalidated", {"memory_id": memory_id, "hard": True})
         pack: dict[str, Any] = {"id": memory_id, "deleted": True, "hard": True}
         try:
@@ -739,6 +959,24 @@ class MemoryService:
         query = (q.query or "").strip()
         bank_clause = f" AND bank_id IN ({','.join('?' * len(banks))})"
         m_bank_clause = f" AND m.bank_id IN ({','.join('?' * len(banks))})"
+        # Keep filtering inside every recall branch, before LIMIT: a different
+        # scope or expired record must not displace a valid result.
+        banks = list(banks)
+        for key in ("user_id", "agent_id", "run_id"):
+            value = getattr(q, key, None)
+            if value is not None:
+                expr = f"json_extract(CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{{}}' END, '$.{key}') = ?"
+                bank_clause += f" AND {expr}"
+                m_bank_clause += " AND " + expr.replace("metadata_json", "m.metadata_json")
+                banks.append(value)
+        if q.mode == "current":
+            # SQLite parses ISO offsets consistently; malformed expiry fails
+            # closed in current mode but remains inspectable in history mode.
+            expiry = "(expires_at IS NULL OR julianday(expires_at) > julianday('now'))"
+            bank_clause += f" AND {expiry}"
+            m_bank_clause += " AND " + expiry.replace("expires_at", "m.expires_at")
+        bank_clause += _rule_summary_recall_guard("memories", current=q.mode == "current")
+        m_bank_clause += _rule_summary_recall_guard("m", current=q.mode == "current")
         rows: list[sqlite3.Row]
         if query:
             # FTS5：简单转义双引号
@@ -754,6 +992,7 @@ class MemoryService:
                 AND m.status IN ({sts})
                 AND m.type IN ({tys})
                 {banks}
+              ORDER BY bm25(memories_fts), m.updated_at DESC, m.id
               LIMIT ?
             """.format(
                 sts=",".join("?" * len(statuses)),
@@ -813,6 +1052,12 @@ class MemoryService:
                 (*statuses, *types, *banks, limit),
             ).fetchall()
         memories = [self._row_memory(r) for r in rows]
+        if q.mode != "current":
+            # The retrieval pipeline can deepen through mode=any and then
+            # enforce current validity. Give it the effective expiry even
+            # when the legacy summary's stored expiry is still NULL.
+            for memory in memories:
+                self._inherit_rule_summary_restrictions(conn, memory)
         memories = self._rerank_spatiotemporal(
             memories,
             mode=q.mode,
@@ -837,6 +1082,11 @@ class MemoryService:
             query=q.query or "",
             domain=getattr(q, "domain", None),
         )
+        from cognitive_memory.governance.ingestion import filter_retrieval_items
+
+        # 录入阶段是第一道门；检索阶段再过滤明确标记的可疑对象，防止
+        # 历史导入或旧版本写入的高风险内容进入上下文组装。
+        memories, _retrieval_security_skipped = filter_retrieval_items(memories)
         return memories[:limit]
 
     def _rerank_spatiotemporal(
@@ -1013,7 +1263,7 @@ class MemoryService:
             if item:
                 candidates.append(item)
         if self.spatiotemporal_enable and candidates:
-            for rm in self.query_related_for_context(list(seen_ids), limit=4):
+            for rm in self.query_related_for_context(list(seen_ids), limit=4, mode=body.mode):
                 item = _cand(rm, via="relation")
                 if item:
                     candidates.append(item)
@@ -1184,6 +1434,7 @@ class MemoryService:
             "supports",
             "contradicts",
             "derives",
+            "derived_from",
             "supersedes",
             "before",
             "after",
@@ -1204,6 +1455,12 @@ class MemoryService:
             "likes",
             "favorites",
             "imported_from",
+            "qualifies",
+            "derived_from",
+            "evidenced_by",
+            "observed_by",
+            "constrains",
+            "applies_to",
         }
     )
 
@@ -1226,6 +1483,17 @@ class MemoryService:
             raise ConflictError(f"unsupported relation: {relation}", code="bad_relation")
         if not from_id or not to_id or from_id == to_id:
             raise ConflictError("invalid from_id/to_id", code="bad_ids")
+        from cognitive_memory.metacognition.roles import is_metacog_overlay_id
+
+        if is_metacog_overlay_id(from_id) or is_metacog_overlay_id(to_id):
+            raise ConflictError(
+                "metacog overlay ids cannot enter memory_relations",
+                code="overlay_not_bank_relation",
+            )
+        metadata = dict(metadata or {})
+        metadata.setdefault("status", "unknown")
+        metadata.setdefault("version", 1)
+        metadata.setdefault("scope", "unknown")
         payload = {
             "from_id": from_id,
             "to_id": to_id,
@@ -1245,8 +1513,9 @@ class MemoryService:
                 """
                 INSERT INTO memory_relations(
                   from_id, to_id, relation, note, created_at,
-                  valid_from, valid_until, confidence, metadata_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  valid_from, valid_until, confidence, metadata_json,
+                  status, version, audit_ref, scope, deleted_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     from_id,
@@ -1258,6 +1527,11 @@ class MemoryService:
                     valid_until,
                     confidence,
                     json.dumps(metadata or {}, ensure_ascii=False),
+                    str(metadata.get("status") or "unknown"),
+                    int(metadata.get("version") or 1),
+                    metadata.get("audit_ref"),
+                    str(metadata.get("scope") or "unknown"),
+                    None,
                 ),
             )
             rid = conn.execute("SELECT last_insert_rowid() AS i").fetchone()["i"]
@@ -1268,14 +1542,45 @@ class MemoryService:
             )
             return {"ok": True, "id": rid, "dry_run": False, **payload}
 
+    def _relation_item(self, r: Any) -> dict[str, Any]:
+        keys = set(r.keys()) if hasattr(r, "keys") else set()
+        def col(name: str, default: Any = None) -> Any:
+            return r[name] if name in keys else default
+        try:
+            meta = json.loads(col("metadata_json") or "{}")
+        except Exception:
+            meta = {}
+        if not isinstance(meta, dict):
+            meta = {}
+        status = col("status") or meta.get("status") or "unknown"
+        version = col("version") if col("version") is not None else meta.get("version") or 1
+        return {
+            "id": r["id"],
+            "from_id": r["from_id"],
+            "to_id": r["to_id"],
+            "relation": r["relation"],
+            "note": r["note"],
+            "created_at": r["created_at"],
+            "valid_from": col("valid_from"),
+            "valid_until": col("valid_until"),
+            "confidence": col("confidence"),
+            "status": status,
+            "version": version,
+            "audit_ref": col("audit_ref") or meta.get("audit_ref"),
+            "scope": col("scope") or meta.get("scope") or "unknown",
+            "deleted_at": col("deleted_at"),
+            "metadata": meta,
+        }
+
     def list_relations(self, memory_id: str, *, limit: int = 40) -> list[dict[str, Any]]:
         conn = self.db.connect()
         rows = conn.execute(
             """
             SELECT id, from_id, to_id, relation, note, created_at,
-                   valid_from, valid_until, confidence, metadata_json
+                   valid_from, valid_until, confidence, metadata_json,
+                   status, version, audit_ref, scope, deleted_at
             FROM memory_relations
-            WHERE from_id=? OR to_id=?
+            WHERE (from_id=? OR to_id=?) AND deleted_at IS NULL
             ORDER BY id DESC
             LIMIT ?
             """,
@@ -1283,23 +1588,113 @@ class MemoryService:
         ).fetchall()
         out: list[dict[str, Any]] = []
         for r in rows:
-            item = {
-                "id": r["id"],
-                "from_id": r["from_id"],
-                "to_id": r["to_id"],
-                "relation": r["relation"],
-                "note": r["note"],
-                "created_at": r["created_at"],
-                "valid_from": r["valid_from"] if "valid_from" in r.keys() else None,
-                "valid_until": r["valid_until"] if "valid_until" in r.keys() else None,
-                "confidence": r["confidence"] if "confidence" in r.keys() else None,
-            }
-            try:
-                item["metadata"] = json.loads(r["metadata_json"] or "{}")
-            except Exception:
-                item["metadata"] = {}
-            out.append(item)
+            out.append(self._relation_item(r))
         return out
+
+    def get_relation(self, rid: int) -> dict[str, Any] | None:
+        conn = self.db.connect()
+        row = conn.execute(
+            """
+            SELECT id, from_id, to_id, relation, note, created_at,
+                   valid_from, valid_until, confidence, metadata_json,
+                   status, version, audit_ref, scope, deleted_at
+            FROM memory_relations
+            WHERE id=?
+            """,
+            (int(rid),),
+        ).fetchone()
+        if not row:
+            return None
+        return self._relation_item(row)
+
+    def update_relation(
+        self,
+        rid: int,
+        *,
+        relation: str | None = None,
+        note: str | None = None,
+        valid_from: str | None = None,
+        valid_until: str | None = None,
+        confidence: float | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """软更新关系字段；relation 变更需仍在白名单内。返回更新后的关系。"""
+        current = self.get_relation(rid)
+        if not current:
+            raise ConflictError(f"relation not found: {rid}", code="not_found")
+        rel = current["relation"] if relation is None else (relation or "").strip().lower()
+        if rel not in self._RELATION_TYPES:
+            raise ConflictError(f"unsupported relation: {relation}", code="bad_relation")
+        meta = current["metadata"] if metadata is None else metadata
+        ver = int(current.get("version") or 1) + 1
+        if isinstance(meta, dict):
+            meta = dict(meta)
+            meta["version"] = ver
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                UPDATE memory_relations
+                SET relation=?, note=?, valid_from=?, valid_until=?,
+                    confidence=?, metadata_json=?, version=?,
+                    status=?, audit_ref=?, scope=?
+                WHERE id=?
+                """,
+                (
+                    rel,
+                    current["note"] if note is None else note,
+                    current["valid_from"] if valid_from is None else valid_from,
+                    current["valid_until"] if valid_until is None else valid_until,
+                    current["confidence"] if confidence is None else confidence,
+                    json.dumps(meta or {}, ensure_ascii=False),
+                    ver,
+                    (
+                        (meta.get("status") if isinstance(meta, dict) and meta.get("status") else None)
+                        or current.get("status")
+                        or "unknown"
+                    ),
+                    (
+                        (meta.get("audit_ref") if isinstance(meta, dict) and "audit_ref" in meta else None)
+                        if isinstance(meta, dict) and "audit_ref" in meta
+                        else current.get("audit_ref")
+                    ),
+                    (
+                        (meta.get("scope") if isinstance(meta, dict) and meta.get("scope") else None)
+                        or current.get("scope")
+                        or "unknown"
+                    ),
+                    int(rid),
+                ),
+            )
+            self._emit(
+                conn,
+                "memory.relation_updated",
+                {"id": int(rid), "relation": rel},
+            )
+        return self.get_relation(int(rid)) or {}
+
+    def delete_relation(self, rid: int) -> dict[str, Any]:
+        """软删除关系（不级联节点）。返回被删关系快照供审计/回滚。"""
+        current = self.get_relation(rid)
+        if not current:
+            raise ConflictError(f"relation not found: {rid}", code="not_found")
+        if current.get("deleted_at"):
+            return {"ok": True, "deleted": current, "already_soft_deleted": True}
+        now = _now()
+        with self.db.transaction() as conn:
+            conn.execute(
+                """
+                UPDATE memory_relations
+                SET deleted_at=?, status='soft_deleted', version=COALESCE(version,1)+1
+                WHERE id=?
+                """,
+                (now, int(rid)),
+            )
+            self._emit(
+                conn,
+                "memory.relation_deleted",
+                {"id": int(rid), "from_id": current["from_id"], "to_id": current["to_id"], "soft": True},
+            )
+        return {"ok": True, "deleted": self.get_relation(int(rid)) or current}
 
     def store_change_candidates(
         self,
@@ -1511,7 +1906,7 @@ class MemoryService:
                     plan.get("rollback_reference"),
                     now,
                     now,
-                    None,
+                    plan.get("applied_at"),
                 ),
             )
         return pid
@@ -1618,6 +2013,7 @@ class MemoryService:
         memory_ids: list[str],
         *,
         limit: int = 6,
+        mode: str = "current",
     ) -> list[Memory]:
         """P3：按关系边补充关联记忆（supersedes/located_at/depends_on 等）。"""
         if not memory_ids:
@@ -1640,8 +2036,9 @@ class MemoryService:
                 if oid not in memory_ids and oid not in related_ids:
                     related_ids.append(oid)
         out: list[Memory] = []
+        recall_guard = _rule_summary_recall_guard("memories", current=mode == "current")
         for rid in related_ids[:limit]:
-            row = conn.execute("SELECT * FROM memories WHERE id=?", (rid,)).fetchone()
+            row = conn.execute(f"SELECT * FROM memories WHERE id=? {recall_guard}", (rid,)).fetchone()
             if row:
                 out.append(self._row_memory(row))
         return out
@@ -1760,7 +2157,10 @@ class MemoryService:
         description = str(schema.get("description") or "")
         schema_type = str(schema.get("type") or schema.get("schema_type") or "KNOWLEDGE")
         state = str(schema.get("state") or "PROPOSED").upper()
-        confidence = float(schema.get("confidence") or 0.4)
+        if "confidence" in schema and schema.get("confidence") is None:
+            confidence = None
+        else:
+            confidence = float(schema.get("confidence") or 0.4)
         version = int(schema.get("version") or 1)
         payload = dict(schema)
         payload["id"] = sid

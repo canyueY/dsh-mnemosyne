@@ -1,0 +1,2583 @@
+{
+  "seeds": [
+    9400,
+    9401,
+    9402,
+    9403,
+    9404,
+    9405,
+    9406,
+    9407,
+    9408,
+    9409,
+    9410,
+    9411,
+    9412,
+    9413,
+    9414,
+    9415,
+    9416,
+    9417,
+    9418,
+    9419,
+    9420,
+    9421,
+    9422,
+    9423,
+    9424,
+    9425,
+    9426,
+    9427,
+    9428,
+    9429,
+    9430,
+    9431,
+    9432,
+    9433,
+    9434,
+    9435,
+    9436,
+    9437,
+    9438,
+    9439,
+    9440,
+    9441,
+    9442,
+    9443,
+    9444,
+    9445,
+    9446,
+    9447,
+    9448,
+    9449,
+    9450,
+    9451,
+    9452,
+    9453,
+    9454,
+    9455,
+    9456,
+    9457,
+    9458,
+    9459,
+    9460,
+    9461,
+    9462,
+    9463,
+    9464,
+    9465,
+    9466,
+    9467,
+    9468,
+    9469,
+    9470,
+    9471,
+    9472,
+    9473,
+    9474,
+    9475,
+    9476,
+    9477,
+    9478,
+    9479,
+    9480,
+    9481,
+    9482,
+    9483,
+    9484,
+    9485,
+    9486,
+    9487,
+    9488,
+    9489,
+    9490,
+    9491,
+    9492,
+    9493,
+    9494,
+    9495,
+    9496,
+    9497,
+    9498,
+    9499,
+    9500,
+    9501,
+    9502,
+    9503,
+    9504,
+    9505,
+    9506,
+    9507,
+    9508,
+    9509,
+    9510,
+    9511,
+    9512,
+    9513,
+    9514,
+    9515,
+    9516,
+    9517,
+    9518,
+    9519,
+    9520,
+    9521,
+    9522,
+    9523,
+    9524,
+    9525,
+    9526,
+    9527
+  ],
+  "budget_per_group": 8,
+  "modes": [
+    {
+      "target_rules": 2,
+      "mode": "fair8",
+      "n": 32,
+      "min_support_units": 4,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 0.375,
+      "all_targets_recovered": 20,
+      "mean_counter_roots": 1.625,
+      "rows": [
+        {
+          "seed": 9400,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9404,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9408,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9412,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9416,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9420,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9424,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9428,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9432,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9436,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9440,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9444,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9448,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9452,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9456,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9460,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9464,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9468,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9472,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9476,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9480,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9484,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9488,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9492,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9496,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9500,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9504,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9508,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9512,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9516,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9520,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9524,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        }
+      ]
+    },
+    {
+      "target_rules": 2,
+      "mode": "scan8",
+      "n": 32,
+      "min_support_units": 4,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 0.40625,
+      "all_targets_recovered": 19,
+      "mean_counter_roots": 1.21875,
+      "rows": [
+        {
+          "seed": 9400,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9404,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9408,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9412,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9416,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9420,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9424,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9428,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9432,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9436,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9440,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9444,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9448,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9452,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9456,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9460,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9464,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9468,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9472,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9476,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9480,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9484,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9488,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9492,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9496,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9500,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9504,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9508,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9512,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9516,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9520,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9524,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        }
+      ]
+    },
+    {
+      "target_rules": 2,
+      "mode": "tag8",
+      "n": 32,
+      "min_support_units": 4,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 0.5,
+      "all_targets_recovered": 16,
+      "mean_counter_roots": 1.5,
+      "rows": [
+        {
+          "seed": 9400,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9404,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9408,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9412,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9416,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9420,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9424,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9428,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9432,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9436,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9440,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9444,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9448,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9452,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9456,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9460,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9464,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9468,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9472,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9476,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9480,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9484,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9488,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9492,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9496,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9500,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9504,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9508,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9512,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9516,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9520,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9524,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 2
+        }
+      ]
+    },
+    {
+      "target_rules": 3,
+      "mode": "fair8",
+      "n": 32,
+      "min_support_units": 6,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 1.71875,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 1.28125,
+      "rows": [
+        {
+          "seed": 9401,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9405,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9409,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9413,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9417,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9421,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9425,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9429,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9433,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9437,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9441,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9445,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9449,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9453,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9457,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9461,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9465,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9469,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9473,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9477,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9481,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9485,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9489,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9493,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9497,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9501,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9505,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9509,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9513,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9517,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9521,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9525,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        }
+      ]
+    },
+    {
+      "target_rules": 3,
+      "mode": "scan8",
+      "n": 32,
+      "min_support_units": 6,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 1.40625,
+      "all_targets_recovered": 5,
+      "mean_counter_roots": 0.6875,
+      "rows": [
+        {
+          "seed": 9401,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9405,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9409,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9413,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9417,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9421,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9425,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9429,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9433,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9437,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9441,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9445,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9449,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9453,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9457,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9461,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9465,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9469,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9473,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9477,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9481,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9485,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9489,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9493,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9497,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9501,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9505,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9509,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9513,
+          "spent": 8,
+          "omissions": 0,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9517,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9521,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9525,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        }
+      ]
+    },
+    {
+      "target_rules": 3,
+      "mode": "tag8",
+      "n": 32,
+      "min_support_units": 6,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 2.03125,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0.96875,
+      "rows": [
+        {
+          "seed": 9401,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9405,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9409,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9413,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9417,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9421,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9425,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9429,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9433,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9437,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9441,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9445,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9449,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9453,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9457,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9461,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9465,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9469,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9473,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9477,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9481,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9485,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9489,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9493,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9497,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9501,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9505,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9509,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9513,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9517,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9521,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9525,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        }
+      ]
+    },
+    {
+      "target_rules": 4,
+      "mode": "fair8",
+      "n": 32,
+      "min_support_units": 8,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 4,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0,
+      "rows": [
+        {
+          "seed": 9402,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9406,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9410,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9414,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9418,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9422,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9426,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9430,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9434,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9438,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9442,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9446,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9450,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9454,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9458,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9462,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9466,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9470,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9474,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9478,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9482,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9486,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9490,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9494,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9498,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9502,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9506,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9510,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9514,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9518,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9522,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9526,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        }
+      ]
+    },
+    {
+      "target_rules": 4,
+      "mode": "scan8",
+      "n": 32,
+      "min_support_units": 8,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 2.625,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0.46875,
+      "rows": [
+        {
+          "seed": 9402,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9406,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9410,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9414,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9418,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9422,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9426,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9430,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9434,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9438,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9442,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9446,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9450,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9454,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9458,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9462,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9466,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9470,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9474,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9478,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9482,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9486,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9490,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9494,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9498,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9502,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9506,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9510,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9514,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9518,
+          "spent": 8,
+          "omissions": 1,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9522,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9526,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        }
+      ]
+    },
+    {
+      "target_rules": 4,
+      "mode": "tag8",
+      "n": 32,
+      "min_support_units": 8,
+      "unavoidable_omission_lower_bound": 0,
+      "mean_omissions": 3.28125,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0.71875,
+      "rows": [
+        {
+          "seed": 9402,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9406,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9410,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9414,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9418,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9422,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9426,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9430,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9434,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 2
+        },
+        {
+          "seed": 9438,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9442,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9446,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9450,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9454,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9458,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9462,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9466,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9470,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9474,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9478,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9482,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9486,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9490,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9494,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9498,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9502,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9506,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9510,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9514,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9518,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9522,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9526,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        }
+      ]
+    },
+    {
+      "target_rules": 5,
+      "mode": "fair8",
+      "n": 32,
+      "min_support_units": 10,
+      "unavoidable_omission_lower_bound": 1,
+      "mean_omissions": 5,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0,
+      "rows": [
+        {
+          "seed": 9403,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9407,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9411,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9415,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9419,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9423,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9427,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9431,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9435,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9439,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9443,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9447,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9451,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9455,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9459,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9463,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9467,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9471,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9475,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9479,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9483,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9487,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9491,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9495,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9499,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9503,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9507,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9511,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9515,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9519,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9523,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9527,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        }
+      ]
+    },
+    {
+      "target_rules": 5,
+      "mode": "scan8",
+      "n": 32,
+      "min_support_units": 10,
+      "unavoidable_omission_lower_bound": 1,
+      "mean_omissions": 3.90625,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0.1875,
+      "rows": [
+        {
+          "seed": 9403,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9407,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9411,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9415,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9419,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9423,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9427,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9431,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9435,
+          "spent": 8,
+          "omissions": 2,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9439,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9443,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9447,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9451,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9455,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9459,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9463,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9467,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9471,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9475,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9479,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9483,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9487,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9491,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9495,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9499,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9503,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9507,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9511,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9515,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9519,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9523,
+          "spent": 8,
+          "omissions": 3,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9527,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        }
+      ]
+    },
+    {
+      "target_rules": 5,
+      "mode": "tag8",
+      "n": 32,
+      "min_support_units": 10,
+      "unavoidable_omission_lower_bound": 1,
+      "mean_omissions": 4.6875,
+      "all_targets_recovered": 0,
+      "mean_counter_roots": 0.3125,
+      "rows": [
+        {
+          "seed": 9403,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9407,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9411,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9415,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9419,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9423,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9427,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9431,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9435,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9439,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9443,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9447,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9451,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9455,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9459,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9463,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9467,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9471,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9475,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9479,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9483,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9487,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9491,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9495,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9499,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9503,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9507,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9511,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9515,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9519,
+          "spent": 8,
+          "omissions": 4,
+          "counter_roots": 1
+        },
+        {
+          "seed": 9523,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        },
+        {
+          "seed": 9527,
+          "spent": 8,
+          "omissions": 5,
+          "counter_roots": 0
+        }
+      ]
+    }
+  ]
+}

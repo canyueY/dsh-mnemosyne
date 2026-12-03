@@ -445,6 +445,76 @@ paths:
       responses:
         "200":
           description: text/event-stream
+  /cognition/predictions:
+    post:
+      summary: 登记先于观察的预测。调用方不能声明已经通过。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: sealed prediction
+        "422":
+          description: metric missing
+  /cognition/predictions/{prediction_id}/outcomes:
+    post:
+      summary: 计算误差。超过阈值时排队下一次预测，不改写原预测。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: scored
+        "400":
+          description: caller_cannot_declare_pass
+  /cognition/perceptions:
+    post:
+      summary: 有界感知。超过预算或 defer 时返回 202。没有提供者时媒体引用返回 503。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: immediate run
+        "202":
+          description: deferred run
+        "503":
+          description: provider_unavailable
+  /cognition/perceptions/{run_id}:
+    get:
+      summary: 读取感知运行。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: run
+  /cognition/perceptions/{run_id}/patches:
+    post:
+      summary: 按版本更正。幂等键包含操作者、操作和客户端键。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: child run or original receipt
+        "409":
+          description: version_conflict
+  /cognition/scenes:
+    get:
+      summary: 只读返回已授权场景版本。不接受可执行场景配置。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: known scenes
+  /cognition/demonstrations:
+    post:
+      summary: 选择示范。权威不是证据。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: exemplar
+        "422":
+          description: reason required
+  /cognition/demonstrations/{demonstration_id}/reproduce:
+    post:
+      summary: 准备复现。没有真实工具收据时不执行。
+      security: [{ bearerAuth: [] }]
+      responses:
+        "403":
+          description: skill or authorization missing
+        "503":
+          description: real tool receipt missing
 components:
   securitySchemes:
     bearerAuth:

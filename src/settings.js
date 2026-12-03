@@ -157,9 +157,9 @@ function persistedConfig(ns) {
  * Resolve effective config from Cordis ctx.
  * Precedence: Loader/row config (fiber) > legacy file store > ctx.get('config')[ns] > defaults.
  *
- * Deliberately does not call `ctx.get('settings').describe()`: in DSH
- * 0.2.1-rc.5 through 0.2.2 that path reads every plugin's Config and crashes
- * on a null schema (`'toJSON' in null`).
+ * Deliberately does not call `ctx.get('settings').describe()` here: in DSH
+ * 0.2.1-rc.5 that path reads every plugin's Config and crashes on a null schema
+ * (`'toJSON' in null`). It also echoes defaults that can mask row config.
  */
 export function resolvePluginConfig(ctx, fiberConfig = null) {
   let rootConfig = {};

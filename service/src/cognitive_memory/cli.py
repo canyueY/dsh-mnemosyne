@@ -145,11 +145,18 @@ def cmd_restore(args: argparse.Namespace) -> int:
 
     db = paths["db"]
     db.parent.mkdir(parents=True, exist_ok=True)
+    import sqlite3
+    def copy_database(source: Path, target: Path) -> None:
+        # SQLite's backup API includes/replaces WAL state; copying only the main
+        # file can resurrect pre-restore rows from an existing destination WAL.
+        with sqlite3.connect(source) as original, sqlite3.connect(target) as destination:
+            original.backup(destination)
+
     if db.is_file() and not args.force:
         bak = db.with_suffix(f".pre-restore-{_now_stamp()}.db")
-        shutil.copy2(db, bak)
+        copy_database(db, bak)
         print(f"existing db copied to {bak}")
-    shutil.copy2(db_src, db)
+    copy_database(db_src, db)
     print(
         json.dumps(
             {

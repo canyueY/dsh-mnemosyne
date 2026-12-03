@@ -83,10 +83,12 @@ test('DA04: missing DSH CLI returns structured failure', () => {
 test('DA04: missing profile returns structured failure', () => {
   const home = mkdtempSync(join(tmpdir(), 'dsh-install-da04b-'));
   mkdirSync(join(home, 'profiles'), { recursive: true });
-  const env = existsSync(defaultCli) ? { DSH_CLI: defaultCli } : {};
+  // This validation only resolves the CLI path and never invokes the CLI.
+  const cli = join(home, 'dsh-fixture.js');
+  writeFileSync(cli, 'throw new Error("CLI must not run for a missing profile");\n');
   const { status, json } = runInstall(
     ['--local', '--profile', 'no-such-profile', '--dsh-home', home, '--dry-run'],
-    env,
+    { DSH_CLI: cli },
   );
   assert.equal(status, 1);
   assert.ok(json);

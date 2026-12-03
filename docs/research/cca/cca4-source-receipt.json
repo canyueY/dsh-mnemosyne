@@ -1,0 +1,9 @@
+{
+  "service/src/cognitive_memory/metacognition/diagnostics.py": "f0107306c3dc5ffdb93061894396f70c7f1230d35d43ec8d05c3fc1383ed5408",
+  "service/src/cognitive_memory/metacognition/calibration.py": "7ab0c6342b739adeefd371df43eebd4983ecd61bc026ad8e81613be6876b06e8",
+  "service/src/cognitive_memory/metacognition/adaptive_control.py": "fbfc9702001fd5ab87a9eec3581e5e3987e9d5dbf258d3a3208ea96b9d7bf03c",
+  "service/tests/unit/test_cca4_mechanisms.py": "ba60bc7a86ec62c7eacad48b6ad7f3d36697109ea2b35cfdfbf5f1bf1d817054",
+  "docs/research/cca/benchmark_cca4.py": "b61a260eec891a53761e0d25598e89dd53fdb5503726811ea902b6d8809de96b",
+  "docs/research/cca/cca4-experiment.json": "44d3737dabc1659a042a82f3a2a78d150a08aa29d3da10572ce4ebfb318c2043",
+  "docs/research/cca/cca4-default-comparison.json": "6057b5e5ca25960645441f088f5eec621c2b391262fdf3fa969e3f838799361f"
+}

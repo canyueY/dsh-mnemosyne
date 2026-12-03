@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use Mnemosyne in your research, please cite the software snapshot and/or the accompanying architecture paper below."
+type: software
+version: research-20261202
+doi: 10.5281/zenodo.24723977
+commit: 07a8c1f60d8c66bf822113d26ac266c1dc13b61f
+date-released: 2026-12-02
+license: Apache-2.0
+title: "Mnemosyne: An Open-Source Local-First Cognitive Infrastructure for Personal AI Agents"
+authors:
+  - given-names: Luo
+    family-names: Wang
+    orcid: "https://orcid.org/0009-0008-6416-561X"
+repository-code: "https://github.com/canyueY/dsh-mnemosyne"
+abstract: >-
+  Mnemosyne (v2.0.0) is a local-first, evidence-driven cognitive memory
+  infrastructure for Large Language Model (LLM) agents. It separates the
+  execution node (service/, exposing REST and MCP interfaces) from isolated
+  SQLite-backed Memory Banks, enforces an Epistemic Admission Boundary with
+  AND/OR + Tarjan SCC truth maintenance (tms/), provides multi-granularity hybrid
+  retrieval (MCRE), and ships Python and TypeScript clients plus a host adapter.
+keywords:
+  - cognitive memory
+  - large language models
+  - AI agents
+  - provenance tracking
+  - truth maintenance
+  - local-first software
+references:
+  - type: article
+    title: "Mnemosyne: An Evidence-Driven Long-Term Cognitive Memory Architecture with Risk-Tiered Epistemic Governance for Large Language Model Agents"
+    authors:
+      - given-names: Luo
+        family-names: Wang
+        orcid: "https://orcid.org/0009-0008-6416-561X"
+    year: 2026
+    doi: 10.5281/zenodo.24768203
+    notes: "Initial 3-page Zenodo preprint; extended journal manuscript submitted to Expert Systems (EXSY-26-12172)."

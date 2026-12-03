@@ -63,6 +63,16 @@ class ConsumerWatermarkStore:
             )
 
         with self.db.transaction() as conn:
+            # 在写入同一事务内再次校验租约（防 TOCTOU）
+            if fencing_token is not None or expected_generation is not None:
+                from cognitive_memory.strategy.fencing import assert_lease_writable_conn
+
+                assert_lease_writable_conn(
+                    conn,
+                    fencing_token=fencing_token or "",
+                    expected_generation=expected_generation,
+                )
+
             # 事件去重
             existed = conn.execute(
                 "SELECT 1 FROM consumer_event_dedupe WHERE consumer=? AND event_id=?",

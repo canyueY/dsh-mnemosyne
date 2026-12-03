@@ -134,7 +134,8 @@ def discover_schema_candidates(
         top_tokens = sorted(freq.items(), key=lambda x: (-x[1], x[0]))[:6]
         topic = "、".join(t for t, _ in top_tokens[:3]) or "未命名模式"
         mem_ids = [g["id"] for g in group]
-        conf = min(0.72, 0.28 + 0.06 * len(group) + 0.02 * len(top_tokens))
+        repetition = len(group)
+        # 重复次数不是校准后的可信度。缺校准依据时不写数值 confidence。
         schema = {
             "id": f"sch_{uuid.uuid4().hex[:14]}",
             "name": f"模式·{topic}",
@@ -164,7 +165,9 @@ def discover_schema_candidates(
                 "dependsOn": [],
                 "refines": [],
             },
-            "confidence": round(conf, 3),
+            "confidence": None,
+            "confidence_kind": "uncalibrated",
+            "repetition": repetition,
             "state": "PROPOSED",
             "version": 1,
             "created_at": _now(),

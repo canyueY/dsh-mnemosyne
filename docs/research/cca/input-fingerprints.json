@@ -1,0 +1,30 @@
+{
+  "5-12.md": {
+    "sha256": "7bf1d72b2cf175e61d8a6d81b225b8c1f1a67b8eee56340483301ee80b3771ee",
+    "bytes": 26956
+  },
+  "额外补充1.txt": {
+    "sha256": "abeb6084c54e19eee841ab2ac6de264165dc712799b0c9640f916958f232f061",
+    "bytes": 43873
+  },
+  "额外补充2.txt": {
+    "sha256": "ba02aef6fbacb9e6a24dec4b8fc97025dc30f844848c45d5e882c3de0d752228",
+    "bytes": 28006
+  },
+  "额外补充3.txt": {
+    "sha256": "4aa5a9d4c404ff43a920901a035d2a2ca908ad6cb8a4ddb58d4b14f30dd97b3b",
+    "bytes": 25235
+  },
+  "Mnemosyne_认知科学理论基础与计算转化白皮书_v0.1.md": {
+    "sha256": "e2427f47880985598b42d694db0b843683b43a65bc9b6a36d51108643bad1d1a",
+    "bytes": 32991
+  },
+  "Mnemosyne基础补强-Sol执行方案.md": {
+    "sha256": "8d825014f92279050f7e1e05a118289dbdba9dc7f5ab54654415cbb6e0f4a262",
+    "bytes": 14044
+  },
+  "Pasted text.txt": {
+    "sha256": "6d06aa91a270494ab7585b36023683b72c20acce6f30a7d220f05a77ce65c9cd",
+    "bytes": 34845
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "guard": "feedback_freeze",
+    "exit_code": 1,
+    "expected_red": true,
+    "scope": "temporary copy only"
+  },
+  {
+    "guard": "activation_guard",
+    "exit_code": 1,
+    "expected_red": true,
+    "scope": "temporary copy only"
+  }
+]

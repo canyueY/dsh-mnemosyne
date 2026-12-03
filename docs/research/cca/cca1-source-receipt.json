@@ -1,0 +1,19 @@
+{
+  "cca0_node_head": "6ac41517e6d43c02a41a2ea2bd24058f7a08f38f",
+  "unchanged_cca0_source_files": 344,
+  "new_code_and_tests": {
+    "service/src/cognitive_memory/claims/temporal_projection.py": "354c6b4eb35472aea5f9dc9e0052a8ccb1af2af54ab3e7023d9920f688999b91",
+    "service/src/cognitive_memory/cognition/state.py": "84600c30c6daea39e95742651689d061872f83c32ad9b00973eb518582d14ede",
+    "service/src/cognitive_memory/evidence/lineage.py": "83f520cc8082b4d06c341c071382a7d0454c72e9fbc42245e17b21b6032570f5",
+    "service/src/cognitive_memory/tracing/cca_trace.py": "ad1bcc4179089c484c686cb31a40e1317b14d0e49405f3f6cc994bea31b153c5",
+    "service/tests/unit/test_cca_contract_integration.py": "1f6762f0ad209345109b5dc50c9bdd0341bfe2312545171e06b4fe1032d89b12",
+    "service/tests/unit/test_cca_governance_model.py": "a6ca66975b9135492e4446550cadf33840c64ea36ebb2e126e8fa354f2b7d8bd",
+    "service/tests/unit/test_cca_lineage.py": "47646e6224880d462870b83cb190ee9b0d661664667da45873123ab8f49bd196",
+    "service/tests/unit/test_cca_state.py": "9a5c1e30a13e6115683c6ae7e57e2bf2679f5a129bfcae534b6133ffd531a8cf",
+    "service/tests/unit/test_cca_temporal_projection.py": "71f07d7e15991c819c07e96d2a16e9dc914254908b9574ee118ec4a33aaba1bb",
+    "service/tests/unit/test_cca_trace_contract.py": "d66fb48f4ed056ec93c587b895ffab14f21f5e2c3bce40cb7b0e7bd6dbc16661"
+  },
+  "mechanism_benchmark_runner": "716bf734f6c67271e67969f0980f80c7ba7f23ad96844ff198a2bb5cbb56acb4",
+  "mechanism_benchmark": "daf0d37c1eca241c8640adbf249c6b728fbe8a5f7423447b200c03e2a6c20ffd",
+  "unchanged_production_runtime_path": true
+}

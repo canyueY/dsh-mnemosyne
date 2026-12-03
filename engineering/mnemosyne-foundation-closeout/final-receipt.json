@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-27",
+  "tasks": [
+    "T3-discard",
+    "T4",
+    "T5",
+    "T6"
+  ],
+  "node_full": {
+    "total": 667,
+    "passed": 667,
+    "failed": 0,
+    "skipped": 0
+  },
+  "targeted_after_compatibility_fix": 96,
+  "host_tests": {
+    "passed": 47,
+    "failed": 0
+  },
+  "plugin_tests": {
+    "passed": 48,
+    "skipped": 1,
+    "failed": 0
+  },
+  "plugin_syntax_check": "passed",
+  "t1_queries": 158,
+  "t1_all_query_fields_equal": true,
+  "t3_receipt": "t3-discard-rehearsal.json",
+  "mutations": "mutation-receipt.json",
+  "t5": {
+    "sections": 89,
+    "inventory_rows": 874,
+    "mode": "conservative evidence audit plus focused manual review",
+    "source_documents_unchanged": true
+  },
+  "source_files": {
+    "service/src/cognitive_memory/cognition/consolidation_round.py": "4c40f490834a7d021c1b2970a9cc0fa4061ca2013e5585f6e04bb63c7d63ef76",
+    "service/src/cognitive_memory/core/service.py": "4e65e95d6f7e10ebc35c7d385500ecb697039d6ce94c5b620845404c95ed9934",
+    "service/src/cognitive_memory/retrieval/scene.py": "03d259f28734cfe50bde20d142f9f4016d144bb2b2465393f09d5c709f88d1a0",
+    "service/src/cognitive_memory/resources/retrieval-scenes.json": "2029e61112fede8f0581fc691ce6dc86829606c9ceb460d570e28cfaead104c5",
+    "service/tests/unit/test_foundation_t6.py": "1ec976e30a53ef1181c589e7e6249e156b1af440bda70abee7b2628beb4ce546",
+    "service/tests/unit/test_consolidation_discard.py": "46ef620a492467632dd7dd1514bc3c7f76c3b36e336866a381301a9baeea8c2f"
+  },
+  "production_accessed": false,
+  "production_enabled": false,
+  "committed": false,
+  "remaining_release_work": "Production rollout and always-on operation are outside this temporary-Bank acceptance."
+}
