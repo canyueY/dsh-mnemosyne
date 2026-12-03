@@ -2,7 +2,7 @@ name: Mnemosyne CI
 
 on:
   push:
-    branches: [ main, master, feat/shallow-memory-lifecycle ]
+    branches: [ main, master, feat/shallow-memory-lifecycle, "chore/**" ]
   pull_request:
     branches: [ main, master ]
 

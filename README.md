@@ -1,8 +1,13 @@
 # Mnemosyne 2.0
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723977.svg)](https://doi.org/10.5281/zenodo.24723977)
+[![Mnemosyne CI](https://github.com/canyueY/dsh-mnemosyne/actions/workflows/ci.yml/badge.svg)](https://github.com/canyueY/dsh-mnemosyne/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24723977.svg)](https://doi.org/10.5281/zenodo.24723977)
+[![Preprint DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24768203.svg)](https://doi.org/10.5281/zenodo.24768203)
 
-论文引用 `research-20261202` 研究快照时，请使用版本 DOI [10.5281/zenodo.24723977](https://doi.org/10.5281/zenodo.24723977)。引用元数据见 [CITATION.cff](CITATION.cff)。
+> **[English Guide (README.en.md)](README.en.md)** · **[贡献指南 (CONTRIBUTING.md)](CONTRIBUTING.md)** · **[行为准则 (CODE_OF_CONDUCT.md)](CODE_OF_CONDUCT.md)** · **[引用信息 (CITATION.cff)](CITATION.cff)**
+
+论文引用 `research-20261202` 软件快照时请使用版本 DOI [10.5281/zenodo.24723977](https://doi.org/10.5281/zenodo.24723977)；核心架构预印本见 [10.5281/zenodo.24768203](https://doi.org/10.5281/zenodo.24768203)（期刊长文 *Expert Systems* 审稿中，编号 `EXSY-26-12172`），完整元数据见 [CITATION.cff](CITATION.cff)。
 
 2026-11-01：按重构理论补全证据依赖、反馈隔离、有界任务与独立验收后的规则采用／回滚。接口、兼容变化和验证范围见 [理论实现报告](service/docs/2.0/THEORY_IMPLEMENTATION_2026_11_01.md)。
 
