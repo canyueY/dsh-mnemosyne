@@ -780,6 +780,57 @@ class MemoryService:
             self._emit(conn, "memory.updated", {"memory_id": memory_id, "version": restored.version})
             return restored
 
+    def restore_governed_copy_status(self, conn, memory_id, *, from_version, status):
+        """Append a compensating revision for a Permit-captured invalidation."""
+        row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+        if not row or row["version"] != from_version or row["status"] != "invalidated":
+            raise ConflictError("copy revision changed", code="version_conflict")
+        if status not in {"candidate", "active"}:
+            raise ConflictError("invalid copy status", code="version_conflict")
+        conn.execute(
+            "UPDATE memories SET status=?, version=version+1, updated_at=? WHERE id=?",
+            (status, _now(), memory_id),
+        )
+        updated = self._row_memory(conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone())
+        self._snapshot_version(conn, updated)
+        self._fts_upsert(conn, updated)
+        self._emit(conn, "memory.updated", {"memory_id": memory_id, "version": updated.version})
+
+    def restore_governed_source_ids(self, conn, memory_id, *, source_ids):
+        current = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+        if current["source_ids_json"] == source_ids:
+            return
+        conn.execute(
+            "UPDATE memories SET source_ids_json=?, version=version+1, updated_at=? WHERE id=?",
+            (source_ids, _now(), memory_id),
+        )
+        restored = self._row_memory(conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone())
+        self._snapshot_version(conn, restored)
+        self._emit(conn, "memory.updated", {"memory_id": memory_id, "version": restored.version})
+
+    def _observation_copy_rows(self, conn, source_ids, bank_id, cascade_from, *, include_invalidated=False):
+        if not source_ids:
+            return []
+        placeholders = ",".join("?" * len(source_ids))
+        status_filter = "('active','candidate','invalidated')" if include_invalidated else "('active','candidate')"
+        return conn.execute(
+            f"""
+            SELECT id, type FROM memories
+            WHERE type='working' AND status IN {status_filter}
+              AND json_extract(
+                    CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{{}}' END,
+                    '$.from_observation') IN ({placeholders})
+            UNION ALL
+            SELECT summary.id, summary.type FROM memories summary
+            WHERE summary.bank_id=? AND summary.id!=? AND summary.status IN {status_filter}
+              AND EXISTS (
+                  SELECT 1 FROM memory_evidence own WHERE own.memory_id=summary.id
+                    AND own.observation_id=({_rule_summary_origin("summary")})
+                    AND own.observation_id IN ({placeholders})
+              )
+            """,
+            (*source_ids, bank_id, cascade_from, *source_ids),
+        ).fetchall()
     def _sync_observation_copies(
         self,
         conn: sqlite3.Connection,
@@ -794,25 +845,7 @@ class MemoryService:
         # cascade to matching evidence inside the same Bank.
         if not source_ids or (not invalidate and not expires_at):
             return []
-        placeholders = ",".join("?" * len(source_ids))
-        rows = conn.execute(
-            f"""
-            SELECT id, type FROM memories
-            WHERE type='working' AND status IN ('active','candidate')
-              AND json_extract(
-                    CASE WHEN json_valid(metadata_json) THEN metadata_json ELSE '{{}}' END,
-                    '$.from_observation') IN ({placeholders})
-            UNION ALL
-            SELECT summary.id, summary.type FROM memories summary
-            WHERE summary.bank_id=? AND summary.id!=? AND summary.status IN ('active','candidate')
-              AND EXISTS (
-                  SELECT 1 FROM memory_evidence own WHERE own.memory_id=summary.id
-                    AND own.observation_id=({_rule_summary_origin("summary")})
-                    AND own.observation_id IN ({placeholders})
-              )
-            """,
-            (*source_ids, bank_id, cascade_from, *source_ids),
-        ).fetchall()
+        rows = self._observation_copy_rows(conn, source_ids, bank_id, cascade_from)
         touched: list[str] = []
         now = _now()
         for row in rows:
@@ -844,109 +877,52 @@ class MemoryService:
             touched.append(wid)
         return touched
 
-    def forget_memory(self, memory_id: str, *, hard: bool = False) -> dict[str, Any]:
-        """软删除默认：invalidated；hard=True 时清理主表+FTS+证据（版本保留审计）。
-
-        P4 R17：级联 Claim/Evidence tombstone + TMS invalidate（Claim 行保留）。
-        E02：登记 source_revision_tombstone，阻止重复导入复活。
-        """
+    def forget_memory(self, memory_id: str, *, hard: bool = False, actor: str = "forget_memory") -> dict[str, Any]:
+        """Commit the deletion, TMS cascade and source tombstones together."""
         from cognitive_memory.evidence.derivation import DerivationStore
         from cognitive_memory.evidence.source_contract import content_hash_of
+        from cognitive_memory.tms.tombstone import cascade_memory_invalidated
 
-        content_hash = ""
-        root_source_id = f"mem:{memory_id}"
-        bank_id = "personal"
-        try:
-            existing = self.get_memory(memory_id)
-            if isinstance(existing, dict):
-                content_hash = content_hash_of(str(existing.get("content") or ""))
-                bank_id = str(existing.get("bank_id") or "personal")
-                meta = existing.get("metadata") if isinstance(existing.get("metadata"), dict) else {}
-                src = meta.get("source_ref") if isinstance(meta.get("source_ref"), dict) else {}
-                if src.get("root_source_id"):
-                    root_source_id = str(src["root_source_id"])
-                elif existing.get("source_ids"):
-                    root_source_id = str(existing["source_ids"][0])
-            elif existing is not None:
-                content_hash = content_hash_of(str(getattr(existing, "content", "") or ""))
-                bank_id = str(getattr(existing, "bank_id", None) or "personal")
-        except Exception:
-            pass
-
-        if not hard:
-            out = self.update_memory(
-                memory_id,
-                MemoryUpdateIn(status=MemoryStatus.INVALIDATED),
-            ).model_dump()
-            try:
-                from cognitive_memory.tms.tombstone import cascade_memory_invalidated
-
-                out["cascade"] = cascade_memory_invalidated(
-                    self.db, memory_id, hard=False, actor="forget_memory"
-                )
-            except Exception as exc:  # noqa: BLE001 — cascade best-effort
-                out["cascade_error"] = str(exc)
-            try:
-                drv = DerivationStore(self.db)
-                out["source_tombstone"] = drv.record_tombstone(
-                    root_source_id=root_source_id,
-                    content_hash=content_hash,
-                    bank_id=bank_id,
-                    reason="authorized_forget",
-                    actor="forget_memory",
-                )
-                # 同时按 memory 根留下空 hash 标记，覆盖无 hash 的重复导入
-                drv.record_tombstone(
-                    root_source_id=root_source_id,
-                    content_hash="",
-                    bank_id=bank_id,
-                    reason="authorized_forget",
-                    actor="forget_memory",
-                )
-            except Exception as exc:  # noqa: BLE001
-                out["source_tombstone_error"] = str(exc)
-            return out
         with self.db.transaction() as conn:
             row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
             if not row:
                 raise NotFoundError(f"memory not found: {memory_id}")
-            conn.execute("DELETE FROM memories_fts WHERE memory_id=?", (memory_id,))
-            conn.execute("DELETE FROM memory_evidence WHERE memory_id=?", (memory_id,))
-            conn.execute("DELETE FROM memory_feedback WHERE memory_id=?", (memory_id,))
-            conn.execute("DELETE FROM memories WHERE id=?", (memory_id,))
-            removed = self._row_memory(row)
-            self._sync_observation_copies(
-                conn, removed.source_ids, bank_id=removed.bank_id, invalidate=True, cascade_from=memory_id
-            )
-            self._emit(conn, "memory.invalidated", {"memory_id": memory_id, "hard": True})
-        pack: dict[str, Any] = {"id": memory_id, "deleted": True, "hard": True}
-        try:
-            from cognitive_memory.tms.tombstone import cascade_memory_invalidated
+            memory = self._row_memory(row)
+            source_ref = memory.metadata.get("source_ref")
+            root_source_id = source_ref.get("root_source_id") if isinstance(source_ref, dict) else None
+            root_source_id = root_source_id or next(iter(memory.source_ids), f"mem:{memory_id}")
 
-            pack["cascade"] = cascade_memory_invalidated(
-                self.db, memory_id, hard=True, actor="forget_memory"
+            if hard:
+                conn.execute("DELETE FROM memories_fts WHERE memory_id=?", (memory_id,))
+                conn.execute("DELETE FROM memory_evidence WHERE memory_id=?", (memory_id,))
+                conn.execute("DELETE FROM memory_feedback WHERE memory_id=?", (memory_id,))
+                conn.execute("DELETE FROM memories WHERE id=?", (memory_id,))
+                self._sync_observation_copies(
+                    conn, memory.source_ids, bank_id=memory.bank_id, invalidate=True, cascade_from=memory_id
+                )
+                self._emit(conn, "memory.invalidated", {"memory_id": memory_id, "hard": True})
+                result = {"id": memory_id, "deleted": True, "hard": True}
+            else:
+                result = self.update_memory(
+                    memory_id, MemoryUpdateIn(status=MemoryStatus.INVALIDATED)
+                ).model_dump()
+
+            result["cascade"] = cascade_memory_invalidated(
+                self.db, memory_id, hard=hard, actor=actor
             )
-        except Exception as exc:  # noqa: BLE001
-            pack["cascade_error"] = str(exc)
-        try:
-            drv = DerivationStore(self.db)
-            pack["source_tombstone"] = drv.record_tombstone(
-                root_source_id=root_source_id,
-                content_hash=content_hash,
-                bank_id=bank_id,
-                reason="authorized_hard_delete",
-                actor="forget_memory",
+            if any(not step["ok"] for step in result["cascade"]["tms"]):
+                raise ConflictError("tombstone_propagation_incomplete")
+            derivation = DerivationStore(self.db)
+            reason = "authorized_hard_delete" if hard else "authorized_forget"
+            result["source_tombstone"] = derivation.record_tombstone(
+                root_source_id=root_source_id, bank_id=memory.bank_id, reason=reason,
+                content_hash=content_hash_of(memory.content), actor=actor,
             )
-            drv.record_tombstone(
-                root_source_id=root_source_id,
-                content_hash="",
-                bank_id=bank_id,
-                reason="authorized_hard_delete",
-                actor="forget_memory",
+            derivation.record_tombstone(
+                root_source_id=root_source_id, bank_id=memory.bank_id, reason=reason,
+                content_hash="", actor=actor,
             )
-        except Exception as exc:  # noqa: BLE001
-            pack["source_tombstone_error"] = str(exc)
-        return pack
+        return result
 
     def search(self, q: SearchQuery) -> list[Memory]:
         from cognitive_memory.memory.banks import resolve_search_banks

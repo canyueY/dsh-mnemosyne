@@ -16,6 +16,7 @@ from cognitive_memory.claims.store import ClaimStore
 from cognitive_memory.claims.temporal_projection import TimeInterval
 from cognitive_memory.cli import cmd_backup, cmd_restore
 from cognitive_memory.cognition import consolidation_round as rounds
+from cognitive_memory.cognition import consolidation_permits as permits
 from cognitive_memory.cognition.cca_shadow import ShadowSnapshot, compare_shadow
 from cognitive_memory.cognition.profile_scope import ProfileScope
 from cognitive_memory.core.service import ConflictError, MemoryService
@@ -23,6 +24,7 @@ from cognitive_memory.domain.models import MemoryProposeIn, MemoryUpdateIn, Obse
 from cognitive_memory.events.bus import EventBus
 from cognitive_memory.evidence.object_store import EvidenceObjectStore
 from cognitive_memory.memory.banks import ensure_default_banks
+from cognitive_memory.identity.grants import issue_grant, register_agent
 from cognitive_memory.retrieval.cca_hybrid import Candidate
 from cognitive_memory.storage.db import Database
 from cognitive_memory.storage.migrations import MIGRATIONS
@@ -236,16 +238,24 @@ def batch_rehearsal(root, *, conflict=False):
         plan=rounds.preview(service,bank="personal",limit=4,timeout=15,fail_limit=2,max_attempts=2)
         target=plan["round_id"]
         assert {x["memory_id"] for x in plan["planned_promotions"]}==set(ids)
+        register_agent(db,agent_id="cca9-operator")
+        grant=issue_grant(db,"cca9-operator",permissions=["memory.write"],banks=["personal"])
+        access=permits.GrantCredentials("cca9-operator",grant["grant"]["id"],grant["agent_token"])
+        issued=permits.issue(service,access=access,operation="apply",round_id=target,preview=plan)
+        ap=permits.PermitCredentials(issued["permit_id"],issued["permit_token"])
         try:
-            rounds.apply(service,plan,confirm="invalid")
+            permits.execute(service,access=access,permit=ap,operation="apply",round_id="invalid",preview=plan)
         except ValueError:
             pass
         else:
             raise AssertionError("unconfirmed batch applied")
         assert [x["memory_id"] for x in plan["planned_discards"]]==[retired]
-        apply=rounds.apply(service,plan,confirm=target)
-        assert apply["status_counts"]=={"promoted":2,"discarded":1}
-        assert rounds.apply(service,plan,confirm=target)["results"]==apply["results"]
+        applied=permits.execute(service,access=access,permit=ap,operation="apply",round_id=target,preview=plan)
+        assert service.get_change_plan(target)["status_counts"]=={"promoted":2,"discarded":1}
+        applied_again=permits.execute(service,access=access,permit=ap,operation="apply",round_id=target,preview=plan)
+        assert applied_again["replayed"] and applied_again["receipt"]==applied["receipt"]
+        issued=permits.issue(service,access=access,operation="rollback",round_id=target)
+        rp=permits.PermitCredentials(issued["permit_id"],issued["permit_token"])
         later=seed(service,"新合法记录",bank="projects")
         post=service.get_memory(later)
         if conflict:
@@ -254,7 +264,7 @@ def batch_rehearsal(root, *, conflict=False):
             service.update_memory(ref,MemoryUpdateIn(metadata={"synthetic_successor":True}))
             latest={one:service.get_memory(one) for one in batch}
             try:
-                rounds.rollback(service,target,confirm=target)
+                permits.execute(service,access=access,permit=rp,operation="rollback",round_id=target)
             except ConflictError:
                 pass
             else:
@@ -262,17 +272,19 @@ def batch_rehearsal(root, *, conflict=False):
             assert all(service.get_memory(one)==latest[one] for one in batch)
             assert service.get_memory(later)==post
             return dict(conflict_denied=True,atomic_rollback_on_conflict=True,later_write_preserved=True)
-        outcome=rounds.rollback(service,target,confirm=target)
-        assert outcome["execution_status"]=="rolled_back"
-        assert rounds.rollback(service,target,confirm=target)==outcome
+        outcome=permits.execute(service,access=access,permit=rp,operation="rollback",round_id=target)
+        assert service.get_change_plan(target)["execution_status"]=="rolled_back"
+        replay=permits.execute(service,access=access,permit=rp,operation="rollback",round_id=target)
+        assert replay["replayed"] and replay["receipt"]==outcome["receipt"]
         for ref in batch:
             after=service.get_memory(ref)
             assert after["status"]==before[ref]["status"] and after["metadata"]==before[ref]["metadata"]
             assert after["content"]==before[ref]["content"] and after["version"]==before[ref]["version"]+2
         assert service.get_memory(later)==post
-        return dict(planned=len(batch),promoted=2,discarded=1,restored=len(outcome["rollback"]["restored"]),
+        return dict(planned=len(batch),promoted=2,discarded=1,restored=len(outcome["receipt"]["effects"]),
                     later_write_preserved=True,unconfirmed_denied=True,apply_replay_idempotent=True,
-                    rollback_replay_idempotent=True,restore_is_compensating_revision=True)
+                    rollback_replay_idempotent=True,restore_is_compensating_revision=True,
+                    apply_receipt_sha256=applied["receipt_sha256"],rollback_receipt_sha256=outcome["receipt_sha256"])
 
 
 def reconcile_rehearsal(root):

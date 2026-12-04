@@ -8,6 +8,18 @@ export type MnemosyneClientOptions = {
   fetchImpl?: typeof fetch;
 };
 
+export type WritePermitGrant = { agentId: string; grantId: string; agentToken: string };
+export type WritePermit = WritePermitGrant & { permitId: string; permitToken: string };
+
+function permitHeaders(grant: WritePermitGrant, permit?: WritePermit): Record<string, string> {
+  return {
+    "X-Permit-Agent-Id": grant.agentId,
+    "X-Permit-Grant-Id": grant.grantId,
+    "X-Permit-Agent-Token": grant.agentToken,
+    ...(permit ? { "X-Write-Permit-Id": permit.permitId, "X-Write-Permit-Token": permit.permitToken } : {}),
+  };
+}
+
 export class MnemosyneClientError extends Error {
   status: number;
   body: unknown;
@@ -51,10 +63,11 @@ export class MnemosyneClient {
     method: string,
     path: string,
     body?: unknown,
+    extraHeaders?: Record<string, string>,
   ): Promise<T> {
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method,
-      headers: this.headers(),
+      headers: this.headers(extraHeaders),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
@@ -66,6 +79,28 @@ export class MnemosyneClient {
       throw new MnemosyneClientError(detail || res.statusText, res.status, data);
     }
     return data as T;
+  }
+
+  issueWritePermit(grant: WritePermitGrant, operation: string, targetId: string,
+                   payload: Record<string, unknown> = {}) {
+    return this.request<Record<string, unknown>>("POST", "/api/v1/write-permits",
+      { operation, target_id: targetId, payload }, permitHeaders(grant));
+  }
+
+  readWritePermit(permit: WritePermit) {
+    return this.request<Record<string, unknown>>("GET",
+      `/api/v1/write-permits/${encodeURIComponent(permit.permitId)}/receipt`,
+      undefined, permitHeaders(permit, permit));
+  }
+
+  writeAgentGrant(agentId: string, payload: Record<string, unknown>, permit: WritePermit) {
+    return this.request<Record<string, unknown>>("POST", `/api/v1/agents/${encodeURIComponent(agentId)}/grants`,
+      payload, permitHeaders(permit, permit));
+  }
+
+  revokeAgentGrant(agentId: string, reason: string, permit: WritePermit) {
+    return this.request<Record<string, unknown>>("POST", `/api/v1/agents/${encodeURIComponent(agentId)}/revoke`,
+      { reason }, permitHeaders(permit, permit));
   }
 
   health() {
@@ -162,10 +197,11 @@ export class MnemosyneClient {
     );
   }
 
-  executionAdopt(proposalId: string) {
+  executionAdopt(proposalId: string, permit?: WritePermit) {
     return this.request<Record<string, unknown>>(
       "POST",
       `/api/v1/cognition/executions/${encodeURIComponent(proposalId)}/adopt`,
+      undefined, permit ? permitHeaders(permit, permit) : undefined,
     );
   }
 
@@ -204,12 +240,15 @@ export class MnemosyneClient {
     return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/evaluate`);
   }
 
-  applyLearningUpdate(updateId: string, confirm = false) {
-    return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/apply?confirm=${confirm}`);
+  applyLearningUpdate(updateId: string, confirm = false, permit?: WritePermit) {
+    return this.request<Record<string, unknown>>("POST",
+      `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/apply?confirm=${confirm}`,
+      undefined, permit ? permitHeaders(permit, permit) : undefined);
   }
 
-  rollbackLearningUpdate(updateId: string, confirm = false) {
-    return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/rollback?confirm=${confirm}`);
+  rollbackLearningUpdate(updateId: string, confirm = false, permit?: WritePermit) {
+    return this.request<Record<string, unknown>>("POST", `/api/v1/cognition/learning-updates/${encodeURIComponent(updateId)}/rollback?confirm=${confirm}`,
+      undefined, permit ? permitHeaders(permit, permit) : undefined);
   }
 
   recordProfileHypothesis(payload: Record<string, unknown>) {

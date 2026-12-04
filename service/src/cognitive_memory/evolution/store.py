@@ -93,6 +93,16 @@ class EvolutionStore:
             return {"ok": False, "detail": "proposal_not_found"}
         if not confirm:
             return {"ok": False, "detail": "confirm_required"}
+        if prop["status"] != "proposed":
+            return {"ok": False, "detail": "proposal_already_decided"}
+        expires = prop.get("expires_at")
+        if expires:
+            try:
+                until = datetime.fromisoformat(expires)
+                if until.tzinfo is None or until <= datetime.now(timezone.utc):
+                    return {"ok": False, "detail": "proposal_expired"}
+            except ValueError:
+                return {"ok": False, "detail": "invalid_proposal_expiry"}
         sandbox = prop.get("sandbox") or {}
         if not sandbox.get("ok"):
             return {"ok": False, "detail": "sandbox_required"}

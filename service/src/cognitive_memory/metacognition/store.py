@@ -911,7 +911,12 @@ class MetacogStore:
         manifest = {"kind": kind, "bank_id": bank, "items": items, "built_at": now}
         digest = hashlib.sha256(_dumps(manifest).encode("utf-8")).hexdigest()
         current = self.current_snapshot(kind, bank)
-        generation = int((current or {}).get("generation") or 0) + 1
+        with self.db.exclusive() as conn:
+            published_generation = conn.execute(
+                "SELECT MAX(generation) FROM meta_snapshots WHERE bank_id=? AND kind=? AND publication_state='published'",
+                (bank, kind),
+            ).fetchone()[0]
+        generation = max(int((current or {}).get("generation") or 0), published_generation or 0) + 1
         exclusive = bool(body.get("exclusive_stable")) if "exclusive_stable" in body else bool(
             items and all(isinstance(x, dict) and x.get("id") for x in items)
         )
@@ -975,12 +980,16 @@ class MetacogStore:
             "self_model": self.current_snapshot("self_model", bank_id),
         }
 
-    def validate_snapshot(self, snapshot_id: str, *, actor: str) -> dict[str, Any]:
+    def validate_snapshot(self, snapshot_id: str, *, actor: str, dependency_digest: str | None = None) -> dict[str, Any]:
         snap = self.get_snapshot(snapshot_id)
         if not snap:
             raise MetacogError("snapshot_not_found")
+        if snap["publication_state"] != "draft":
+            raise MetacogError("snapshot_not_draft")
         payload = dict(snap)
         payload["publication_state"] = "validated"
+        if dependency_digest is not None:
+            payload["validated_dependencies_sha256"] = dependency_digest
         with self.db.transaction() as conn:
             conn.execute(
                 "UPDATE meta_snapshots SET publication_state=?, body_json=? WHERE id=?",
@@ -994,6 +1003,11 @@ class MetacogStore:
         snap = self.get_snapshot(snapshot_id)
         if not snap:
             raise MetacogError("snapshot_not_found")
+        if snap["publication_state"] != "validated":
+            raise MetacogError("snapshot_not_validated")
+        current = self.current_snapshot(snap["kind"], snap["bank_id"])
+        if (current or {}).get("id") != snap.get("base_snapshot_id"):
+            raise MetacogError("snapshot_head_changed")
         if snap.get("kind") == "strategy":
             items = snap.get("items") or []
             for item in items:
@@ -1056,8 +1070,6 @@ class MetacogStore:
                 )
         except MetacogError:
             raise
-        except Exception as exc:
-            raise MetacogError("publish_failed", str(exc)[:200]) from exc
         return {"ok": True, "snapshot": payload}
 
     def mutate_snapshot(self, snapshot_id: str) -> None:
@@ -1095,6 +1107,13 @@ class MetacogStore:
         target = self.get_snapshot(target_id)
         if not target:
             raise MetacogError("rollback_target_missing")
+        current = self.current_snapshot(snap["kind"], snap["bank_id"])
+        if not current or current["id"] != snapshot_id:
+            raise MetacogError("snapshot_head_changed")
+        if (target["kind"], target["bank_id"]) != (snap["kind"], snap["bank_id"]):
+            raise MetacogError("cross_bank_denied")
+        if target["publication_state"] != "published":
+            raise MetacogError("rollback_target_not_published")
         now = _now()
         with self.db.transaction() as conn:
             conn.execute(

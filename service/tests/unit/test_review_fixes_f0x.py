@@ -9,6 +9,8 @@ import unittest
 
 from fastapi.testclient import TestClient
 
+from tests.support import issue_node_grant
+
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.claims.store import ClaimStore
 from cognitive_memory.cognition.session_checkpoint import SessionLedger
@@ -74,11 +76,7 @@ class ReviewFixesPythonTests(unittest.TestCase):
             json={"agent_id": "agent:review-limited", "display_name": "synthetic"},
         )
         self.assertEqual(reg.status_code, 200)
-        grant = self.client.post(
-            "/api/v1/agents/agent:review-limited/grants",
-            headers=self.admin,
-            json={"permissions": ["memory.read", "memory.write"], "banks": ["personal"]},
-        )
+        grant = issue_node_grant(self.ctx.db, self.client, self.admin, "agent:review-limited", **{"permissions": ["memory.read", "memory.write"], "banks": ["personal"]})
         self.assertEqual(grant.status_code, 200)
         limited = {
             "X-Agent-Id": "agent:review-limited",

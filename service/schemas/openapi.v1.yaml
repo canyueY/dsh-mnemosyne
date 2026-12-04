@@ -515,7 +515,53 @@ paths:
           description: skill or authorization missing
         "503":
           description: real tool receipt missing
+  /write-permits:
+    post:
+      summary: Issue a short-lived Permit bound to a governed write
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - {$ref: "#/components/parameters/PermitAgent"}
+        - {$ref: "#/components/parameters/PermitGrant"}
+        - {$ref: "#/components/parameters/PermitAgentToken"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [operation, target_id]
+              properties:
+                operation: {type: string, minLength: 1, maxLength: 64}
+                target_id: {type: string, minLength: 1, maxLength: 200}
+                payload: {type: object}
+                ttl_seconds: {type: integer, minimum: 1, maximum: 600, default: 300}
+      responses:
+        "200": {description: "Permit issued. Keep the returned permit_token confidential."}
+        "403": {description: "Grant or authority denied."}
+        "404": {description: "Target unavailable."}
+        "409": {description: "Target changed or compensation is unavailable."}
+        "422": {description: "Invalid or unsupported operation intent."}
+  /write-permits/{permit_id}/receipt:
+    get:
+      summary: Read the current receipt without repeating a governed write
+      parameters:
+        - {name: permit_id, in: path, required: true, schema: {type: string}}
+        - {$ref: "#/components/parameters/PermitAgent"}
+        - {$ref: "#/components/parameters/PermitGrant"}
+        - {$ref: "#/components/parameters/PermitAgentToken"}
+        - {name: X-Write-Permit-Id, in: header, required: true, schema: {type: string}}
+        - {name: X-Write-Permit-Token, in: header, required: true, schema: {type: string}}
+      responses:
+        "200": {description: "Authoritative receipt or not_consumed status."}
+        "403": {description: "Permit credentials or current grant denied."}
+        "428": {description: "Write Permit credentials required."}
+
 components:
+  parameters:
+    PermitAgent: {name: X-Permit-Agent-Id, in: header, required: true, schema: {type: string}}
+    PermitGrant: {name: X-Permit-Grant-Id, in: header, required: true, schema: {type: string}}
+    PermitAgentToken: {name: X-Permit-Agent-Token, in: header, required: true, schema: {type: string}}
   securitySchemes:
     bearerAuth:
       type: http

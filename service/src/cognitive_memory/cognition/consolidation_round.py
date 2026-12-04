@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -12,12 +12,14 @@ import math
 import os
 from pathlib import Path
 import re
+import sqlite3
+import sys
 import tempfile
 import time
 from uuid import uuid4
 
 from cognitive_memory.cognition.promote import inspect_promotion, maybe_promote
-from cognitive_memory.core.service import MemoryService, NotFoundError
+from cognitive_memory.core.service import ConflictError, MemoryService, NotFoundError
 from cognitive_memory.events.bus import EventBus
 from cognitive_memory.domain.models import MemoryUpdateIn, MemoryStatus
 from cognitive_memory.storage.db import Database
@@ -219,10 +221,10 @@ def _load_round(service: MemoryService, round_id: str) -> dict | None:
     return receipt
 
 
-def apply(service: MemoryService, plan: dict, *, confirm: str) -> dict:
+def _apply_batch(service: MemoryService, plan: dict, *, confirm: str, lock_held: bool = False) -> dict:
     _check_plan(service, plan, confirm)
     start = time.monotonic()
-    with _round_lock(service):
+    with (nullcontext() if lock_held else _round_lock(service)):
         with service.db.transaction():
             prior = _load_round(service, confirm)
             if prior is None:
@@ -282,11 +284,11 @@ def apply(service: MemoryService, plan: dict, *, confirm: str) -> dict:
         return receipt
 
 
-def rollback(service: MemoryService, round_id: str, *, confirm: str) -> dict:
+def _rollback_batch(service: MemoryService, round_id: str, *, confirm: str, lock_held: bool = False) -> dict:
     if not _ROUND_ID.fullmatch(confirm) or confirm != round_id:
         raise ValueError("rollback requires explicit round confirmation")
     start = time.monotonic()
-    with _round_lock(service), service.db.transaction():
+    with (nullcontext() if lock_held else _round_lock(service)), service.db.transaction():
         receipt = _load_round(service, round_id)
         if receipt is None:
             raise ValueError("round not found")
@@ -349,6 +351,12 @@ def main(argv=None) -> int:
     reversal = commands.add_parser("rollback")
     reversal.add_argument("--round-id", required=True)
     reversal.add_argument("--confirm", required=True)
+    issuance = commands.add_parser("permit-issue")
+    issuance.add_argument("--operation", choices=("apply", "rollback"), required=True)
+    issuance.add_argument("--confirm", required=True, help="exact round ID")
+    issuance.add_argument("--plan", type=Path, help="required for apply")
+    issuance.add_argument("--ttl-seconds", type=int, default=300)
+    commands.add_parser("permit-receipt")
     history = commands.add_parser("history")
     history.add_argument("--limit", type=int, required=True)
     args = parser.parse_args(argv)
@@ -371,13 +379,11 @@ def main(argv=None) -> int:
     db_path = _isolated_db(args.db)
     with closing(Database(db_path, startup_read_only=True)) as validation:
         validation.ensure_schema()
-    read_only = args.command in {"preview", "watch"}
+    read_only = args.command in {"preview", "watch", "permit-receipt"}
     with closing(Database(db_path, startup_read_only=read_only)) as db:
         service = MemoryService(db, EventBus())
-        if args.command == "apply":
-            result = apply(service, json.loads(args.plan.read_text(encoding="utf-8")), confirm=args.confirm)
-        elif args.command == "rollback":
-            result = rollback(service, args.round_id, confirm=args.confirm)
+        if args.command in {"apply", "rollback", "permit-issue", "permit-receipt"}:
+            return _permit_command(service, args)
         else:
             interval = getattr(args, "interval", None)
             count = getattr(args, "rounds", 1)
@@ -398,7 +404,60 @@ def main(argv=None) -> int:
                 if count != 0 and interval is not None:
                     time.sleep(interval)
             return 0
-    print(_write_report(args.reports, result["change_id"] + f".{args.command}.json", result))
+
+
+def _permit_command(service, args) -> int:
+    from cognitive_memory.cognition import consolidation_permits as permits
+
+    credential = None
+    try:
+        raw = sys.stdin.read(8193)
+        if len(raw) > 8192:
+            raise ValueError("credentials_too_large")
+        body = json.loads(raw)
+        grant_keys = ("agent_id", "grant_id", "agent_token")
+        permit_keys = ("permit_id", "permit_token")
+        keys = grant_keys if args.command == "permit-issue" else grant_keys + permit_keys
+        if not isinstance(body, dict) or set(body) != set(keys) or any(
+            not isinstance(body[key], str) or not body[key] for key in keys
+        ):
+            raise ValueError("invalid_credentials")
+        access = permits.GrantCredentials(**{key:body[key] for key in grant_keys})
+        if args.command == "permit-issue":
+            plan = json.loads(args.plan.read_text(encoding="utf-8")) if args.plan else None
+            result = permits.issue(service, access=access, operation=args.operation,
+                                   round_id=args.confirm, preview=plan, ttl_seconds=args.ttl_seconds)
+        else:
+            credential = permits.PermitCredentials(**{key:body[key] for key in permit_keys})
+            if args.command == "permit-receipt":
+                result = permits.lookup(service, access=access, permit=credential)
+            else:
+                if args.command == "rollback" and args.round_id != args.confirm:
+                    raise ValueError("confirmation_mismatch")
+                plan = json.loads(args.plan.read_text(encoding="utf-8")) if args.command == "apply" else None
+                result = permits.execute(service, access=access, permit=credential, operation=args.command,
+                                         round_id=args.confirm, preview=plan)
+    except sqlite3.Error:
+        result = {"status": "commit_unknown" if args.command in {"apply","rollback"} else "unavailable",
+                  "permit_id": credential.permit_id if credential else None, "verify": "permit-receipt"}
+        print(json.dumps(result), file=sys.stderr)
+        return 3
+    except ConflictError:
+        print(json.dumps({"status":"rejected","reason":"version_conflict"}),file=sys.stderr)
+        return 2
+    except (ValueError, OSError, RuntimeError) as exc:
+        print(json.dumps({"status": "rejected", "reason": str(exc) if isinstance(exc, permits.PermitError)
+                          else "command_precondition_failed"}), file=sys.stderr)
+        return 2
+    if args.command in {"apply", "rollback"}:
+        # The database receipt is authoritative. Failure to write this extra copy
+        # must be reconciled via permit-receipt, without reissuing the operation.
+        try:
+            result["report"] = str(_write_report(args.reports, args.confirm+f".{args.command}.json", result))
+        except OSError:
+            result["report_status"] = "unavailable"
+            result["verify"] = "permit-receipt"
+    print(json.dumps(result, ensure_ascii=False))
     return 0
 
 

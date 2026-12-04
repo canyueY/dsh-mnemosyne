@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Body, Depends, FastAPI
+from fastapi import Body, Depends, FastAPI, Request
 
 from cognitive_memory.core.service import MemoryService
 from cognitive_memory.evolution.store import FROZEN, EvolutionStore
+from cognitive_memory.governance import http_write_permits as http_permits
 from cognitive_memory.governance.access import AccessContext, make_access_dep
 
 
@@ -45,12 +46,16 @@ def register_evolution_routes(app: FastAPI, service: MemoryService, pref: str) -
 
     @app.post(f"{pref}/repair-proposals/{{proposal_id}}/apply")
     def rpr_apply(
-        proposal_id: str,
+        proposal_id: str, request: Request,
         body: dict[str, Any] = Body(default_factory=dict),
         access: AccessContext = Depends(make_access_dep(permission="memory.write", resource="repair.apply")),
     ) -> dict[str, Any]:
-        _ = access
-        return store().apply_proposal(proposal_id, confirm=bool(body.get("confirm")))
+        if not body.get("confirm"):
+            return store().apply_proposal(proposal_id, confirm=False)
+        return http_permits.apply(
+            service, request, "repair.apply", proposal_id, {},
+            lambda _: store().apply_proposal(proposal_id, confirm=True), access=access,
+        )
 
     @app.get(f"{pref}/tech-debt")
     def debt_list(

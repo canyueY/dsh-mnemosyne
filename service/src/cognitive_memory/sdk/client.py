@@ -65,6 +65,33 @@ class MnemosyneClient:
     def __exit__(self, *args: Any) -> None:
         self.close()
 
+    @staticmethod
+    def _permit_headers(grant: dict[str, str]) -> dict[str, str]:
+        names = {"agent_id":"X-Permit-Agent-Id", "grant_id":"X-Permit-Grant-Id",
+                 "agent_token":"X-Permit-Agent-Token", "permit_id":"X-Write-Permit-Id",
+                 "permit_token":"X-Write-Permit-Token"}
+        return {header:grant[key] for key,header in names.items() if key in grant}
+
+    def issue_write_permit(self, grant: dict[str, str], operation: str, target_id: str,
+                           payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        return self._request("POST", "/write-permits", headers=self._permit_headers(grant),
+                             json={"operation":operation,"target_id":target_id,"payload":payload or {}})
+
+    def read_write_permit(self, permit: dict[str, str]) -> dict[str, Any]:
+        from urllib.parse import quote
+        ref=quote(permit["permit_id"],safe="")
+        return self._request("GET", f"/write-permits/{ref}/receipt", headers=self._permit_headers(permit))
+
+    def write_agent_grant(self, agent_id: str, payload: dict[str, Any], *, permit: dict[str, str]) -> dict[str, Any]:
+        from urllib.parse import quote
+        return self._request("POST", f"/agents/{quote(agent_id, safe='')}/grants",
+                             json=payload, headers=self._permit_headers(permit))
+
+    def revoke_agent_grant(self, agent_id: str, *, reason: str = "", permit: dict[str, str]) -> dict[str, Any]:
+        from urllib.parse import quote
+        return self._request("POST", f"/agents/{quote(agent_id, safe='')}/revoke",
+                             json={"reason": reason}, headers=self._permit_headers(permit))
+
     def _url(self, path: str) -> str:
         # TestClient 通常要绝对 path；httpx Client 用相对 path
         return f"{self.api_prefix}{path}"
@@ -189,8 +216,9 @@ class MnemosyneClient:
     def execution_save(self, proposal_id: str) -> dict[str, Any]:
         return self._request("POST", f"/cognition/executions/{proposal_id}/save")
 
-    def execution_adopt(self, proposal_id: str) -> dict[str, Any]:
-        return self._request("POST", f"/cognition/executions/{proposal_id}/adopt")
+    def execution_adopt(self, proposal_id: str, *, permit: dict[str, str] | None = None) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/executions/{proposal_id}/adopt",
+                             headers=self._permit_headers(permit or {}))
 
     def execution_confirm(self, proposal_id: str) -> dict[str, Any]:
         return self._request("POST", f"/cognition/executions/{proposal_id}/confirm")
@@ -213,11 +241,15 @@ class MnemosyneClient:
     def evaluate_learning_update(self, update_id: str) -> dict[str, Any]:
         return self._request("POST", f"/cognition/learning-updates/{update_id}/evaluate")
 
-    def apply_learning_update(self, update_id: str, *, confirm: bool = False) -> dict[str, Any]:
-        return self._request("POST", f"/cognition/learning-updates/{update_id}/apply", params={"confirm": confirm})
+    def apply_learning_update(self, update_id: str, *, confirm: bool = False,
+                                permit: dict[str, str] | None = None) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/learning-updates/{update_id}/apply", params={"confirm": confirm},
+                             headers=self._permit_headers(permit or {}))
 
-    def rollback_learning_update(self, update_id: str, *, confirm: bool = False) -> dict[str, Any]:
-        return self._request("POST", f"/cognition/learning-updates/{update_id}/rollback", params={"confirm": confirm})
+    def rollback_learning_update(self, update_id: str, *, confirm: bool = False,
+                                permit: dict[str, str] | None = None) -> dict[str, Any]:
+        return self._request("POST", f"/cognition/learning-updates/{update_id}/rollback", params={"confirm": confirm},
+                             headers=self._permit_headers(permit or {}))
 
     def record_profile_hypothesis(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/cognition/profile-hypotheses", json=payload)

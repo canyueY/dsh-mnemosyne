@@ -47,7 +47,7 @@ def preview(service, **options):
 
 
 def apply(service, plan):
-    return rounds.apply(service, plan, confirm=plan["round_id"])
+    return rounds._apply_batch(service, plan, confirm=plan["round_id"])
 
 
 def state(service, memory_id):
@@ -70,13 +70,13 @@ def test_confirmed_round_rollback_matches_all_business_fields(service):
     assert plan["planned_discards"] == []
     assert plan["skip_reasons"] == {"no_rule": 1}
     with pytest.raises(ValueError, match="confirmed preview"):
-        rounds.apply(service, plan, confirm="")
+        rounds._apply_batch(service, plan, confirm="")
     receipt = apply(service, plan)
     assert receipt["status_counts"] == {"promoted": 1}
     assert state(service, good)["status"] == "active"
     assert apply(service, plan)["results"] == receipt["results"]
     round_id = plan["round_id"]
-    reversed_round = rounds.rollback(service, round_id, confirm=round_id)
+    reversed_round = rounds._rollback_batch(service, round_id, confirm=round_id)
     assert reversed_round["execution_status"] == "rolled_back"
     assert {m: state(service, m) for m in before} == before
     assert service.get_memory(good)["version"] == 3
@@ -123,7 +123,7 @@ def test_rollback_conflict_is_atomic(service):
     apply(service, plan)
     service.update_memory(ids[1], MemoryUpdateIn(content="另一个操作者修改内容"))
     with pytest.raises(ConflictError):
-        rounds.rollback(service, plan["round_id"], confirm=plan["round_id"])
+        rounds._rollback_batch(service, plan["round_id"], confirm=plan["round_id"])
     assert [state(service, mid)["status"] for mid in ids] == ["active", "active"]
 
 

@@ -12,6 +12,8 @@ import unittest
 
 from fastapi.testclient import TestClient
 
+from tests.support import issue_node_grant
+
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.sdk import MnemosyneClient, MnemosyneClientError
 
@@ -89,15 +91,11 @@ class StandaloneConsumerE2ETests(unittest.TestCase):
         self.assertEqual(reg.status_code, 200)
         self.assertFalse(reg.json().get("authorized"))
 
-        grant = self.http.post(
-            "/api/v1/agents/agent:ext-a/grants",
-            headers=self.headers,
-            json={
+        grant = issue_node_grant(self.ctx.db, self.http, self.headers, "agent:ext-a", **{
                 "permissions": ["memory.read"],
                 "banks": ["personal"],
                 "consent": {"user_consent": True},
-            },
-        )
+            })
         self.assertEqual(grant.status_code, 200)
         token = grant.json().get("agent_token")
         self.assertTrue(token)

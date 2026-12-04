@@ -97,16 +97,16 @@ def cascade_memory_invalidated(
             claims_touched.append({"claim_id": cid, "lifecycle": "superseded"})
 
         # Evidence objects linked via legacy_memory_id
-        try:
-            ev_rows = conn.execute(
-                "SELECT id FROM evidences WHERE legacy_memory_id=?",
-                (memory_id,),
-            ).fetchall()
-        except Exception:
-            ev_rows = []
+        ev_rows = conn.execute(
+            "SELECT id, metadata_json FROM evidences WHERE legacy_memory_id=?",
+            (memory_id,),
+        ).fetchall()
         for er in ev_rows:
             eid = er["id"]
-            meta = {"tombstone": True, "tombstone_memory_id": memory_id}
+            meta = json.loads(er["metadata_json"] or "{}")
+            if not isinstance(meta, dict):
+                meta = {"prior_metadata": meta}
+            meta.update(tombstone=True, tombstone_memory_id=memory_id)
             conn.execute(
                 """
                 UPDATE evidences
@@ -121,27 +121,21 @@ def cascade_memory_invalidated(
             evidence_touched.append(eid)
 
         # claim_evidence links that reference this memory id directly
-        try:
-            conn.execute(
-                """
-                UPDATE claim_evidence
-                SET role='revoked'
-                WHERE evidence_ref=? OR evidence_ref=?
-                """,
-                (memory_id, f"mem:{memory_id}"),
-            )
-        except Exception:
-            pass
+        conn.execute(
+            """
+            UPDATE claim_evidence
+            SET role='revoked'
+            WHERE evidence_ref=? OR evidence_ref=?
+            """,
+            (memory_id, f"mem:{memory_id}"),
+        )
 
         claim_ids = {c["claim_id"] for c in claims_touched}
 
         # Knowledge nodes that cite superseded claims → retire (tombstone status)
-        try:
-            kn_rows = conn.execute(
-                "SELECT id, claim_ids_json, status FROM knowledge_nodes"
-            ).fetchall()
-        except Exception:
-            kn_rows = []
+        kn_rows = conn.execute(
+            "SELECT id, claim_ids_json, status FROM knowledge_nodes"
+        ).fetchall()
         for kn in kn_rows:
             if any(_json_list_contains(kn["claim_ids_json"], cid) for cid in claim_ids):
                 conn.execute(
@@ -169,12 +163,9 @@ def cascade_memory_invalidated(
                 knowledge_touched.append(kn["id"])
 
         # Experiences referencing memory / claims — mark outcome tombstoned in payload
-        try:
-            ex_rows = conn.execute(
-                "SELECT id, memory_ids_json, claim_ids_json, outcome_json FROM experiences"
-            ).fetchall()
-        except Exception:
-            ex_rows = []
+        ex_rows = conn.execute(
+            "SELECT id, memory_ids_json, claim_ids_json, outcome_json FROM experiences"
+        ).fetchall()
         for ex in ex_rows:
             hit_mem = _json_list_contains(ex["memory_ids_json"], memory_id)
             hit_claim = any(
@@ -197,27 +188,24 @@ def cascade_memory_invalidated(
             experiences_touched.append(ex["id"])
 
         # Strategies linked via knowledge strategy_id — soft-retire for review
-        try:
-            for kid in knowledge_touched:
-                row = conn.execute(
-                    "SELECT strategy_id FROM knowledge_nodes WHERE id=?", (kid,)
-                ).fetchone()
-                sid = (row["strategy_id"] if row else None) or None
-                if not sid:
-                    continue
-                conn.execute(
-                    """
-                    UPDATE strategies
-                    SET status='retired', updated_at=?
-                    WHERE id=? AND status NOT IN ('retired', 'archived')
-                    """,
-                    (now, sid),
-                )
-                strategies_touched.append(sid)
-        except Exception:
-            pass
+        for kid in knowledge_touched:
+            row = conn.execute(
+                "SELECT strategy_id FROM knowledge_nodes WHERE id=?", (kid,)
+            ).fetchone()
+            sid = (row["strategy_id"] if row else None) or None
+            if not sid:
+                continue
+            conn.execute(
+                """
+                UPDATE strategies
+                SET status='retired', updated_at=?
+                WHERE id=? AND status NOT IN ('retired', 'archived')
+                """,
+                (now, sid),
+            )
+            strategies_touched.append(sid)
 
-    # TMS invalidate outside the same exclusive txn (uses own transactions)
+    # These nested transactions remain in the caller's forget transaction.
     tms_results = []
     tms_results.append(
         tms.invalidate_node(f"mem:{memory_id}", reason="memory_tombstone", actor=actor)

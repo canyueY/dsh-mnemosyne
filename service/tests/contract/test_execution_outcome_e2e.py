@@ -9,7 +9,8 @@ import unittest
 from fastapi.testclient import TestClient
 
 from cognitive_memory.bootstrap import build_context
-from cognitive_memory.sdk.client import MnemosyneClient
+from cognitive_memory.identity.grants import issue_grant, register_agent
+from cognitive_memory.sdk.client import MnemosyneClient, MnemosyneClientError
 
 
 class ExecutionOutcomeE2ETests(unittest.TestCase):
@@ -39,7 +40,16 @@ class ExecutionOutcomeE2ETests(unittest.TestCase):
         saved = self.client.execution_save(pid)
         self.assertTrue(saved["distinctions"]["saved"])
         self.assertFalse(saved["distinctions"]["execution_success"])
-        adopted = self.client.execution_adopt(pid)
+        with self.assertRaises(MnemosyneClientError) as denied:
+            self.client.execution_adopt(pid)
+        self.assertEqual(denied.exception.status_code, 428)
+        agent_id = "agent:e2e"
+        register_agent(self.ctx.db, agent_id=agent_id)
+        issued = issue_grant(self.ctx.db, agent_id, permissions=["memory.write"], banks=["personal"])
+        grant = dict(agent_id=agent_id, grant_id=issued["grant"]["id"], agent_token=issued["agent_token"])
+        permit = grant | self.client.issue_write_permit(grant, "execution.adopt", pid)
+        adopted = self.client.execution_adopt(pid, permit=permit)
+        self.assertEqual(self.client.read_write_permit(permit)["status"], "committed")
         self.assertTrue(adopted["distinctions"]["adopted"])
         confirmed = self.client.execution_confirm(pid)
         self.assertEqual(confirmed["phase"], "execution_confirmed")

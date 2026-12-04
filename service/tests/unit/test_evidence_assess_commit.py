@@ -256,12 +256,20 @@ class EvidenceAssessCommitTests(unittest.TestCase):
 
     def test_api_body_matches_database(self) -> None:
         app = create_app(MemoryService(self.db), access_token="node-token")
+        from cognitive_memory.identity.grants import register_agent, issue_grant
+        register_agent(self.db, agent_id="api-assessment-operator")
+        grant = issue_grant(self.db,"api-assessment-operator",permissions=["memory.write"],banks=["alpha"])
+        headers={"Authorization":"Bearer node-token","X-Permit-Agent-Id":"api-assessment-operator",
+                 "X-Permit-Grant-Id":grant["grant"]["id"],"X-Permit-Agent-Token":grant["agent_token"]}
+        client=TestClient(app)
+        issued=client.post("/api/v1/write-permits",headers=headers,json={
+            "operation":"evidence.assess","target_id":"ev_keep","payload":{"state":"revoked"},
+        })
+        self.assertEqual(issued.status_code,200,issued.text)
+        token=issued.json()
+        headers.update({"X-Write-Permit-Id":token["permit_id"],"X-Write-Permit-Token":token["permit_token"]})
         with _Budget():
-            response = TestClient(app).post(
-                "/api/v1/evidences/ev_keep/assessment",
-                headers={"Authorization": "Bearer node-token"},
-                json={"state": "revoked"},
-            )
+            response = client.post("/api/v1/evidences/ev_keep/assessment",headers=headers,json={"state":"revoked"})
         self.assertEqual(response.status_code, 200)
         body = response.json()
         self.assertFalse(body["ok"])

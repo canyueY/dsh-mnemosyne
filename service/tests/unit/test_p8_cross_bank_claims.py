@@ -9,6 +9,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from tests.support import issue_node_grant
+
 from cognitive_memory.bootstrap import build_context
 from cognitive_memory.claims.store import ClaimStore
 from cognitive_memory.security.disclosure import response_leaks_secret
@@ -36,11 +38,7 @@ class P8CrossBankClaimTests(unittest.TestCase):
             json={"agent_id": "agent:bank-a", "display_name": "A"},
         )
         self.assertEqual(ra.status_code, 200, ra.text)
-        ga = self.client.post(
-            "/api/v1/agents/agent:bank-a/grants",
-            headers=self.h,
-            json={"permissions": ["memory.read"], "banks": ["personal"]},
-        )
+        ga = issue_node_grant(self.ctx.db, self.client, self.h, "agent:bank-a", **{"permissions": ["memory.read"], "banks": ["personal"]})
         self.assertEqual(ga.status_code, 200, ga.text)
         tok = ga.json()["agent_token"]
         denied = self.client.get(
@@ -75,11 +73,7 @@ class P8CrossBankClaimTests(unittest.TestCase):
             headers=self.h,
             json={"agent_id": "agent:bank-b", "display_name": "B"},
         )
-        gb = self.client.post(
-            "/api/v1/agents/agent:bank-b/grants",
-            headers=self.h,
-            json={"permissions": ["memory.read"], "banks": ["projects"]},
-        )
+        gb = issue_node_grant(self.ctx.db, self.client, self.h, "agent:bank-b", **{"permissions": ["memory.read"], "banks": ["projects"]})
         tok = gb.json()["agent_token"]
         ok = self.client.get(
             f"/api/v1/claims/{self.cid}",

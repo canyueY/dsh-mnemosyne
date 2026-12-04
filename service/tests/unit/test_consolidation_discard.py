@@ -22,7 +22,7 @@ def test_discard_round_and_rollback(service):
     assert receipt['status_counts']=={'discarded':1}
     assert service.get_memory(mid)['status']=='superseded'
     assert apply(service,plan)['results']==receipt['results']
-    rounds.rollback(service,plan['round_id'],confirm=plan['round_id'])
+    rounds._rollback_batch(service,plan['round_id'],confirm=plan['round_id'])
     assert state(service,mid)==before
 
 @pytest.mark.parametrize('days,formal,bank',[(199,False,'personal'),(200,True,'personal'),(201,False,'projects')])
@@ -41,5 +41,5 @@ def test_discard_rollback_conflict_is_atomic(service):
     service.update_memory(ids[-1],MemoryUpdateIn(content='后续修改'))
     before={i:service.get_memory(i) for i in ids}
     with pytest.raises(ConflictError):
-        rounds.rollback(service,plan['round_id'],confirm=plan['round_id'])
+        rounds._rollback_batch(service,plan['round_id'],confirm=plan['round_id'])
     assert {i:service.get_memory(i) for i in ids}==before

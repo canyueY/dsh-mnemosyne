@@ -1613,6 +1613,66 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_cognition_runs_idem
 ))
 
 
+MIGRATIONS.append(("040_single_use_change_permits", """
+CREATE TABLE change_permits (
+  permit_id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  grant_id TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  bank_id TEXT NOT NULL,
+  operation TEXT NOT NULL CHECK (operation IN ('apply','rollback')),
+  round_id TEXT NOT NULL,
+  intent_sha256 TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  receipt_json TEXT,
+  receipt_sha256 TEXT,
+  CHECK ((consumed_at IS NULL AND receipt_json IS NULL AND receipt_sha256 IS NULL)
+      OR (consumed_at IS NOT NULL AND receipt_json IS NOT NULL AND receipt_sha256 IS NOT NULL))
+);
+CREATE UNIQUE INDEX change_permits_one_committed_operation
+  ON change_permits(round_id,operation) WHERE consumed_at IS NOT NULL;
+"""))
+
+MIGRATIONS.append(("041_scoped_governed_write_permits", """
+ALTER TABLE change_permits RENAME TO change_permits_039;
+CREATE TABLE change_permits (
+  permit_id TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  grant_id TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  grant_revision INTEGER NOT NULL,
+  bank_id TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  round_id TEXT NOT NULL,
+  intent_sha256 TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  receipt_json TEXT,
+  receipt_sha256 TEXT,
+  request_sha256 TEXT,
+  CHECK ((consumed_at IS NULL AND receipt_json IS NULL AND receipt_sha256 IS NULL)
+      OR (consumed_at IS NOT NULL AND receipt_json IS NOT NULL AND receipt_sha256 IS NOT NULL))
+);
+INSERT INTO change_permits
+  SELECT permit_id, token_hash, grant_id, agent_id, grant_revision, bank_id, operation,
+         round_id, intent_sha256, issued_at, expires_at, consumed_at, receipt_json, receipt_sha256, NULL
+  FROM change_permits_039;
+DROP TABLE change_permits_039;
+CREATE UNIQUE INDEX change_permits_one_committed_operation
+  ON change_permits(round_id,operation) WHERE consumed_at IS NOT NULL AND request_sha256 IS NULL;
+CREATE UNIQUE INDEX change_permits_one_committed_intent
+  ON change_permits(round_id,operation,intent_sha256) WHERE consumed_at IS NOT NULL AND request_sha256 IS NOT NULL;
+"""))
+
+MIGRATIONS.append(("042_permit_authority_scope", """
+ALTER TABLE change_permits ADD COLUMN authority_json TEXT;
+ALTER TABLE conflict_events ADD COLUMN permit_effects_json TEXT;
+"""))
+
 def apply_migrations(conn: sqlite3.Connection) -> list[str]:
     conn.execute(
         """

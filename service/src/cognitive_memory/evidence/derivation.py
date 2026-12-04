@@ -293,9 +293,7 @@ class DerivationStore:
                 INSERT INTO source_revision_tombstones(
                   bank_id, root_source_id, content_hash, reason, actor, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(bank_id, root_source_id, content_hash) DO UPDATE SET
-                  reason=excluded.reason,
-                  actor=excluded.actor
+                ON CONFLICT(bank_id, root_source_id, content_hash) DO NOTHING
                 """,
                 (bank_id, root_source_id, content_hash or "", reason, actor, now),
             )

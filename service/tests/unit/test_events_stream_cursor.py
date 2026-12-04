@@ -14,6 +14,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from tests.support import issue_node_grant
+
 from cognitive_memory.bootstrap import build_context
 
 
@@ -120,11 +122,7 @@ class EventStreamCursorTests(unittest.TestCase):
             json={"agent_id": "agent:reader", "display_name": "reader"},
         )
         self.assertEqual(registered.status_code, 200, registered.text)
-        granted = self.client.post(
-            "/api/v1/agents/agent:reader/grants",
-            headers=self.node,
-            json={"permissions": ["memory.read", "memory.write"], "banks": ["personal", "projects"]},
-        )
+        granted = issue_node_grant(self.ctx.db, self.client, self.node, "agent:reader", **{"permissions": ["memory.read", "memory.write"], "banks": ["personal", "projects"]})
         self.assertEqual(granted.status_code, 200, granted.text)
         denied = self.client.get(
             "/api/v1/events/stream",

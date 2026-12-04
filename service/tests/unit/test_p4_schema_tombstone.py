@@ -1,15 +1,20 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
+from cognitive_memory.api.app import create_app
 from cognitive_memory.cognition.metacognition import analyze_impact
 from cognitive_memory.claims.store import ClaimStore
 from cognitive_memory.core.service import MemoryService
 from cognitive_memory.domain.models import MemoryProposeIn, MemoryStatus, MemoryType
 from cognitive_memory.events.bus import EventBus
+from cognitive_memory.evidence.derivation import DerivationStore
 from cognitive_memory.evidence.object_store import EvidenceObjectStore
 from cognitive_memory.storage.db import Database
 from cognitive_memory.tms.models import BeliefStatus
@@ -103,6 +108,55 @@ class TombstoneCascadeTests(unittest.TestCase):
         self.assertEqual(self.claims.tms.get_belief(cid).status, BeliefStatus.OUT)
         # claim row still exists (tombstone, not hard-deleted)
         self.assertIsNotNone(claim)
+
+    def test_http_expansion_withdraws_revoked_source_but_retains_tombstone(self) -> None:
+        mem = self.svc.propose_memory(MemoryProposeIn(
+            content="U1 evidence fixture", status=MemoryStatus.ACTIVE
+        ))
+        ev = self.estore.create(
+            source_type="legacy_memory_evidence", source_ref=mem.id,
+            bank_id="personal", legacy_memory_id=mem.id, metadata={"audit_key": "keep"},
+        )["evidence"]
+        url = f"/api/v1/evidences/{ev['id']}"
+        with TestClient(create_app(self.svc, access_token="u1-fixture")) as client:
+            auth = {"Authorization": "Bearer u1-fixture"}
+            self.assertEqual(client.get(url, headers=auth).status_code, 200)
+            response = client.delete(f"/api/v1/memories/{mem.id}", headers=auth)
+            self.assertEqual(response.status_code, 200, response.text)
+            hidden = client.get(url, headers=auth)
+            self.assertEqual(hidden.status_code, 404)
+            self.assertEqual(hidden.json()["detail"]["message"], "resource_unavailable")
+        audit = self.estore.get(ev["id"])
+        self.assertEqual(audit["validation_state"], "revoked")
+        self.assertEqual(audit["metadata"]["audit_key"], "keep")
+        self.assertTrue(audit["metadata"]["tombstone"])
+        store = DerivationStore(self.db)
+        before = store.is_tombstoned(root_source_id=f"mem:{mem.id}")
+        self.assertTrue(before["tombstoned"])
+        self.assertEqual(before["actor"], "node:admin")
+        store.record_tombstone(root_source_id=f"mem:{mem.id}", actor="later", reason="later")
+        self.assertEqual(store.is_tombstoned(root_source_id=f"mem:{mem.id}"), before)
+
+    def test_tombstone_failure_rolls_back_hard_and_soft_deletion(self) -> None:
+        with self.db.transaction() as conn:
+            conn.execute("""
+                CREATE TRIGGER reject_tombstone
+                BEFORE INSERT ON source_revision_tombstones
+                BEGIN SELECT RAISE(ABORT, 'synthetic tombstone failure'); END
+            """)
+        for hard in (False, True):
+            with self.subTest(hard=hard):
+                text = "我喜欢春天" if hard else "我喜欢夜航星"
+                mem = self.svc.propose_memory(MemoryProposeIn(
+                    content=text, type=MemoryType.SEMANTIC, status=MemoryStatus.ACTIVE
+                ))
+                claim = self.claims.propose_from_text(text, source_memory_id=mem.id)["claim_id"]
+                before = self.claims.get(claim, follow_redirect=False)
+                before_memory = self.svc.get_memory(mem.id)
+                with self.assertRaisesRegex(sqlite3.IntegrityError, "synthetic tombstone failure"):
+                    self.svc.forget_memory(mem.id, hard=hard)
+                self.assertEqual(self.svc.get_memory(mem.id), before_memory)
+                self.assertEqual(self.claims.get(claim, follow_redirect=False), before)
 
 
 if __name__ == "__main__":

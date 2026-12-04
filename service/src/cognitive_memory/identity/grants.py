@@ -288,7 +288,12 @@ def issue_grant(
 
 def get_grant_by_id(db: Any, grant_id: str) -> AgentGrant | None:
     ensure_grant_tables(db)
-    conn = db.connect()
+    with db.exclusive() as conn:
+        return read_grant_on_connection(conn, grant_id)
+
+
+def read_grant_on_connection(conn: Any, grant_id: str) -> AgentGrant | None:
+    """Read the latest persisted grant in the caller's transaction, bypassing the cache."""
     row = conn.execute("SELECT * FROM agent_grants WHERE id=?", (grant_id,)).fetchone()
     return _row_to_grant(row) if row else None
 
@@ -391,8 +396,12 @@ def authenticate_agent(db: Any, agent_id: str, token: str) -> AgentGrant:
                 updated_at=str(cached.get("updated_at") or ""),
                 revision=int(cached.get("revision") or 0),
             )
-            if grant.is_active():
-                return grant
+            with db.exclusive() as conn:
+                persisted = read_grant_on_connection(conn, grant.id)
+            if (persisted and persisted.agent_id == agent_id and persisted.is_active()
+                    and persisted.revision == grant.revision
+                    and secrets.compare_digest(persisted.token_hash, token_h)):
+                return persisted
             invalidate_grant_cache(agent_id)
 
     grant = get_active_grant(db, agent_id)

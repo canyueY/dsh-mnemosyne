@@ -59,6 +59,7 @@ class Database:
             "tms_beliefs": {"node_id", "status", "home_bank_id", "belief_instance_id"},
             "tms_justifications": {"id", "conclusion_id", "home_bank_id"},
             "agent_grants": {"id", "revision"},
+            "change_permits": {"permit_id", "grant_revision", "receipt_sha256", "request_sha256", "authority_json"},
         }
         for table, columns in required.items():
             if table not in tables:
