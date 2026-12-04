@@ -104,7 +104,12 @@ def build_context(
         ensure_default_principals(db)
         ensure_default_banks(db)
         ensure_authority_row(db)
-    runtime = BackgroundRuntime(db, bus, service)
+    from cognitive_memory.retrieval.dream_idle import IdleDreamConfig
+
+    runtime = BackgroundRuntime(
+        db, bus, service,
+        idle_dream_config=None if read_only else IdleDreamConfig.from_environment(),
+    )
     access_token = token or _resolve_token()
     app = create_app(service, access_token=access_token, startup_read_only=read_only)
     app.state.runtime = runtime

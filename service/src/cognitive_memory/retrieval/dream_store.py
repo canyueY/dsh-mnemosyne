@@ -1,7 +1,9 @@
 """Rule-only Grounded Dreaming. Derived relations never become evidence roots."""
 from collections import Counter, defaultdict
+import json
 from uuid import uuid4
 
+from cognitive_memory.identity.grants import audit
 from cognitive_memory.retrieval.dream_rules import (
     AtomicFactLedger, EntityTimelineRollup, EvidenceRef, SpanCandidate,
     digest, literal_values, month_bucket, source_spans, terms,
@@ -111,11 +113,11 @@ def run_dream(db, **options):
         return preview.result
 
 
-def _run_dream(db, *, agent_id, token, bank, task_id, dry_run=False, rollback_id=None):
+def _run_dream(db, *, agent_id, token, bank, task_id, dry_run=False, rollback_id=None, if_changed=False):
     from cognitive_memory.retrieval.mcre_sources import scenario_scope
 
     with db.transaction() as conn:
-        grant = require_grant(db, agent_id, token, bank, "memory.write", audit=not dry_run)
+        grant = require_grant(db, agent_id, token, bank, "memory.write", audit=not (dry_run or if_changed))
         if "memory.read" not in grant.permissions:
             raise PermissionError("read access required")
         if rollback_id:
@@ -132,6 +134,22 @@ def _run_dream(db, *, agent_id, token, bank, task_id, dry_run=False, rollback_id
             return {"run_id": rollback_id, "rolled_back": changed, "llm_calls": 0}
         scope = scenario_scope(db, grant, task_id, bank)
         sources = sources_for_bank(conn, bank, scope=scope)
+        checkpoint = None
+        if if_changed:
+            checkpoint = digest(json.dumps(["dream_idle", bank, agent_id, task_id], ensure_ascii=False))
+            version = digest(json.dumps([grant.id, grant.revision, sorted(
+                (oid, item.revision) for oid, item in sources.items()
+            )], ensure_ascii=False))
+            prior = conn.execute(
+                "SELECT response_json FROM idempotency_keys WHERE scope='dream_idle' AND key=?",
+                (checkpoint,),
+            ).fetchone()
+            if prior and json.loads(prior[0]) == version:
+                return {"skipped": "unchanged", "llm_calls": 0}
+            if not sources:
+                return {"skipped": "no_sources", "llm_calls": 0}
+            audit(db, agent_id=grant.agent_id, action="access", decision="allow", resource="dream_idle",
+                  detail={"permission": "memory.write", "bank": bank, "grant_id": grant.id})
         cards = propose(sources)
         if dry_run:
             rejected = 0
@@ -142,7 +160,15 @@ def _run_dream(db, *, agent_id, token, bank, task_id, dry_run=False, rollback_id
                     rejected += 1
             raise _PreviewRollback({"dry_run": True, "cards_proposed": len(cards),
                                     "cards_rejected": rejected, "llm_calls": 0})
-        return _persist(conn, bank, grant, cards, sources)
+        result = _persist(conn, bank, grant, cards, sources)
+        if checkpoint:
+            conn.execute(
+                """INSERT INTO idempotency_keys(key,scope,response_json,created_at)
+                   VALUES (?,'dream_idle',?,CURRENT_TIMESTAMP)
+                   ON CONFLICT(key) DO UPDATE SET response_json=excluded.response_json""",
+                (checkpoint, json.dumps(version)),
+            )
+        return result
 
 
 def scoped_cards(conn, bank, sources):

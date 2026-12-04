@@ -31,6 +31,7 @@ class BackgroundRuntime:
         *,
         poll_interval_ms: int = 200,
         max_retries: int = 5,
+        idle_dream_config=None,
     ):
         self.db = db
         self.bus = bus
@@ -59,6 +60,10 @@ class BackgroundRuntime:
         self._lease: dict[str, Any] | None = None
         self._shallow_checked = 0.0
         self._cycle_checked = 0.0
+        self._idle_dream = None
+        if idle_dream_config is not None:
+            from cognitive_memory.retrieval.dream_idle import IdleDreamScheduler
+            self._idle_dream = IdleDreamScheduler(db, idle_dream_config, time.monotonic())
 
     def start(self) -> None:
         if getattr(self.db, "startup_read_only", False):
@@ -93,8 +98,10 @@ class BackgroundRuntime:
     def _loop(self) -> None:
         while not self._stop.is_set():
             try:
-                self.dispatch_outbox_once()
-                self.run_tasks_once()
+                delivered = self.dispatch_outbox_once()
+                executed = self.run_tasks_once()
+                if self._idle_dream is not None and not self._stop.is_set():
+                    self._idle_dream.tick(time.monotonic(), busy=bool(delivered or executed))
                 if time.monotonic() - self._cycle_checked >= 60:
                     self.maybe_cycle_review()
                     self._cycle_checked = time.monotonic()
