@@ -23,11 +23,11 @@ def lexical_rankings(query, sessions):
         index.execute("CREATE VIRTUAL TABLE scoped USING fts5(session UNINDEXED, granularity UNINDEXED, text)")
         entries = []
         for session, items in sessions.items():
-            texts = [item.observation.text for item in items]
+            texts = list(dict.fromkeys(item.observation.text for item in items))
             entries.append((session, "session", "\n".join(texts)))
             entries.extend((session, "turn", text) for text in texts)
-            entries.extend((session, "atomic", span.quote) for item in items
-                           for span in source_spans(item.observation) if span.literals)
+            entries.extend((session, "atomic", quote) for quote in dict.fromkeys(
+                span.quote for item in items for span in source_spans(item.observation) if span.literals))
         index.executemany("INSERT INTO scoped VALUES (?,?,?)", entries)
         return {
             name: list(dict.fromkeys(row[0] for row in index.execute(
@@ -132,6 +132,7 @@ def retrieve(db, *, agent_id, token, bank, task_id, query, token_budget, model_d
                 "observation_id": oid, "session_id": selected[oid].observation.session_id,
                 "turn_index": turn, "char_start": start, "char_end": end,
                 "quote_sha256": digest(selected[oid].observation.text[start:end]),
+                **({"artifact": selected[oid].source_locator} if selected[oid].source_locator else {}),
             }
             for oid, turn, start, end in result["evidence_refs"]
         ]

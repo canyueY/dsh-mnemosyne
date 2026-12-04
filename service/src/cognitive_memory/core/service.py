@@ -570,6 +570,8 @@ class MemoryService:
             if not row:
                 raise NotFoundError(f"memory not found: {memory_id}")
             mem = self._row_memory(row)
+            if mem.metadata.get("sensenow_episode"):
+                raise NotFoundError(f"memory not found: {memory_id}")
             out = mem.model_dump()
             if include_evidence:
                 from cognitive_memory.evidence import list_evidence_for_memory
@@ -951,6 +953,9 @@ class MemoryService:
             expiry = "(expires_at IS NULL OR julianday(expires_at) > julianday('now'))"
             bank_clause += f" AND {expiry}"
             m_bank_clause += " AND " + expiry.replace("expires_at", "m.expires_at")
+        # Capture material is searched through scoped MCRE, with live source authorization.
+        bank_clause += " AND json_extract(metadata_json,'$.sensenow_episode') IS NULL"
+        m_bank_clause += " AND json_extract(m.metadata_json,'$.sensenow_episode') IS NULL"
         bank_clause += _rule_summary_recall_guard("memories", current=q.mode == "current")
         m_bank_clause += _rule_summary_recall_guard("m", current=q.mode == "current")
         rows: list[sqlite3.Row]

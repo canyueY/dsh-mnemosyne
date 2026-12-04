@@ -14,6 +14,7 @@ from cognitive_memory.tms.authorize import (
     assert_propagate_allowed,
     node_banks,
     observed_premise_truth,
+    sense_now_review_hold,
     outside_home_bank,
     read_blocked,
 )
@@ -315,6 +316,8 @@ class TmsStore:
         reason: str = "",
         actor: str = "",
     ) -> dict[str, Any]:
+        if kind != "contradict" and sense_now_review_hold(self.db, [conclusion_id, *premises], dependent=True):
+            return {"ok": False, "detail": "sense_now_needs_review"}
         snap = self._engine_snapshot()
         persisting = False
         just = self.engine.add_justification(
@@ -355,7 +358,11 @@ class TmsStore:
             bel = self.engine.belief(conclusion_id)
             writes.append((conclusion_id, bel.status, list(bel.reason_codes)))
             persisting = True
-            self._commit_together([just], writes)
+            with self.db.transaction():
+                if kind != "contradict" and sense_now_review_hold(self.db, [conclusion_id, *premises], dependent=True):
+                    self._restore_engine(snap, drop_ids=(just.justification_id,))
+                    return {"ok": False, "detail": "sense_now_needs_review"}
+                self._commit_together([just], writes)
         except Exception as exc:
             self._restore_engine(snap, drop_ids=(just.justification_id,))
             if persisting:
@@ -395,6 +402,8 @@ class TmsStore:
             home_bank_id=home_bank_id,
             authz_revision=authz_revision,
         )
+        if sense_now_review_hold(self.db, seeds, dependent=True):
+            raise TmsAuthzError("sense_now_needs_review", status=409)
         prop = self.engine.propagate(seeds, max_nodes=max_nodes, max_depth=max_depth)
         try:
             with self.db.transaction():
@@ -405,6 +414,8 @@ class TmsStore:
                     home_bank_id=home_bank_id,
                     authz_revision=bound,
                 )
+                if sense_now_review_hold(self.db, seeds + [ch["node_id"] for ch in prop.changed], dependent=True):
+                    raise TmsAuthzError("sense_now_needs_review", status=409)
                 if not prop.ok:
                     raise TmsAuthzError("budget_exceeded", status=409)
         except Exception:
@@ -441,6 +452,8 @@ class TmsStore:
                 supporting_justification_ids=[],
                 reason_codes=["unknown", reason],
             )
+        if sense_now_review_hold(self.db, [node_id], dependent=True):
+            return Belief(node_id=node_id, status=BeliefStatus.UNKNOWN, reason_codes=["needs_review"])
         visible: set[str] = set()
         for jid in self.engine._by_conclusion.get(node_id, []):
             for premise in self.engine._justifications[jid].premises:
@@ -454,6 +467,8 @@ class TmsStore:
 
     def get_belief(self, node_id: str) -> Belief:
         """Prefer persisted belief (cross-instance), else in-memory engine."""
+        if sense_now_review_hold(self.db, [node_id], dependent=True):
+            return Belief(node_id=node_id, status=BeliefStatus.UNKNOWN, reason_codes=["needs_review"])
         with self.db.exclusive() as conn:
             row = conn.execute(
                 "SELECT status, reason_codes_json FROM tms_beliefs WHERE node_id=?",

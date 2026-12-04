@@ -1772,6 +1772,102 @@ END;
 
 
 
+MIGRATIONS.append(("044_sensenow_episodes", """
+CREATE TABLE sn_episodes (
+    id TEXT PRIMARY KEY,
+    root_source_id TEXT NOT NULL,
+    bank_id TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    grant_id TEXT NOT NULL,
+    grant_revision INTEGER NOT NULL,
+    task_context_id TEXT NOT NULL,
+    episode_key TEXT NOT NULL,
+    request_key TEXT NOT NULL,
+    payload_hash TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(state IN ('ACTIVE','STALE')),
+    receipt_json TEXT NOT NULL,
+    UNIQUE(bank_id, scope, grant_id, request_key),
+    UNIQUE(bank_id, scope, grant_id, episode_key)
+);
+CREATE INDEX sn_episodes_scope ON sn_episodes(bank_id,scope,state);
+CREATE INDEX sn_episodes_grant ON sn_episodes(grant_id,state);
+CREATE INDEX sn_episodes_root ON sn_episodes(bank_id,root_source_id);
+CREATE TABLE sn_episode_items (
+    episode_id TEXT NOT NULL REFERENCES sn_episodes(id),
+    item_id TEXT NOT NULL,
+    observation_id TEXT NOT NULL REFERENCES observations(id),
+    body_json TEXT NOT NULL,
+    PRIMARY KEY(episode_id,item_id)
+);
+CREATE INDEX sn_items_observation ON sn_episode_items(observation_id);
+CREATE TABLE sn_review_holds (
+    episode_id TEXT NOT NULL REFERENCES sn_episodes(id),
+    claim_id TEXT NOT NULL REFERENCES claims(id),
+    claim_version INTEGER NOT NULL,
+    basis_json TEXT NOT NULL,
+    PRIMARY KEY (episode_id, claim_id)
+);
+CREATE INDEX sn_hold_claim ON sn_review_holds(claim_id);
+CREATE VIEW sn_live_episodes AS
+    SELECT e.* FROM sn_episodes e
+    JOIN agent_grants g ON g.id=e.grant_id
+    JOIN task_contexts t ON t.id=e.task_context_id
+    JOIN scenarios s ON s.id=e.scope AND s.status='active'
+    WHERE e.state='ACTIVE' AND g.revoked_at IS NULL AND g.revision=e.grant_revision
+      AND t.principal=g.agent_id AND t.scenario_id=e.scope
+      AND EXISTS (SELECT 1 FROM json_each(g.banks_json) WHERE value=e.bank_id)
+      AND EXISTS (SELECT 1 FROM json_each(t.allowed_banks_json) WHERE value=e.bank_id)
+      AND (json_array_length(t.allowed_scopes_json)=0 OR
+           EXISTS (SELECT 1 FROM json_each(t.allowed_scopes_json) WHERE value=e.scope))
+      AND (g.expires_at IS NULL OR julianday(g.expires_at)>julianday('now'))
+      AND t.authorization_level <> 'revoked'
+      AND (t.expires_at IS NULL OR julianday(t.expires_at)>julianday('now'));
+CREATE VIEW sn_held_claims AS
+    SELECT DISTINCT h.claim_id, c.bank_id
+      FROM sn_review_holds h JOIN sn_live_episodes e ON e.id=h.episode_id
+      JOIN claims c ON h.claim_id=c.id AND h.claim_version=c.version;
+CREATE TRIGGER sn_episode_stale AFTER UPDATE OF state ON sn_episodes
+WHEN NEW.state='STALE' AND OLD.state='ACTIVE'
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='sensenow_source_unavailable'
+    WHERE status='ACTIVE' AND bank_id=NEW.bank_id AND card_id IN (
+      SELECT d.card_id FROM derived_card_sources d JOIN sn_episode_items i ON i.observation_id=d.obs_id
+      WHERE i.episode_id=NEW.id
+    );
+    UPDATE memories SET status='invalidated', version=version+1
+    WHERE status IN ('active','candidate') AND bank_id=NEW.bank_id AND EXISTS (
+      SELECT 1 FROM json_each(memories.source_ids_json) j
+      JOIN sn_episode_items i ON i.observation_id=j.value WHERE i.episode_id=NEW.id
+    );
+END;
+CREATE TRIGGER sn_grant_revoked AFTER UPDATE OF revoked_at, revision ON agent_grants
+WHEN (NEW.revoked_at IS NOT NULL AND OLD.revoked_at IS NULL) OR NEW.revision<>OLD.revision
+BEGIN
+    UPDATE sn_episodes SET state='STALE' WHERE grant_id=NEW.id AND state='ACTIVE';
+END;
+CREATE TRIGGER sn_task_revoked AFTER UPDATE OF authorization_level ON task_contexts
+WHEN NEW.authorization_level='revoked' AND OLD.authorization_level <> 'revoked'
+BEGIN
+    UPDATE sn_episodes SET state='STALE' WHERE task_context_id=NEW.id AND state='ACTIVE';
+END;
+CREATE TRIGGER sn_parent_invalidated AFTER UPDATE OF status ON memories
+WHEN NEW.status='invalidated' AND OLD.status <> 'invalidated'
+BEGIN
+    UPDATE sn_episodes SET state='STALE' WHERE bank_id=NEW.bank_id AND state='ACTIVE'
+      AND id IN (SELECT i.episode_id FROM sn_episode_items i
+                 JOIN json_each(NEW.source_ids_json) j ON j.value=i.observation_id);
+END;
+CREATE TRIGGER sn_root_withdrawn AFTER INSERT ON source_revision_tombstones
+BEGIN
+    UPDATE sn_episodes SET state='STALE' WHERE bank_id=NEW.bank_id AND state='ACTIVE'
+      AND (root_source_id=NEW.root_source_id OR id IN (
+        SELECT episode_id FROM sn_episode_items WHERE observation_id=NEW.root_source_id
+      ));
+END;
+"""))
+
+
+
 def apply_migrations(conn: sqlite3.Connection) -> list[str]:
     conn.execute(
         """

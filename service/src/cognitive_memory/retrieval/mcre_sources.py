@@ -14,6 +14,7 @@ class GroundedSource:
     memory_id: str
     root_id: str
     revision: str
+    source_locator: dict | None = None
 
 
 def require_grant(db, agent_id, token, bank, permission, *, audit=True):
@@ -43,11 +44,19 @@ def sources_for_bank(conn, bank, *, scope=None):
     rows = conn.execute(
         """
         SELECT m.id AS memory_id, m.version, o.id AS obs_id, o.content, o.source_kind,
-               o.created_at, o.occurred_at, o.metadata_json
+               o.created_at, o.occurred_at, o.metadata_json, sn.id AS episode_id, sn.scope AS episode_scope
         FROM memories m
         JOIN json_each(m.source_ids_json) j
         JOIN observations o ON o.id=j.value
-        WHERE m.bank_id=? AND m.status='active'
+        LEFT JOIN sn_episode_items si ON si.observation_id=o.id
+        LEFT JOIN sn_live_episodes sn ON sn.id=si.episode_id AND sn.bank_id=m.bank_id
+        WHERE m.bank_id=? AND (
+            (m.status='active' AND json_extract(o.metadata_json,'$.sensenow_episode') IS NULL)
+            OR (m.status='candidate' AND sn.id IS NOT NULL
+                AND json_extract(o.metadata_json,'$.epistemic')='machine_transcription'
+                AND json_extract(o.metadata_json,'$.source_artifact_verified')=1
+                AND json_extract(o.metadata_json,'$.source_ref.root_source_id')=sn.root_source_id)
+          )
           AND (m.expires_at IS NULL OR julianday(m.expires_at)>julianday('now'))
           AND COALESCE(json_extract(o.metadata_json,'$.bank_id'),'personal')=m.bank_id
           AND o.content <> ''
@@ -76,12 +85,15 @@ def sources_for_bank(conn, bank, *, scope=None):
         """, (bank,)
     )
     result = {}
+    episode_artifacts = set()
     for row in rows:
         oid, mid = row["obs_id"], row["memory_id"]
         if oid in result:
             continue
         if scope:
             scenario, ctx = scope
+            if row["episode_id"] and row["episode_scope"] != ctx.get("scenario_id"):
+                continue
             if {oid, mid}.intersection(ctx.get("memory_denylist") or ()):
                 continue
             if not (scenario.object_in_scope(ctx, oid)[0] or scenario.object_in_scope(ctx, mid)[0]):
@@ -92,12 +104,21 @@ def sources_for_bank(conn, bank, *, scope=None):
         session = str(meta.get("session_id") or oid)
         turn = meta.get("turn_index")
         role = meta.get("role")
+        locator = None
+        if row["episode_id"]:
+            if not scope:
+                continue
+            identity = (root, ref.get("source_id"), row["content"])
+            if identity in episode_artifacts:
+                continue
+            episode_artifacts.add(identity)
+            locator = {**ref, "source_artifact_verified": True, "origin_verified": False}
         source = SourceObservation(
             oid, bank, session, turn if type(turn) is int and turn >= 0 else 0,
             row["content"], row["occurred_at"] or row["created_at"],
-            role if role in ("user", "assistant") else "recorded", frozenset({bank}),
+            role if role in ("user", "assistant") else "recorded", frozenset({bank}), min_quote_length=5 if locator else 22,
         )
         result[oid] = GroundedSource(
-            source, mid, root, digest(f"{source.version()}:{mid}:{row['version']}:{root}")
+            source, mid, root, digest(f"{source.version()}:{mid}:{row['version']}:{root}"), locator
         )
     return result

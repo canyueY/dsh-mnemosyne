@@ -64,8 +64,7 @@ def _json(value: Any) -> str:
 def ensure_ingestion_tables(db: Any) -> None:
     """兼容旧数据库：治理表可独立创建，迁移脚本也会正式声明它们。"""
     with db.transaction() as conn:
-        conn.executescript(
-            """
+        schema = """
             CREATE TABLE IF NOT EXISTS ingestion_profiles (
               profile_id TEXT PRIMARY KEY,
               version INTEGER NOT NULL DEFAULT 1,
@@ -128,7 +127,8 @@ def ensure_ingestion_tables(db: Any) -> None:
               UNIQUE(profile_id, version)
             );
             """
-        )
+        for statement in schema.strip().rstrip(";").split(";"):
+            conn.execute(statement)
         now = _now()
         defaults = (
             ("general", "通用记忆", "tiered", {"emotion": "review", "agent_inference": "candidate"}),

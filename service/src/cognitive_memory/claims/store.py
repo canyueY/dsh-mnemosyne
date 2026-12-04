@@ -338,6 +338,12 @@ class ClaimStore:
                 return None  # fail-closed: no existence disclosure
             pack = self._apply_visibility(pack, vis.visible_fields, vis.denied_fields)
             pack["visibility"] = vis.model_dump(mode="json")
+            if pack.get("lifecycle") == "verified":
+                from cognitive_memory.tms.authorize import sense_now_review_hold
+
+                if sense_now_review_hold(self.db, [claim_id], dependent=True):
+                    pack["verification_status"] = "needs_review"
+                    pack["lifecycle"] = "supported"
         if follow_redirect and pack.get("redirects_to"):
             target = self.get(
                 str(pack["redirects_to"]),

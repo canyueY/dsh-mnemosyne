@@ -7,6 +7,7 @@ and restore them when this fence rejects a commit.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from cognitive_memory.judgment.truth_value import TruthValue
@@ -53,8 +54,35 @@ def node_banks(db: Any, node_id: str) -> list[str]:
     return found
 
 
+def sense_now_review_hold(db: Any, node_ids: list[str], *, dependent: bool = False) -> bool:
+    if not node_ids:
+        return False
+    with db.exclusive() as conn:
+        if db.startup_read_only and not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='view' AND name='sn_held_claims'"
+        ).fetchone():
+            return False
+        if not dependent:
+            return bool(conn.execute(
+                "SELECT 1 FROM sn_held_claims WHERE claim_id IN (SELECT value FROM json_each(?)) LIMIT 1",
+                (json.dumps(node_ids),),
+            ).fetchone())
+        return bool(conn.execute("""
+            WITH RECURSIVE review(node_id,bank_id) AS (
+                SELECT claim_id,bank_id FROM sn_held_claims
+                UNION
+                SELECT j.conclusion_id,r.bank_id FROM review r
+                JOIN tms_justifications j ON j.home_bank_id=r.bank_id AND j.valid=1 AND j.kind<>'contradict'
+                JOIN json_each(j.premises_json) AS p ON p.value=r.node_id
+            )
+            SELECT 1 FROM review WHERE node_id IN (SELECT value FROM json_each(?)) LIMIT 1
+        """, (json.dumps(node_ids),)).fetchone())
+
+
 def observed_premise_truth(db: Any, premise_id: str) -> TruthValue | None:
     """Truth taken from the stored object. Unknown ids are not invented as true."""
+    if sense_now_review_hold(db, [premise_id]):
+        return TruthValue.FALSE
     with db.exclusive() as conn:
         ev = conn.execute(
             "SELECT validation_state FROM evidences WHERE id=?",

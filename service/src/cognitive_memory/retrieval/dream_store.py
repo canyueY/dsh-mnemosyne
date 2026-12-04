@@ -13,7 +13,19 @@ from cognitive_memory.retrieval.mcre_sources import require_grant, sources_for_b
 
 def propose(sources):
     spans = [span for item in sources.values() for span in source_spans(item.observation)]
-    spans = [span for span in spans if span.literals]
+    roots = set()
+    unique = []
+    for span in spans:
+        if not span.literals:
+            continue
+        item = sources[span.ref.obs_id]
+        if item.source_locator:
+            identity = (item.root_id, " ".join(span.quote.casefold().split()))
+            if identity in roots:
+                continue
+            roots.add(identity)
+        unique.append(span)
+    spans = unique
     frequency = Counter(word for span in spans for word in terms(span.quote))
     cards, groups = [], defaultdict(dict)
     for span in spans:

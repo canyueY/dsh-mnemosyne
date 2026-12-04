@@ -824,6 +824,9 @@ def create_app(
     from cognitive_memory.retrieval.mcre_routes import register as register_mcre
 
     register_mcre(app, service, pref)
+    from cognitive_memory.perception.sensenow_mcp import register_sensenow_mcp
+
+    register_sensenow_mcp(app, service)
 
     @app.post(f"{pref}/retrieve")
     def retrieve(

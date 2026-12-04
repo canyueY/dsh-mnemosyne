@@ -44,6 +44,7 @@ class SourceObservation:
     grants: frozenset[str]
     active: bool = True
     kind: str = "Observation"
+    min_quote_length: int = 22
 
     def version(self) -> str:
         return digest(json.dumps(
@@ -98,7 +99,7 @@ def literal_values(quote):
 def source_spans(observation: SourceObservation):
     for match in _SENTENCE.finditer(observation.text):
         quote = match.group().rstrip()
-        if not 22 <= len(quote) <= 600 or not terms(quote):
+        if not observation.min_quote_length <= len(quote) <= 600 or not terms(quote):
             continue
         ref = EvidenceRef(observation.obs_id, observation.session_id, match.start(),
                           match.start() + len(quote), digest(quote))
