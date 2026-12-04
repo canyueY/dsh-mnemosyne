@@ -150,6 +150,15 @@ class MnemosyneClient:
         body = {"query": query, **extra}
         return normalize_retrieval(self._request("POST", "/retrieve", json=body))
 
+    def retrieve_mcre(self, query: str, *, bank_id: str, task_context_id: str,
+                      agent_id: str, agent_token: str, token_budget: int = 4096) -> dict[str, Any]:
+        return self._request(
+            "POST", "/retrieve/mcre",
+            json={"query": query, "bank_id": bank_id, "task_context_id": task_context_id,
+                  "token_budget": token_budget},
+            headers={"X-Agent-Id": agent_id, "X-Agent-Token": agent_token},
+        )
+
     def search(self, query: str, **extra: Any) -> dict[str, Any]:
         body = {"query": query, **extra}
         return self._request("POST", "/memories/search", json=body)

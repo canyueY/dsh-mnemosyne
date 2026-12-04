@@ -130,6 +130,12 @@ export class MnemosyneClient {
     });
   }
 
+  retrieveMcre(query: string, bankId: string, taskContextId: string, tokenBudget = 4096) {
+    if (!this.agentId || !this.agentToken) throw new Error("MCRE requires an agent grant");
+    return this.request<Record<string, unknown>>("POST", "/api/v1/retrieve/mcre",
+      { query, bank_id: bankId, task_context_id: taskContextId, token_budget: tokenBudget });
+  }
+
   async retrieve(query: string, extra: Record<string, unknown> = {}) {
     const body: Record<string, unknown> = { query };
     for (const key of ["limit", "mode", "token_budget", "scene_id", "scene_version", "force", "domain", "task_context_id"]) {

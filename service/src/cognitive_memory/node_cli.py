@@ -639,6 +639,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--token", default=os.environ.get("DSH_MEMORY_TOKEN", ""))
     parser.add_argument("--config", default="", help="node.config.json / .yaml 路径")
     sub = parser.add_subparsers(dest="cmd", required=True)
+    from cognitive_memory.retrieval.dream_cli import add_dream_parser
+
+    add_dream_parser(sub)
     p_memory=sub.add_parser("memory")
     p_memory_sub=p_memory.add_subparsers(dest="memory_action",required=True)
     for action in ("discover","providers","inspect"):
@@ -803,7 +806,10 @@ def main(argv: list[str] | None = None) -> int:
     p_bank_mig.add_argument("--overwrite", action="store_true")
     p_bank_mig.set_defaults(func=cmd_memory_bank)
 
-    args = parser.parse_args(argv)
+    words = list(argv) if argv is not None else sys.argv[1:]
+    args = parser.parse_args(words)
+    if args.cmd == "dream":
+        args.dream_explicit_path = any(word == "--data-dir" or word.startswith("--data-dir=") for word in words)
     return int(args.func(args))
 
 

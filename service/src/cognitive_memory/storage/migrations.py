@@ -1673,6 +1673,105 @@ ALTER TABLE change_permits ADD COLUMN authority_json TEXT;
 ALTER TABLE conflict_events ADD COLUMN permit_effects_json TEXT;
 """))
 
+MIGRATIONS.append(("043_grounded_dreaming", """
+CREATE TABLE dream_runs (
+    run_id TEXT PRIMARY KEY,
+    bank_id TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    grant_id TEXT NOT NULL,
+    grant_revision INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('COMMITTED', 'ROLLED_BACK')),
+    cards_created INTEGER NOT NULL,
+    cards_rejected INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE derived_cards (
+    card_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES dream_runs(run_id),
+    bank_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('AtomicFactLedger', 'EntityTimelineRollup')),
+    entity_key TEXT NOT NULL,
+    time_bucket TEXT,
+    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK(status IN ('ACTIVE', 'STALE', 'ROLLED_BACK')),
+    stale_reason TEXT
+);
+CREATE INDEX derived_cards_bank_status ON derived_cards(bank_id, status, run_id);
+CREATE TABLE derived_card_sources (
+    card_id TEXT NOT NULL REFERENCES derived_cards(card_id),
+    obs_id TEXT NOT NULL,
+    memory_id TEXT NOT NULL,
+    root_source_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    char_start INTEGER NOT NULL CHECK(char_start >= 0),
+    char_end INTEGER NOT NULL CHECK(char_end > char_start),
+    quote_sha256 TEXT NOT NULL CHECK(length(quote_sha256) = 64),
+    source_revision TEXT NOT NULL,
+    relation TEXT NOT NULL DEFAULT 'DERIVED_FROM' CHECK(relation = 'DERIVED_FROM'),
+    PRIMARY KEY(card_id, obs_id, char_start, char_end)
+);
+CREATE INDEX dream_sources_parent_memory ON derived_card_sources(memory_id);
+CREATE INDEX dream_sources_parent_obs ON derived_card_sources(obs_id);
+CREATE INDEX dream_sources_parent_root ON derived_card_sources(root_source_id);
+CREATE TRIGGER dream_memory_changed AFTER UPDATE OF version, status, bank_id ON memories
+WHEN NEW.version <> OLD.version OR NEW.status <> OLD.status OR NEW.bank_id <> OLD.bank_id
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='source_revision'
+    WHERE status='ACTIVE' AND card_id IN
+      (SELECT card_id FROM derived_card_sources WHERE memory_id=OLD.id);
+END;
+CREATE TRIGGER dream_memory_deleted AFTER DELETE ON memories
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='source_deleted'
+    WHERE status='ACTIVE' AND card_id IN
+      (SELECT card_id FROM derived_card_sources WHERE memory_id=OLD.id);
+END;
+CREATE TRIGGER dream_source_withdrawn AFTER INSERT ON source_revision_tombstones
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='source_withdrawn'
+    WHERE status='ACTIVE' AND bank_id=NEW.bank_id AND card_id IN
+      (SELECT card_id FROM derived_card_sources WHERE root_source_id=NEW.root_source_id
+          OR obs_id=NEW.root_source_id OR 'mem:' || memory_id=NEW.root_source_id);
+END;
+CREATE TRIGGER dream_evidence_revoked AFTER UPDATE OF validation_state ON evidences
+WHEN NEW.validation_state IN ('revoked','invalid') AND NEW.validation_state <> OLD.validation_state
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='evidence_revoked'
+    WHERE status='ACTIVE' AND bank_id=NEW.bank_id AND card_id IN
+      (SELECT card_id FROM derived_card_sources WHERE memory_id=NEW.legacy_memory_id
+          OR obs_id=NEW.source_ref OR root_source_id=NEW.root_source_id);
+END;
+CREATE TRIGGER dream_tms_invalidation_insert AFTER INSERT ON tms_beliefs
+WHEN NEW.status='out'
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='tms_out'
+    WHERE status='ACTIVE' AND card_id IN
+      (SELECT card_id FROM derived_card_sources WHERE obs_id=NEW.node_id
+          OR root_source_id=NEW.node_id OR memory_id=NEW.node_id OR 'mem:' || memory_id=NEW.node_id)
+       OR status='ACTIVE' AND card_id IN (
+           SELECT ds.card_id FROM derived_card_sources ds
+           JOIN derived_cards dc ON dc.card_id=ds.card_id
+           JOIN evidences e ON e.bank_id=dc.bank_id AND e.id=NEW.node_id
+           WHERE ds.obs_id=e.source_ref OR ds.memory_id=e.legacy_memory_id OR ds.root_source_id=e.root_source_id
+       );
+END;
+CREATE TRIGGER dream_tms_invalidation_update AFTER UPDATE OF status ON tms_beliefs
+WHEN NEW.status='out' AND OLD.status <> NEW.status
+BEGIN
+    UPDATE derived_cards SET status='STALE', stale_reason='tms_out'
+    WHERE status='ACTIVE' AND card_id IN
+      (SELECT card_id FROM derived_card_sources WHERE obs_id=NEW.node_id
+          OR root_source_id=NEW.node_id OR memory_id=NEW.node_id OR 'mem:' || memory_id=NEW.node_id)
+       OR status='ACTIVE' AND card_id IN (
+           SELECT ds.card_id FROM derived_card_sources ds
+           JOIN derived_cards dc ON dc.card_id=ds.card_id
+           JOIN evidences e ON e.bank_id=dc.bank_id AND e.id=NEW.node_id
+           WHERE ds.obs_id=e.source_ref OR ds.memory_id=e.legacy_memory_id OR ds.root_source_id=e.root_source_id
+       );
+END;
+"""))
+
+
+
 def apply_migrations(conn: sqlite3.Connection) -> list[str]:
     conn.execute(
         """

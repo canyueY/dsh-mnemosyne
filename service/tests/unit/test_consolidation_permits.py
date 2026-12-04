@@ -226,7 +226,7 @@ def test_existing_cli_requires_permit_and_reconciles_read_only(service,tmp_path)
 
 def test_permit_migrations_preserve_existing_memory(tmp_path,monkeypatch):
     path=tmp_path/"old.sqlite"
-    old=migrations.MIGRATIONS[:-3]
+    old=[row for row in migrations.MIGRATIONS if int(row[0].split("_")[0]) <= 39]
     with closing(sqlite3.connect(path)) as conn:
         with monkeypatch.context() as isolated:
             isolated.setattr(migrations,"MIGRATIONS",old)
@@ -234,7 +234,7 @@ def test_permit_migrations_preserve_existing_memory(tmp_path,monkeypatch):
         conn.execute("INSERT INTO memories(id,type,status,content,created_at,updated_at) VALUES('old','episodic','candidate','synthetic','a','a')")
         conn.commit()
     with closing(Database(path)) as db:
-        assert db.ensure_schema()==["040_single_use_change_permits", "041_scoped_governed_write_permits", "042_permit_authority_scope"]
+        assert db.ensure_schema()==["040_single_use_change_permits", "041_scoped_governed_write_permits", "042_permit_authority_scope", "043_grounded_dreaming"]
         assert db.connect().execute("SELECT content FROM memories WHERE id='old'").fetchone()[0]=="synthetic"
     with closing(Database(path,startup_read_only=True)) as db:
         assert db.ensure_schema()==[]
@@ -273,7 +273,7 @@ def test_041_migration_preserves_consumed_040_receipt(tmp_path, monkeypatch):
     path = tmp_path / "permit-039.sqlite"
     with closing(Database(path)) as db:
         with monkeypatch.context() as isolated:
-            isolated.setattr(migrations, "MIGRATIONS", migrations.MIGRATIONS[:-2])
+            isolated.setattr(migrations, "MIGRATIONS", [row for row in migrations.MIGRATIONS if int(row[0].split("_")[0]) <= 40])
             db.ensure_schema()
         op = grant(MemoryService(db, EventBus()))
         consumed_at = "2026-01-01T00:00:00+00:00"
@@ -292,7 +292,7 @@ def test_041_migration_preserves_consumed_040_receipt(tmp_path, monkeypatch):
                  consumed_at, encoded, ledger._sha(encoded)),
             )
     with closing(Database(path)) as db:
-        assert db.ensure_schema() == ["041_scoped_governed_write_permits", "042_permit_authority_scope"]
+        assert db.ensure_schema() == ["041_scoped_governed_write_permits", "042_permit_authority_scope", "043_grounded_dreaming"]
         proof = gate.lookup(MemoryService(db, EventBus()), access=op,
                             permit=gate.PermitCredentials(doc["permit_id"], "fixture-permit"))
         assert proof == {"status": "committed", "receipt": doc, "receipt_sha256": ledger._sha(encoded)}

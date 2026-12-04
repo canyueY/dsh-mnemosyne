@@ -821,6 +821,10 @@ def create_app(
     def contexts(body: ContextBuildIn, _: None = Depends(require_token)) -> dict[str, Any]:
         return service.build_context(body).model_dump()
 
+    from cognitive_memory.retrieval.mcre_routes import register as register_mcre
+
+    register_mcre(app, service, pref)
+
     @app.post(f"{pref}/retrieve")
     def retrieve(
         request: Request,

@@ -35,6 +35,7 @@ export class MemoryClient {
           Accept: 'application/json',
           'Content-Type': 'application/json',
           Authorization: `Bearer ${this.token}`,
+          ...opts.headers,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: ctrl.signal,
@@ -70,6 +71,14 @@ export class MemoryClient {
   observe(body, opts) { return this.request('POST', '/api/v1/observations', body, opts); }
   feedback(body, opts) { return this.request('POST', '/api/v1/feedback', body, opts); }
   context(body, opts) { return this.request('POST', '/api/v1/contexts/build', body, opts); }
+
+  retrieveMcre(body, { agentId, agentToken, signal } = {}) {
+    if (!agentId || !agentToken) throw new Error("MCRE requires an agent grant");
+    return this.request('POST', '/api/v1/retrieve/mcre', body, {
+      signal,
+      headers: { 'X-Agent-Id': agentId, 'X-Agent-Token': agentToken },
+    });
+  }
 
   async retrieve(body = {}, opts = {}) {
     const payload = { query: body.query || '' };

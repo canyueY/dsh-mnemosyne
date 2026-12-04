@@ -557,6 +557,32 @@ paths:
         "403": {description: "Permit credentials or current grant denied."}
         "428": {description: "Write Permit credentials required."}
 
+  /retrieve/mcre:
+    post:
+      summary: Compile scoped original evidence with the optional U2 MCRE profile
+      parameters:
+        - {name: X-Agent-Id, in: header, required: true, schema: {type: string}}
+        - {name: X-Agent-Token, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [query, bank_id, task_context_id]
+              properties:
+                query: {type: string, minLength: 1, maxLength: 4096}
+                bank_id: {type: string, minLength: 1, maxLength: 128}
+                task_context_id: {type: string, minLength: 1, maxLength: 128}
+                token_budget: {type: integer, minimum: 1, maximum: 4096, default: 4096}
+      responses:
+        "200": {description: Compiled text and source character offset references}
+        "403": {description: Live grant or task scope denied}
+        "409": {description: Source scope changed during retrieval}
+        "422": {description: Invalid request or token budget}
+        "503": {description: The optional local model or tokenizer is unavailable}
+
 components:
   parameters:
     PermitAgent: {name: X-Permit-Agent-Id, in: header, required: true, schema: {type: string}}
