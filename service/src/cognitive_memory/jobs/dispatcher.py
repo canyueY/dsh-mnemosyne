@@ -208,7 +208,7 @@ class BackgroundRuntime:
             rows = conn.execute(
                 """
                 SELECT * FROM tasks
-                WHERE task_type!='cognitive.meta' AND status='pending' AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+                WHERE task_type NOT IN ('cognitive.meta','u3.preview','u3.preview.control') AND status='pending' AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
                 ORDER BY created_at ASC
                 LIMIT ?
                 """,

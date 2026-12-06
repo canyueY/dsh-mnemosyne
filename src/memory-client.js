@@ -3,6 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { randomBytes } from 'node:crypto';
+
+const toolRuns = new AsyncLocalStorage();
+
+export function withMemoryToolRun(fn) {
+  return toolRuns.run(randomBytes(16).toString('hex'), fn);
+}
+
 export class MemoryClient {
   /**
    * @param {{ baseUrl: string, token: string, timeoutMs?: number }} opts
@@ -20,6 +29,7 @@ export class MemoryClient {
    * @param {{ signal?: AbortSignal }} [opts]
    */
   async request(method, path, body, opts = {}) {
+    const toolRun = toolRuns.getStore();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
     const outer = opts.signal;
@@ -36,6 +46,7 @@ export class MemoryClient {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${this.token}`,
           ...opts.headers,
+          ...(toolRun ? { 'X-Mnemosyne-Tool-Run': toolRun } : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: ctrl.signal,

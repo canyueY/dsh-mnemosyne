@@ -32,3 +32,21 @@ class CCATraceReceipt(BaseModel):
         if self.successful is None or not self.evaluated:
             return None
         return self.successful / self.evaluated
+
+
+class RuntimeTraceReceipt(BaseModel):
+    """Opaque operation metadata, with no user or provider strings."""
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+    request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    policy_version: Literal["u3-preview.v1"]
+    stage: Literal["request", "tool", "maintenance"]
+    duration_ms: float = Field(ge=0)
+    evaluated: int = Field(ge=1)
+    successful: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_denominator(self):
+        if self.successful > self.evaluated:
+            raise ValueError("invalid_trace_denominator")
+        return self

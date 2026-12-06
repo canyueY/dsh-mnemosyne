@@ -242,3 +242,34 @@ class MaintenanceSandbox:
             findings[job.kind, finding] += 1
             accepted.add(job.key(policy.version))
         return receipt(reason)
+
+
+def run_isolated_probe(database_path, payload, *, interrupted, deadline):
+    """Hard-stop the U3 read-only subprocess at its lease or foreground boundary."""
+    import json
+    import subprocess
+    import sys
+
+    if interrupted() or monotonic() >= deadline:
+        return None
+    with subprocess.Popen(
+        [sys.executable, "-B", "-m", "cognitive_memory.cognition.preview_worker", str(database_path)],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    ) as child:
+        packet = json.dumps(payload).encode()
+        try:
+            while not interrupted() and monotonic() < deadline:
+                try:
+                    output, _ = child.communicate(packet, timeout=min(.05, max(.001, deadline - monotonic())))
+                except subprocess.TimeoutExpired:
+                    packet = None
+                    continue
+                if child.returncode != 0:
+                    raise ValueError("preview_worker_failed")
+                return json.loads(output)
+            return None
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.communicate()

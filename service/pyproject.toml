@@ -23,6 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 mcp = ["mcp>=1.0.0"]
 sensenow = ["Pillow>=10"]
+u3 = ["psutil>=5.9"]
 mcre = ["tokenizers>=0.20", "transformers>=4.46,<5", "torch>=2.4"]
 dev = [
   "pytest>=8.0",

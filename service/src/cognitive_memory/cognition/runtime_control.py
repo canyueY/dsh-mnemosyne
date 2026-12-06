@@ -63,6 +63,7 @@ class RuntimeWindow:
     conflicts: int | None
     retrieval_coverage: Fraction | None
     maintenance_spend: Resources | None
+    request_slots: Fraction | None = None
 
     def __post_init__(self):
         if not all(re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", v) for v in (self.correlation_id, self.policy_version)):
@@ -144,10 +145,12 @@ def maintenance_quota(windows: tuple[RuntimeWindow, ...], policy: ControlPolicy,
     def result(status, resources=empty, evaluated=0):
         return Quota(mode, resources, status, current.correlation_id, policy.version, valid_until, evaluated)
 
+    token_window_known = current.context_used is not None and current.context_limit is not None
+    request_slots_known = current.request_slots is not None and current.request_slots.evaluated > 0
     if (current.policy_version != policy.version or not end <= now < valid_until
             or current.foreground is None or current.foreground_p95_ms is None
             or current.queue_cpu is None or current.queue_depth is None
-            or current.context_used is None or current.context_limit is None):
+            or not (token_window_known or request_slots_known)):
         return result("missing_or_stale")
     for previous, following in zip(windows, windows[1:]):
         if absolute_time(previous.end) > absolute_time(following.start):
@@ -157,7 +160,9 @@ def maintenance_quota(windows: tuple[RuntimeWindow, ...], policy: ControlPolicy,
         return result("foreground_protected")
     available = policy.capacity.remaining_after(reserved).cap(policy.maintenance_limit)
     hard_cap = min(available.cpu, _cpu_ceiling(policy, current.foreground.cpu, current.foreground_p95_ms))
-    if current.context_used >= current.context_limit or not hard_cap:
+    if ((token_window_known and current.context_used >= current.context_limit)
+            or (request_slots_known and current.request_slots.numerator >= current.request_slots.evaluated)
+            or not hard_cap):
         return result("foreground_protected")
     if current.queue_cpu == 0:
         return result("ready")

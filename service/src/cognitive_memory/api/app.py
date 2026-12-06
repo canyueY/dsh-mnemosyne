@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 import uuid
 from functools import wraps
@@ -94,11 +95,19 @@ def create_app(
     access_token: str,
     api_prefix: str = "/api/v1",
     startup_read_only: bool = False,
+    u3_observability: bool | None = None,
 ) -> FastAPI:
     app = FastAPI(title="DSH Cognitive Memory", version="0.1.0")
     app.state.service = service
     app.state.access_token = access_token
     app.state.startup_read_only = bool(startup_read_only)
+    telemetry = None
+    if u3_observability is None:
+        u3_observability = os.environ.get("MNEMOSYNE_U3_OBSERVABILITY") == "1"
+    if u3_observability and not (startup_read_only or service.db.startup_read_only):
+        from cognitive_memory.tracing.runtime_telemetry import RuntimeTelemetry
+        telemetry = RuntimeTelemetry(service.db)
+    app.state.u3_telemetry = telemetry
 
     def require_token(
         authorization: str | None = Header(default=None),
@@ -124,7 +133,23 @@ def create_app(
                 )
         rid = request.headers.get("x-request-id") or uuid.uuid4().hex
         request.state.request_id = rid
-        response: Response = await call_next(request)
+        if telemetry is None:
+            response: Response = await call_next(request)
+        else:
+            from starlette.concurrency import run_in_threadpool
+
+            foreground = not request.url.path.startswith(f"{pref}/cognition/u3/operations")
+            stamp = telemetry.begin(foreground=foreground)
+            request.state.u3_stamp = stamp
+            status = 500
+            try:
+                response = await call_next(request)
+                status = response.status_code
+                response.headers["X-Mnemosyne-Trace-Id"] = stamp[0]
+            finally:
+                receipt = telemetry.finish(stamp, status=status, foreground=foreground,
+                                           tool_header=request.headers.get("x-mnemosyne-tool-run"))
+                await run_in_threadpool(telemetry.measure, **receipt)
         response.headers["X-Request-Id"] = rid
         return response
 
@@ -2849,6 +2874,8 @@ def create_app(
             make_access_dep(permission="memory.write", resource="cognition.usage.receipts")
         ),
     ) -> dict[str, Any]:
+        if body.provider == "u3_runtime":
+            raise HTTPException(422, detail="reserved_usage_provider")
         ledger = _usage_ledger()
         if body.phase == "reserve":
             result = ledger.reserve(
@@ -3034,6 +3061,8 @@ def create_app(
     from cognitive_memory.cognition.http_routes import register_cognition_http_routes
 
     register_cognition_http_routes(app, service, pref)
+    from cognitive_memory.cognition.u3_http import register_u3_routes
+    register_u3_routes(app, service, pref, telemetry)
     register_metacog_routes(app, service, pref)
     register_object_routes(app, service, pref)
     register_scenario_routes(app, service, pref)

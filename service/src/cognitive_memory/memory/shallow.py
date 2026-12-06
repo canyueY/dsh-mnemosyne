@@ -96,6 +96,10 @@ def maintain(service, now=None, limit=100):
         for row in rows:
             mem = service._row_memory(row); meta = dict(mem.metadata); state = dict(meta["shallow_memory"])
             stage = stage_at(state["captured_at"], now, p)
+            if stage == "archived":
+                from cognitive_memory.cognition.lifecycle_preview import active_dependencies
+                if active_dependencies(conn, mem.bank_id, mem.id):
+                    continue
             if stage == state["stage"] and (now - clock(state["last_extracted_at"])).total_seconds() < p["extraction_interval_hours"] * 3600:
                 continue
             source = conn.execute("SELECT content FROM observations WHERE id=?", (mem.source_ids[0],)).fetchone()

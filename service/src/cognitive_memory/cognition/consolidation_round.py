@@ -134,7 +134,11 @@ def preview(
                     streak = 0
                     discard = _discard(data)
                     if discard:
-                        discards.append(discard)
+                        from cognitive_memory.cognition.lifecycle_preview import active_dependencies
+                        if active_dependencies(conn, bank, data["id"]):
+                            skips["active_dependencies"] += 1
+                        else:
+                            discards.append(discard)
                     elif decision["promote"] and decision["claim_bank"] == bank:
                         planned.append(_proposed(data, decision))
                     elif decision["promote"]:
@@ -184,6 +188,9 @@ def _apply_discard(service: MemoryService, bank: str, planned: dict) -> dict:
     if data["bank_id"] != bank or _discard(data) != planned:
         return {"status": "skipped", "reason": "plan_preconditions_changed"}
     with service.db.exclusive() as conn:
+        from cognitive_memory.cognition.lifecycle_preview import active_dependencies
+        if active_dependencies(conn, bank, data["id"]):
+            return {"status": "skipped", "reason": "active_dependencies"}
         if not conn.execute("SELECT 1 FROM memory_versions WHERE memory_id=? AND version=?",
                             (data["id"], data["version"])).fetchone():
             return {"status": "skipped", "reason": "rollback_snapshot_missing"}

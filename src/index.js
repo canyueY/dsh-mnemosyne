@@ -5,7 +5,7 @@
  */
 
 import { pathToFileURL } from 'node:url';
-import { MemoryClient } from './memory-client.js';
+import { MemoryClient, withMemoryToolRun } from './memory-client.js';
 import { MemoryProcessHost } from './memory-process.js';
 import {
   assertRunnableConfig,
@@ -165,15 +165,19 @@ export async function apply(ctx, config = null) {
     return client;
   }
 
+  const defineMeteredTool = ({ execute, ...spec }) => defineTool({
+    ...spec,
+    execute: (...args) => withMemoryToolRun(() => execute(...args)),
+  });
   const tools = [
-    defineTool({
+    defineMeteredTool({
       ...healthToolSpec(),
       async execute(_args, exec) {
         const c = await ensureClient();
         return c.health({ signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...searchToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -184,14 +188,14 @@ export async function apply(ctx, config = null) {
         }, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...getToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
         return c.get(args.id, Boolean(args.include_evidence), { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...predictionToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -203,7 +207,7 @@ export async function apply(ctx, config = null) {
         }, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...perceptionToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -214,7 +218,7 @@ export async function apply(ctx, config = null) {
         return c.createPerception(body, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...demonstrationToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -227,7 +231,7 @@ export async function apply(ctx, config = null) {
         }, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...retrieveToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -238,7 +242,7 @@ export async function apply(ctx, config = null) {
         return c.retrieve(body, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...contextToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -251,7 +255,7 @@ export async function apply(ctx, config = null) {
         return c.context(body, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...selectAnswerToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -294,7 +298,7 @@ export async function apply(ctx, config = null) {
         return selection;
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...proposeToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -306,14 +310,14 @@ export async function apply(ctx, config = null) {
         }, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...feedbackToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
         return c.feedback(args, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...updateToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
@@ -321,21 +325,21 @@ export async function apply(ctx, config = null) {
         return c.update(id, rest, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...forgetToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
         return c.forget(args.id, Boolean(args.hard), { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...taskToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();
         return c.task(args.id, { signal: exec?.signal });
       },
     }),
-    defineTool({
+    defineMeteredTool({
       ...observeToolSpec(),
       async execute(args, exec) {
         const c = await ensureClient();

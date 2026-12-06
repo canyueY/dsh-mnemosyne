@@ -223,3 +223,40 @@ def detect_changes_for_observation(
         "candidates": candidates,
         "applied": applied,
     }
+
+
+def classify_series(samples):
+    """Classify ordered numeric observations within a known comparison context."""
+    from math import isfinite
+    from statistics import median
+
+    if len(samples) > 64:
+        raise ValueError("too_many_change_samples")
+    if len(samples) < 6:
+        return {"signal": "unknown", "evaluated": len(samples), "structural_change": False}
+    values = [row["value"] for row in samples]
+    contexts = [row.get("context") for row in samples]
+    if any(not isfinite(value) for value in values):
+        raise ValueError("nonfinite_change_sample")
+    signal = "unknown"
+    if all(contexts) and contexts[-1] != contexts[-2]:
+        signal = "context_switch"
+    elif all(contexts) and len(set(contexts)) == 1:
+        span = max(values) - min(values)
+        tolerance = max(1e-9, span * .1)
+        if span <= tolerance:
+            signal = "stable"
+        elif any(all(abs(values[i] - values[i-period]) <= tolerance for i in range(period, len(values)))
+                 for period in range(2, len(values)//3 + 1)):
+            signal = "periodic"
+        else:
+            steps = [b - a for a, b in zip(values, values[1:])]
+            direction = 1 if values[-1] > values[0] else -1
+            typical = median(abs(step) for step in steps)
+            if typical > 0 and max(abs(step) for step in steps) <= 3 * typical and sum(
+                step * direction > 0 for step in steps
+            ) >= .8 * len(steps):
+                signal = "gradual_drift"
+            elif abs(median(values[-3:]) - median(values[:-3])) > 3 * max(tolerance, typical):
+                signal = "change_candidate"
+    return {"signal": signal, "evaluated": len(samples), "structural_change": False}

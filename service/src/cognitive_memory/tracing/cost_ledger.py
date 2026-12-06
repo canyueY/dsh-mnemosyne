@@ -332,7 +332,7 @@ class UsageLedger:
             s: {"amount": None, "measurement": None, "entries": 0} for s in METER_SCOPES
         }
         for row in rows:
-            if row["phase"] != "receipt":
+            if row["phase"] != "receipt" or row["provider"] == "u3_runtime":
                 continue
             scope = row["meter_scope"] if row["meter_scope"] in by_scope else "node"
             slot = by_scope[scope]
@@ -394,6 +394,8 @@ class UsageLedger:
             "ok": True,
             "correlation_id": correlation_id,
             "scopes": by_scope,
+            **({"runtime": [json.loads(row["metadata_json"]) for row in rows if row["provider"] == "u3_runtime"]}
+               if any(row["provider"] == "u3_runtime" for row in rows) else {}),
             "node_cost": {
                 "amount": node["amount"],
                 "measurement": node["measurement"],
@@ -421,3 +423,51 @@ class UsageLedger:
                 "node_does_not_cap_user_account": True,
             },
         }
+
+
+    def record_runtime_trace(self, **fields):
+        from cognitive_memory.tracing.cca_trace import RuntimeTraceReceipt
+
+        trace = RuntimeTraceReceipt.model_validate(fields)
+        return self.record_receipt(
+            correlation_id=trace.request_id, provider="u3_runtime", unit_key=trace.stage,
+            success=trace.successful == trace.evaluated,
+            metadata={"trace": trace.model_dump(mode="json"),
+                      "costs": {"tokens": None, "device_ms": trace.duration_ms, "human_reviews": None,
+                                "rework_ms": None, "net_benefit": None}},
+        )
+
+    def record_runtime_costs(self, *, request_id, tokens=None, human_reviews=None, rework_ms=None,
+                             benefit=None, cost=None, safety_passed=None):
+        from math import isfinite
+        import re
+
+        if not re.fullmatch(r"[0-9a-f]{32}", request_id) or any(
+            value is not None and (not isfinite(value) or value < 0)
+            for value in (tokens, human_reviews, rework_ms, benefit, cost)
+        ):
+            raise ValueError("invalid_cost_input")
+        with self.db.transaction() as conn:
+            rows = conn.execute(
+                """SELECT id,metadata_json FROM usage_ledger_entries
+                   WHERE correlation_id=? AND provider='u3_runtime' AND phase='receipt'""", (request_id,),
+            ).fetchall()
+            selected = next((row for row in rows if json.loads(row["metadata_json"])["trace"]["stage"] != "maintenance"), None)
+            if selected is None:
+                raise ValueError("unknown_runtime_request")
+            data = json.loads(selected["metadata_json"])
+            previous = data["costs"]
+            fields = {"tokens": tokens, "human_reviews": human_reviews, "rework_ms": rework_ms,
+                      "benefit": benefit, "cost": cost, "safety_passed": safety_passed}
+            for key, value in fields.items():
+                if value is not None:
+                    if previous.get(key) not in (None, value):
+                        raise ValueError("runtime_cost_conflict")
+                    previous[key] = value
+            previous["net_benefit"] = (
+                previous["benefit"] - previous["cost"] if previous.get("safety_passed") is True
+                and previous.get("benefit") is not None and previous.get("cost") is not None else None
+            )
+            conn.execute("UPDATE usage_ledger_entries SET metadata_json=?,updated_at=? WHERE id=?",
+                         (json.dumps(data, allow_nan=False), _now(), selected["id"]))
+            return {"request_id": request_id, **previous}
