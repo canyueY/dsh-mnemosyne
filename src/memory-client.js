@@ -75,6 +75,42 @@ export class MemoryClient {
     return this.request('POST', '/api/v1/cognition/wp07/verify', artifact, opts);
   }
 
+  async executePolicy(id, body, permit, opts = {}) {
+    const { agentId, grantId, agentToken, permitId, permitToken } = permit ?? {};
+    if (![agentId, grantId, agentToken, permitId, permitToken].every((value) => typeof value === 'string' && value)) {
+      throw new TypeError('Policy execution requires a scoped Permit');
+    }
+    const headers = {
+      ...opts.headers,
+      'X-Permit-Agent-Id': agentId,
+      'X-Permit-Grant-Id': grantId,
+      'X-Permit-Agent-Token': agentToken,
+      'X-Write-Permit-Id': permitId,
+      'X-Write-Permit-Token': permitToken,
+    };
+    const path = '/api/v1/cognition/wp07/artifacts/' + encodeURIComponent(id) + '/execute';
+    try {
+      return await this.request('POST', path, body, { ...opts, headers });
+    } catch (error) {
+      if (error.status && error.data?.detail?.code !== 'commit_unknown' && error.status < 500) throw error;
+      if (opts.signal?.aborted) return { status: 'commit_unknown', reconciliation: 'cancelled', permitId };
+    }
+    try {
+      const proof = await this.request(
+        'GET', '/api/v1/write-permits/' + encodeURIComponent(permitId) + '/receipt',
+        undefined, { ...opts, headers },
+      );
+      if (proof.status === 'not_consumed') return { status: 'not_consumed', permitId };
+      if (proof.status === 'committed' && proof.receipt?.operation === 'policy.execute'
+          && proof.receipt.round_id === id && proof.receipt.permit_id === permitId) {
+        return { ...proof.receipt.summary, status: 'committed', reconciled: true, write_permit: proof };
+      }
+    } catch {
+      // A failed read leaves the write outcome unknown.
+    }
+    return { status: 'commit_unknown', reconciliation: 'unavailable', permitId };
+  }
+
   pollPolicyReminder(id, body, opts) {
     return this.request('POST', '/api/v1/cognition/wp07/reminders/' + encodeURIComponent(id) + '/poll', body, opts);
   }
