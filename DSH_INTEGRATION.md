@@ -59,6 +59,28 @@ node scripts/migrate-dsh.mjs --profile <profile> --data-dir "<临时 Bank>"
 | MCP `mcp__mnemosyne__*` | 已适配 | `src/mcp-gateway.js`（REST，不打开 SQLite）；service MCP 为进程内入口 |
 | 自动捕获 | 已适配 | `session/event` 仅 user/最终 assistant |
 
+### CCP 双域请求（WP06）
+
+宿主通过 `MemoryClient` 或 `POST /api/v1/cognition/…` 显式请求投影。每个请求都传
+`scope = { subject, bank_id, context }`。个体对话可用
+`context = { domain: "PCD", scene: "desktop_chat", mode: "leisure" }`。
+工作交接使用 `context = { domain: "WCD", task_id }`，请求中的 `task_id` 须与其一致。
+Agent grant 的 `consent.ccp_scopes` 逐项绑定 `subject`、`bank_id`、完整 `context`
+和允许的 `domains`，并检查当前 grant 的读写权限与 Bank 范围。
+
+- `ccp/route` 返回五态及 Gate 明细。先用 `preferences` 写入有稳定 `event_id` 的用户明确陈述，
+  再用 `preferences/project` 按同一情境及 `topic` 查询。纠错将旧响应的 `ref` 放入
+  `replaces`，投影返回 `record_refs` 及对应的 Observation `source_refs`。
+- `expression` 写入带同域依赖的表达内容。`expression/filter` 用 `refs` 请求五轴投影。
+  跨域读取要同时声明目标及 `source` 上下文，显式传 `shared: true`，由同时获两域授权且
+  持有 `ccp.shared.read` 的 Agent 请求。只有准予展示的内容随持久化审计回执返回。
+  `expression/withdraw` 写入来源撤权并返回受影响的反向闭包。
+- `ccp/attempts`、`ccp/handoff`、`ccp/handoff/project` 要求显式任务与完整
+  `conditions`。交接展示决策顺序、制品版本和 `NeedsReview` 项。已批准范围来自同
+  Bank、同任务的已消费 Permit 回执，使用既有 Permit 凭据请求核验。
+- `narrative/project` 投影当前 PCD 情境中可展示的来源事件。投影最多处理每个
+  精确情境 256 条记录，超限返回 `projection_budget_exceeded`。
+
 ### Settings 字段
 
 `auto_start`、`service_root`、`data_dir`、`python`、`base_url`、`token`(secret)、`auto_capture`。

@@ -234,7 +234,11 @@ def test_permit_migrations_preserve_existing_memory(tmp_path,monkeypatch):
         conn.execute("INSERT INTO memories(id,type,status,content,created_at,updated_at) VALUES('old','episodic','candidate','synthetic','a','a')")
         conn.commit()
     with closing(Database(path)) as db:
-        assert db.ensure_schema()==["040_single_use_change_permits", "041_scoped_governed_write_permits", "042_permit_authority_scope", "043_grounded_dreaming", "044_sensenow_episodes"]
+        assert db.ensure_schema() == [
+            "040_single_use_change_permits", "041_scoped_governed_write_permits",
+            "042_permit_authority_scope", "043_grounded_dreaming", "044_sensenow_episodes",
+            "045_ccp_scoped_projections",
+        ]
         assert db.connect().execute("SELECT content FROM memories WHERE id='old'").fetchone()[0]=="synthetic"
     with closing(Database(path,startup_read_only=True)) as db:
         assert db.ensure_schema()==[]
@@ -292,7 +296,10 @@ def test_041_migration_preserves_consumed_040_receipt(tmp_path, monkeypatch):
                  consumed_at, encoded, ledger._sha(encoded)),
             )
     with closing(Database(path)) as db:
-        assert db.ensure_schema() == ["041_scoped_governed_write_permits", "042_permit_authority_scope", "043_grounded_dreaming", "044_sensenow_episodes"]
+        assert db.ensure_schema() == [
+            "041_scoped_governed_write_permits", "042_permit_authority_scope",
+            "043_grounded_dreaming", "044_sensenow_episodes", "045_ccp_scoped_projections",
+        ]
         proof = gate.lookup(MemoryService(db, EventBus()), access=op,
                             permit=gate.PermitCredentials(doc["permit_id"], "fixture-permit"))
         assert proof == {"status": "committed", "receipt": doc, "receipt_sha256": ledger._sha(encoded)}

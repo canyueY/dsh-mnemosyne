@@ -1868,6 +1868,27 @@ END;
 
 
 
+MIGRATIONS.append(("045_ccp_scoped_projections", """
+CREATE TABLE ccp_records (
+  id TEXT PRIMARY KEY,
+  bank_id TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  context_json TEXT NOT NULL,
+  domain TEXT NOT NULL CHECK (domain IN ('WCD','PCD')),
+  kind TEXT NOT NULL CHECK (kind IN ('preference','expression','attempt','handoff')),
+  actor_id TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  grant_id TEXT,
+  grant_revision INTEGER,
+  source_id TEXT NOT NULL UNIQUE,
+  payload_json TEXT NOT NULL,
+  dependencies_json TEXT NOT NULL,
+  recorded_at TEXT NOT NULL,
+  UNIQUE (bank_id, subject, context_json, domain, actor_id, event_id)
+);
+"""))
+
+
 def apply_migrations(conn: sqlite3.Connection) -> list[str]:
     conn.execute(
         """

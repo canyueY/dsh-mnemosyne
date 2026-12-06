@@ -138,6 +138,46 @@ export class MemoryClient {
     return this.request('POST', '/api/v1/cognition/usage/report', body, opts);
   }
 
+  routeCognition(body, opts) {
+    return this.request('POST', '/api/v1/cognition/ccp/route', body, opts);
+  }
+
+  recordPreference(body, opts) {
+    return this.request('POST', '/api/v1/cognition/preferences', body, opts);
+  }
+
+  projectPreferences(body, opts) {
+    return this.request('POST', '/api/v1/cognition/preferences/project', body, opts);
+  }
+
+  recordExpression(body, opts) {
+    return this.request('POST', '/api/v1/cognition/expression', body, opts);
+  }
+
+  filterExpression(body, opts) {
+    return this.request('POST', '/api/v1/cognition/expression/filter', body, opts);
+  }
+
+  withdrawExpressionSource(body, opts) {
+    return this.request('POST', '/api/v1/cognition/expression/withdraw', body, opts);
+  }
+
+  recordWorkAttempt(body, opts) {
+    return this.request('POST', '/api/v1/cognition/ccp/attempts', body, opts);
+  }
+
+  recordWorkHandoff(body, opts) {
+    return this.request('POST', '/api/v1/cognition/ccp/handoff', body, opts);
+  }
+
+  projectWorkHandoff(body, opts) {
+    return this.request('POST', '/api/v1/cognition/ccp/handoff/project', body, opts);
+  }
+
+  projectNarrative(body, opts) {
+    return this.request('POST', '/api/v1/cognition/narrative/project', body, opts);
+  }
+
   registerPrediction(body, opts) {
     return this.request('POST', '/api/v1/cognition/predictions', body, opts);
   }
