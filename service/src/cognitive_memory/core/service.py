@@ -304,7 +304,8 @@ class MemoryService:
                 return Observation.model_validate(cached)
             oid = new_id("obs")
             now = _now()
-            occurred = body.occurred_at or now
+            # Media offsets do not establish when the underlying event occurred.
+            occurred = body.occurred_at if body.producer == "sense-now" else body.occurred_at or now
             meta = dict(body.metadata or {})
             # E01：若调用方声明了来源/覆盖，规范化写入元数据（不伪造未知页码）。
             if meta.get("source_ref") or meta.get("coverage") or meta.get("revision"):

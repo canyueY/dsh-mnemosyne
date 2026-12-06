@@ -32,6 +32,8 @@ def _idempotency_key(access: AccessContext, operation: str, client_key: Any) -> 
 
 
 def register_cognition_http_routes(app: FastAPI, service: MemoryService, pref: str) -> None:
+    from cognitive_memory.perception.sensenow import register_sensenow_routes
+    register_sensenow_routes(app, service, pref)
     write = make_access_dep(permission="memory.write", resource="cognition.http")
     read = make_access_dep(permission="memory.read", resource="cognition.http")
     cache = CognitionCache()
@@ -142,9 +144,9 @@ def register_cognition_http_routes(app: FastAPI, service: MemoryService, pref: s
         return payload
 
     @app.get(f"{pref}/cognition/perceptions/{{run_id}}")
-    def get_perception(run_id: str, _: AccessContext = Depends(read)) -> dict[str, Any]:
+    def get_perception(run_id: str, access: AccessContext = Depends(read)) -> dict[str, Any]:
         stored = _load("cognition_runs", run_id)
-        if not stored:
+        if not stored or "stages" not in stored or (not access.is_node_admin and stored.get("bank_id") not in (access.banks or [])):
             raise HTTPException(status_code=404, detail={"code": "not_found"})
         return {"ok": True, "run": stored}
 
@@ -170,6 +172,8 @@ def register_cognition_http_routes(app: FastAPI, service: MemoryService, pref: s
         if int(body.get("expected_revision") or 0) != int(current["revision"]):
             raise HTTPException(status_code=409, detail={"code": "version_conflict"})
         parent = json.loads(current["body_json"])
+        if "stages" not in parent or (not access.is_node_admin and parent.get("bank_id") not in (access.banks or [])):
+            raise HTTPException(status_code=404, detail={"code": "not_found"})
         child = correct(parent, body)["run"]
         child_id = str(uuid4())
         child["run_id"] = child_id
