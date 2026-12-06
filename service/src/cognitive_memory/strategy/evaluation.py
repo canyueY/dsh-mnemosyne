@@ -6,6 +6,9 @@ def evaluate_policy(records, *, min_samples=30, min_effective_samples=5):
     rows=list(records)
     def insufficient(reason):
         return {"status":"insufficient","reason":reason,"n":len(rows),"deploy_allowed":False}
+    if any(type(row.get("propensity")) not in (int, float)
+           or not math.isfinite(row["propensity"]) or not 0 < row["propensity"] <= 1 for row in rows):
+        return insufficient("insufficient_propensity")
     if len(rows) < min_samples:
         return insufficient("sample_count")
     weights=[];rewards=[];dr=[];baseline=[]
@@ -23,12 +26,12 @@ def evaluate_policy(records, *, min_samples=30, min_effective_samples=5):
                 return insufficient("invalid_probability")
             if not math.isclose(sum(policy.values()),1.0,abs_tol=1e-8):
                 return insufficient("unnormalized_policy")
-        if any(target[a]>0 and behavior[a]<=0 for a in actions):
+        if any(target[a]>0 and behavior[a] < .01 for a in actions):
             return insufficient("no_overlap")
         p=behavior[action]
         if p<=0:
-            return insufficient("zero_logged_propensity")
-        if row.get("propensity") is not None and not math.isclose(row["propensity"],p,abs_tol=1e-8):
+            return insufficient("insufficient_propensity")
+        if not math.isclose(row["propensity"],p,rel_tol=1e-10,abs_tol=1e-12):
             return insufficient("propensity_mismatch")
         reward=row.get("reward")
         if not isinstance(reward,(int,float)) or not math.isfinite(reward):
@@ -46,7 +49,7 @@ def evaluate_policy(records, *, min_samples=30, min_effective_samples=5):
     total=sum(weights); squares=sum(w*w for w in weights)
     ess=total*total/squares if squares else 0
     if total<=0 or ess<min_effective_samples:
-        return insufficient("effective_sample_size")
+        return insufficient("no_overlap")
     n=len(rows)
     ips=sum(w*r for w,r in zip(weights,rewards))/n
     return {"status":"evaluated","n":n,"ips":ips,

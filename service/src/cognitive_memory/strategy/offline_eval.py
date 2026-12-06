@@ -128,3 +128,57 @@ def run_offline_eval(
         },
         "note": "evaluation only — does not set status=active",
     }
+
+
+def run_work_offline_eval(db, *, bank, artifact_id, experiment, target, graph, as_of):
+    """Review causal assumptions against scoped stored references before estimating."""
+    from cognitive_memory.cognition.causal_review import CausalHypothesis, review_causality
+    from cognitive_memory.cognition.learning_preview import read_snapshot
+    from cognitive_memory.strategy.policy_deployment import load, reminder_authorized
+    from cognitive_memory.strategy.work_experience import evaluate_work
+
+    with read_snapshot(db) as conn:
+        row, state, artifact = load(conn, artifact_id)
+        ir = artifact.body.ir
+        scope = ir.scope()
+        if row["bank_id"] != bank:
+            return {"status": "insufficient", "reason": "scope_unavailable", "deploy_allowed": False}
+        if graph is None:
+            return {"status": "insufficient", "reason": "causal_review_required", "deploy_allowed": False}
+
+        def recheck():
+            return bool(state["deployment"] and reminder_authorized(conn, scope, state["deployment"]))
+
+        def visible(ref):
+            if ref == artifact_id:
+                return True
+            if ref == experiment:
+                return conn.execute(
+                    """SELECT 1 FROM cognition_runs WHERE id GLOB 'wpchoice_*' AND bank_id=?
+                       AND json_extract(body_json,'$.experiment')=? LIMIT 1""", (bank, experiment),
+                ).fetchone() is not None
+            evidence = conn.execute(
+                """SELECT 1 FROM evidences WHERE bank_id=? AND id=? AND validation_state NOT IN
+                   ('revoked','invalid','invalidated','expired','rejected')""", (bank, ref),
+            ).fetchone()
+            if evidence:
+                return True
+            return conn.execute(
+                """SELECT 1 FROM cognition_runs WHERE id=? AND bank_id=? AND id GLOB 'wpchoice_*'
+                   UNION ALL SELECT 1 FROM execution_actions WHERE proposal_id=? AND bank_id=?
+                     AND capability='wp07.effect' AND phase='effect_observed' LIMIT 1""", (ref, bank, ref, bank),
+            ).fetchone() is not None
+
+        hypothesis = CausalHypothesis(
+            scope=scope, ref=artifact_id, experiment_ref=experiment,
+            parents={key: frozenset(value) for key, value in graph["parents"].items()},
+            treatment=graph["treatment"], outcome=graph["outcome"], adjustment=frozenset(graph["adjustment"]),
+            observed=frozenset(graph["observed"]), assumptions=tuple(graph["assumptions"]),
+            support_refs=tuple(graph["support_refs"]), counter_refs=tuple(graph["counter_refs"]),
+            counterfactual_assumption=graph["counterfactual_assumption"],
+        )
+        review = review_causality(hypothesis, scope=scope, max_nodes=32, visible=visible, recheck=recheck)
+        if review is None:
+            return {"status": "insufficient", "reason": "review_scope_or_sources_unavailable", "deploy_allowed": False}
+        return evaluate_work(db, bank=bank, experiment=experiment, review=review, scope=scope, target=target,
+                             strategy_version=ir.policy_version, as_of=as_of, visible=visible, recheck=recheck)

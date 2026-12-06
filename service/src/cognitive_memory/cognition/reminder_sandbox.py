@@ -46,10 +46,13 @@ class IntentReceipt:
 class ReminderSandbox:
     """Serialize test events per intent. No persistent store or delivery side effects."""
 
-    def __init__(self, intent: ReminderIntent):
+    def __init__(self, intent: ReminderIntent, *, history: tuple[IntentReceipt, ...] = ()):
         self.intent = intent
         self._lock = RLock()
-        self._history: list[IntentReceipt] = []
+        if any(item.intent_ref != intent.ref or item.revision != i or absolute_time(item.at) != item.at
+               for i, item in enumerate(history, 1)) or len(history) > 2:
+            raise ValueError("invalid_persisted_reminder_history")
+        self._history = list(history)
 
     def transition(self, *, now: datetime, expected_revision: int, scope: ProfileScope,
                    event: IntentEvent | None, cancel: bool, authorized: Callable[[str], bool],

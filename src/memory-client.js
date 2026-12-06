@@ -67,6 +67,18 @@ export class MemoryClient {
     }
   }
 
+  compilePolicy(body, opts) {
+    return this.request('POST', '/api/v1/cognition/wp07/compile', body, opts);
+  }
+
+  verifyPolicyArtifact(artifact, opts) {
+    return this.request('POST', '/api/v1/cognition/wp07/verify', artifact, opts);
+  }
+
+  pollPolicyReminder(id, body, opts) {
+    return this.request('POST', '/api/v1/cognition/wp07/reminders/' + encodeURIComponent(id) + '/poll', body, opts);
+  }
+
   health(opts) { return this.request('GET', '/api/v1/health', undefined, opts); }
   search(body, opts) { return this.request('POST', '/api/v1/memories/search', body, opts); }
   get(id, includeEvidence = false, opts) {

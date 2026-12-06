@@ -15,6 +15,8 @@ from typing import Any, Callable
 
 from cognitive_memory.storage.db import Database
 
+POLICY_EFFECT_CAPABILITY = "wp07.effect"
+
 PHASES = (
     "planned",
     "saved",
@@ -49,7 +51,12 @@ class ExecutionReceiptStore:
         expected_state_version: int,
         correlation_id: str | None = None,
         idempotency_key: str | None = None,
+        _policy_effect: bool = False,
     ) -> dict[str, Any]:
+        if capability == POLICY_EFFECT_CAPABILITY and not _policy_effect:
+            return {"ok": False, "detail": "reserved_execution_capability"}
+        if idempotency_key and idempotency_key.startswith("wp07:") and not _policy_effect:
+            return {"ok": False, "detail": "reserved_execution_idempotency"}
         proposal_id = _new_id("prop")
         execution_id = _new_id("exec")
         corr = correlation_id or _new_id("corr")
@@ -86,6 +93,29 @@ class ExecutionReceiptStore:
                 ),
             )
         return self.get_action(proposal_id)
+
+    def record_policy_effect(self, *, actor, bank_id, request_id, artifact_id, effect_id,
+                             operation, evidence_id, observed_at):
+        """A fulfilled Core effect can create a receipt only within the caller's transaction."""
+        with self.db.exclusive() as conn:
+            if not conn.in_transaction:
+                raise ValueError("policy_effect_transaction_required")
+            payload = {"artifact_id": artifact_id, "effect_id": effect_id, "operation": operation,
+                       "evidence_id": evidence_id}
+            action = self.plan_action(
+                actor=actor, bank_id=bank_id, capability=POLICY_EFFECT_CAPABILITY, payload=payload,
+                expected_state_version=1, correlation_id=request_id,
+                idempotency_key=f"wp07:{artifact_id}:{effect_id}", _policy_effect=True,
+            )
+            if action["phase"] != "planned" or action["payload"] != payload:
+                raise ValueError("policy_receipt_precondition_failed")
+            return self._advance(
+                action["proposal_id"], to_phase="effect_observed", _policy_effect=True,
+                extra_receipt={"execution_confirmed": True, "effect_observed": True,
+                               "receipt_source": "wp07_core", "observed_at": observed_at},
+                outcome={"outcome": "success", "evidence_id": evidence_id,
+                         "verified_mutated": False, "preference_mutated": False},
+            )
 
     def save_config(self, proposal_id: str) -> dict[str, Any]:
         return self._advance(proposal_id, to_phase="saved", extra_receipt={"saved": True})
@@ -150,6 +180,8 @@ class ExecutionReceiptStore:
         action = self.get_action(proposal_id)
         if not action.get("ok"):
             return action
+        if action["capability"] == POLICY_EFFECT_CAPABILITY:
+            return {"ok": False, "detail": "reserved_execution_capability"}
         if int(action["expected_state_version"]) != int(current_state_version):
             return {
                 "ok": False,
@@ -200,6 +232,8 @@ class ExecutionReceiptStore:
         action = self.get_action(proposal_id)
         if not action.get("ok"):
             return action
+        if action["capability"] == POLICY_EFFECT_CAPABILITY:
+            return {"ok": False, "detail": "reserved_execution_capability"}
         if int(current_state_version) != int(expected_rollback_version):
             return {
                 "ok": False,
@@ -279,10 +313,13 @@ class ExecutionReceiptStore:
         to_phase: str,
         extra_receipt: dict[str, Any] | None = None,
         outcome: dict[str, Any] | None = None,
+        _policy_effect: bool = False,
     ) -> dict[str, Any]:
         action = self.get_action(proposal_id)
         if not action.get("ok"):
             return action
+        if action["capability"] == POLICY_EFFECT_CAPABILITY and not _policy_effect:
+            return {"ok": False, "detail": "reserved_execution_capability"}
         receipt = {**(action.get("receipt") or {}), **(extra_receipt or {})}
         oc = outcome if outcome is not None else (action.get("outcome") or {})
         with self.db.transaction() as conn:

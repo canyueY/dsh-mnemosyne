@@ -96,6 +96,7 @@ def create_app(
     api_prefix: str = "/api/v1",
     startup_read_only: bool = False,
     u3_observability: bool | None = None,
+    wp07_operations: bool | None = None,
 ) -> FastAPI:
     app = FastAPI(title="DSH Cognitive Memory", version="0.1.0")
     app.state.service = service
@@ -108,6 +109,9 @@ def create_app(
         from cognitive_memory.tracing.runtime_telemetry import RuntimeTelemetry
         telemetry = RuntimeTelemetry(service.db)
     app.state.u3_telemetry = telemetry
+    if wp07_operations is None:
+        wp07_operations = os.environ.get("MNEMOSYNE_WP07_OPERATIONS") == "1"
+    app.state.wp07_operations = bool(wp07_operations and not startup_read_only and not service.db.startup_read_only)
 
     def require_token(
         authorization: str | None = Header(default=None),
@@ -725,6 +729,8 @@ def create_app(
     @app.post(f"{pref}/write-permits")
     def issue_write_permit(request: Request, body: http_permits.IssueIn,
                            _: None = Depends(require_token)) -> dict[str, Any]:
+        if body.operation.startswith("policy.") and not app.state.wp07_operations:
+            raise HTTPException(409, detail="wp07_operations_disabled")
         return http_permits.issue(service, request, body)
 
     @app.get(f"{pref}/write-permits/{{permit_id}}/receipt")
@@ -3063,6 +3069,8 @@ def create_app(
     register_cognition_http_routes(app, service, pref)
     from cognitive_memory.cognition.u3_http import register_u3_routes
     register_u3_routes(app, service, pref, telemetry)
+    from cognitive_memory.strategy.policy_http import register_policy_routes
+    register_policy_routes(app, service, pref)
     register_metacog_routes(app, service, pref)
     register_object_routes(app, service, pref)
     register_scenario_routes(app, service, pref)

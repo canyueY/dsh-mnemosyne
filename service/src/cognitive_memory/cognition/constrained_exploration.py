@@ -245,3 +245,25 @@ def propose_reframe(problem: ProblemSpec, *, obstacles: frozenset[str], rational
         return None
     proposal = ReframeProposal(problem, obstacles, rationale)
     return proposal if authorized(problem.scope) and recheck() else None
+
+
+def preview_exploration_step(problem, prior, options, opportunities, *, spent, max_risk,
+                             seen, permit, may_explore, recheck):
+    """Recommend at most one positive-lower-bound query within the remaining budget."""
+    from dataclasses import replace
+
+    if not 0 <= spent <= problem.budget or len(opportunities) > 32 or len(options) > 32:
+        raise ValueError("invalid_exploration_budget")
+    remaining = problem.budget - spent
+    if not remaining:
+        return {"status": "budget_exhausted", "spent": spent, "candidate": None}
+    candidates = exploration_candidates(
+        replace(problem, budget=remaining), prior, options, opportunities, max_risk=max_risk,
+        max_candidates=32, seen=seen, permit=permit, may_explore=may_explore, recheck=recheck,
+    )
+    if candidates is None:
+        return {"status": "scope_unavailable", "spent": spent, "candidate": None}
+    positive = [q for q in candidates if q.evsi_interval[0] > 0]
+    chosen = min(positive, key=lambda q: (-q.evsi_interval[0], q.cost, q.id), default=None)
+    return {"status": "candidate" if chosen else "nonpositive_evsi",
+            "spent": spent, "remaining": remaining, "candidate": chosen}

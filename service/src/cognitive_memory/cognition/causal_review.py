@@ -113,7 +113,7 @@ class LoggedDecision:
     action: str
     behavior: Mapping[str, float]
     reward: float | None
-    logged_propensity: float
+    logged_propensity: float | None
     q_values: Mapping[str, float] | None = None
 
 
@@ -177,9 +177,10 @@ def evaluate_delayed_policy(decisions: Iterable[LoggedDecision], *, review: Caus
             return insufficient("invalid_temporal_order")
         if feedback is None or feedback_recorded is None or feedback_recorded > at or row.reward is None:
             return insufficient("mature_feedback_missing")
-        if (not isfinite(row.logged_propensity) or row.logged_propensity < min_propensity
+        if (type(row.logged_propensity) not in (int, float) or not isfinite(row.logged_propensity)
+                or not min_propensity <= row.logged_propensity <= 1
                 or any(0 < p < min_propensity and policy.get(a, 0) > 0 for a, p in row.behavior.items())):
-            return insufficient("invalid_logged_propensity")
+            return insufficient("insufficient_propensity")
         if by_ref.get(row.ref, row.origin) != row.origin:
             return insufficient("conflicting_reference")
         by_ref[row.ref] = row.origin

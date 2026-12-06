@@ -24,6 +24,11 @@ class Intent:
 
 def normalize(op, payload):
     from cognitive_memory.governance import remaining_operations as remaining
+    if op.startswith("policy."):
+        from cognitive_memory.strategy import policy_deployment
+        if op not in policy_deployment.OPERATIONS:
+            raise ledger.PermitError("unsupported_operation")
+        return policy_deployment.normalize(op, payload)
 
     if op in remaining.OPERATIONS:
         return remaining.normalize(op, payload)
@@ -375,6 +380,10 @@ def _restore_conflict(service, conn, before):
 
 def _snapshot(service, conn, op, ref, body):
     from cognitive_memory.governance import remaining_operations as remaining
+    if op.startswith("policy."):
+        from cognitive_memory.strategy.policy_deployment import intent_snapshot
+        bank, snapshot = intent_snapshot(conn, ref)
+        return Intent(bank, snapshot)
 
     if op in remaining.OPERATIONS:
         bank, state, authority = remaining.snapshot(service, conn, op, ref, body)
@@ -482,6 +491,9 @@ def _prepared(service, conn, operation, target, payload):
 
 
 def _verify_sponsor(conn, access, operation, target, body, intent):
+    if operation.startswith("policy."):
+        from cognitive_memory.strategy.policy_deployment import sponsor
+        sponsor(conn, access, operation, target, body)
     if intent.authority:
         ledger._authorize(conn, access, intent.bank, **intent.authority)
     if operation.startswith("grant."):

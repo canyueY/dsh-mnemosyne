@@ -103,3 +103,24 @@ def compute_propensity(
         "score_semantics": "suitability_not_action_probability",
         "probability_source": "use logged behavior_policy for off-policy evaluation",
     }
+
+
+def logged_selection(weights, draw):
+    """Sample from integer weights so the recorded propensity is the actual policy."""
+    if not 1 <= len(weights) <= 32 or any(
+        not isinstance(key, str) or not key or type(value) is not int or not 1 <= value <= 10000
+        for key, value in weights.items()
+    ):
+        raise ValueError("invalid_behavior_weights")
+    ordered = sorted(weights.items())
+    total = sum(weights.values())
+    offset = draw(total)
+    if type(offset) is not int or not 0 <= offset < total:
+        raise ValueError("invalid_behavior_draw")
+    distribution = {key: value / total for key, value in ordered}
+    for key, value in ordered:
+        if offset < value:
+            return {"selected_action": key, "behavior_policy": distribution,
+                    "available_actions": list(distribution), "propensity": distribution[key]}
+        offset -= value
+    raise AssertionError("normalized behavior draw exhausted")
