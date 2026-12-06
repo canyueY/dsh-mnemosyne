@@ -123,6 +123,16 @@ class MnemosyneClient:
     def health(self) -> dict[str, Any]:
         return self._request("GET", "/health")
 
+    def capture_sensenow(self, body: dict, *, agent_id: str, agent_token: str,
+                         request_id: str | None = None) -> dict[str, Any]:
+        """Import only under an explicit agent grant, with a Core receipt."""
+        if not agent_id or not agent_token:
+            raise ValueError("agent_credentials_required")
+        headers = {"X-Agent-Id": agent_id, "X-Agent-Token": agent_token}
+        if request_id:
+            headers["X-Request-Id"] = request_id
+        return self._request("POST", "/cognition/sensenow/captures", json=body, headers=headers)
+
     def health_probes(
         self,
         *,

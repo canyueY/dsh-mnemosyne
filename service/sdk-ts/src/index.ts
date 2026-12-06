@@ -107,6 +107,11 @@ export class MnemosyneClient {
     return this.request<Record<string, unknown>>("GET", "/api/v1/health");
   }
 
+  captureSenseNow(payload: Record<string, unknown>) {
+    if (!this.agentId || !this.agentToken) throw new Error("agent_credentials_required");
+    return this.request<Record<string, unknown>>("POST", "/api/v1/cognition/sensenow/captures", payload);
+  }
+
   contract() {
     return this.request<Record<string, unknown>>("GET", "/api/v1/contract");
   }

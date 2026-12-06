@@ -12,6 +12,7 @@ import base64
 import binascii
 import json
 import re
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -61,10 +62,23 @@ def _json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True)
 
 
+def _execute_schema(conn: Any, script: str) -> None:
+    """Execute static DDL without executescript's implicit transaction commit."""
+    statement = ""
+    for line in script.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            conn.execute(statement)
+            statement = ""
+    if statement.strip():
+        raise ValueError("incomplete ingestion schema statement")
+
+
 def ensure_ingestion_tables(db: Any) -> None:
     """兼容旧数据库：治理表可独立创建，迁移脚本也会正式声明它们。"""
     with db.transaction() as conn:
-        schema = """
+        _execute_schema(conn,
+            """
             CREATE TABLE IF NOT EXISTS ingestion_profiles (
               profile_id TEXT PRIMARY KEY,
               version INTEGER NOT NULL DEFAULT 1,
@@ -127,8 +141,7 @@ def ensure_ingestion_tables(db: Any) -> None:
               UNIQUE(profile_id, version)
             );
             """
-        for statement in schema.strip().rstrip(";").split(";"):
-            conn.execute(statement)
+        )
         now = _now()
         defaults = (
             ("general", "通用记忆", "tiered", {"emotion": "review", "agent_inference": "candidate"}),
