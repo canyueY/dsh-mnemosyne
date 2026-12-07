@@ -64,6 +64,9 @@ def register_peer_routes(app, db, pref):
     def publish(body: Notice, request: Request):
         access = resolve_access(request, permission="memory.write", bank=body.bank_id,
                                 resource="events.peer.publish", allow_node=False)
+        canary_grants = getattr(request.state, "release_canary_grants", None)
+        if canary_grants is not None and access.grant_id not in canary_grants:
+            raise HTTPException(403, detail="release_canary_scope")
         if body.schema_version == 1 and (body.code != "candidate" or body.correlation_id):
             raise HTTPException(406, detail="event_capability_required")
         if access.actor_id == body.recipient:

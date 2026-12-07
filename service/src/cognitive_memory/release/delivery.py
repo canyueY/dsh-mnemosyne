@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from uuid import uuid4
+from time import perf_counter
 
 from cognitive_memory.onboarding import node_running
 from cognitive_memory.release.commands import _sha
@@ -172,6 +173,9 @@ def _compat(plan):
 
 def preflight(plan):
     source, owner, pointer = _config(plan)
+    from cognitive_memory.release.rollout import settings
+
+    settings(plan)
     compat = _compat(plan)
     artifact = Path(plan["wheel"]).resolve(strict=True)
     lock = Path(plan["dependency_lock"]).resolve(strict=True)
@@ -247,6 +251,7 @@ def stage(plan, *, install=_candidate_python):
     before = preflight(plan)
     work = Path(tempfile.mkdtemp(prefix="wp11-", dir=owner))
     backup, candidate = work / "backup", work / "candidate"
+    backup_started = perf_counter()
     with _fence(source):
         source_files = {name: sha for name, sha in _files(source).items() if name != "data/memory.db"}
         _snapshot(source, backup)
@@ -255,6 +260,8 @@ def stage(plan, *, install=_candidate_python):
         if inspect_bank(backup) != before["source"]:
             raise Gate(60, "source_changed_after_preflight")
     sealed = _files(backup)
+    backup_ms = (perf_counter() - backup_started) * 1000
+    restore_started = perf_counter()
     _snapshot(backup, candidate)
     if _files(backup) != sealed:
         raise Gate(30, "backup_hash_mismatch")
@@ -263,6 +270,13 @@ def stage(plan, *, install=_candidate_python):
         name: sha for name, sha in _files(candidate).items() if name != "data/memory.db"
     } != source_files:
         raise Gate(30, "rehearsal_restore_mismatch")
+    restore_ms = (perf_counter() - restore_started) * 1000
+    from cognitive_memory.release.rollout import settings
+
+    rollout = settings(plan)
+    timings = {"backup_ms": round(backup_ms, 3), "restore_ms": round(restore_ms, 3)}
+    if rollout and any(timings[key] > rollout[key] for key in timings):
+        raise Gate(30, "stage_recovery_budget_exceeded")
     python = install(plan, work)
     result = _migrate(python, candidate, plan)
     after = inspect_bank(candidate)
@@ -270,7 +284,7 @@ def stage(plan, *, install=_candidate_python):
         raise Gate(10, "installed_schema_mismatch")
     doc = {**before, "phase": "staged", "workspace": str(work), "backup": sealed, "candidate": after,
            "candidate_files": _files(candidate), "source_files": source_files, "python": str(python),
-           "restored_before_migration": restored,
+           "restored_before_migration": restored, "timing_ms": timings,
            "installed_receipt": result}
     _atomic(work / "stage.json", doc)
     return doc
@@ -359,6 +373,7 @@ def restore(plan, staged, destination):
         raise Gate(40, "restore_requires_new_directory")
     _distinct(Path(plan["source"]).resolve(), owner, target)
     backup = work / "backup"
+    started = perf_counter()
     with _control(owner):
         receipt = _read(work / "stage.json")
         if receipt["manifest_sha256"] != _digest(plan):
@@ -373,7 +388,8 @@ def restore(plan, staged, destination):
         files = _files(target)
         if files != receipt["backup"] or inspect_bank(target) != receipt["source"]:
             raise Gate(30, "restored_bank_hash_mismatch")
-        return {"phase": "restored", "root": str(target), "files": files, "source": receipt["source"]}
+        return {"phase": "restored", "root": str(target), "files": files, "source": receipt["source"],
+                "elapsed_ms": round((perf_counter() - started) * 1000, 3)}
 
 
 def _binding(action, source, pointer, work, receipt):
@@ -383,33 +399,44 @@ def _binding(action, source, pointer, work, receipt):
 
 def status(plan, staged):
     source, _, pointer, work, receipt = _staged(plan, staged)
+    from cognitive_memory.release.rollout import ACTIONS, bindings, settings, writable
+
+    policy = settings(plan)
     current = _read(pointer)
     if current == receipt["pointer_before"]:
         state = "baseline"
     elif current == _promoted(work, receipt):
         state = "candidate"
+    elif policy and current == writable(_promoted(work, receipt), policy, "canary"):
+        state = "canary"
+    elif policy and current == writable(_promoted(work, receipt), policy, "writable"):
+        state = "writable"
     else:
         state = "unknown"
     steps = {}
-    for action in ("promote", "rollback"):
+    for action in ("promote", "rollback", *ACTIONS[1:]):
         journal = work / (action + ".json")
         if journal.is_file():
             entry = _read(journal)
             steps[action] = ("committed_by_pointer" if current == entry["after"] else
                              "before_or_superseded" if current == entry["before"] else "unknown")
-    return {"phase": state, "journal": steps, "staged": str(work), "active": current,
+    if (work / "mirror.json").is_file():
+        steps["mirror"] = "staged_read_only"
+    return {**bindings(plan, source, pointer, work, receipt), "phase": state, "journal": steps, "staged": str(work), "active": current,
             "promote_binding": _binding("promote", source, pointer, work, receipt),
             "rollback_binding": _binding("rollback", source, pointer, work, receipt)}
 
 
 def reconcile(plan, staged):
+    from cognitive_memory.release.rollout import ACTIONS
+
     _, owner, pointer, work, _ = _staged(plan, staged)
     with _control(owner):
         result = status(plan, staged)
         if result["phase"] == "unknown":
             raise Gate(60, "pointer_changed_reconcile_first")
         current = _read(pointer)
-        for action in ("promote", "rollback"):
+        for action in ("promote", "rollback", *ACTIONS[1:]):
             journal = work / (action + ".json")
             if not journal.is_file():
                 continue
@@ -437,6 +464,8 @@ def switch(plan, staged, approval, keyfile, *, rollback=False):
     action = "rollback" if rollback else "promote"
     approval_ref = _approve(approval, keyfile, _binding(action, source, pointer, work, receipt))
     compat = _compat(plan)
+    if not rollback and "rollout" in plan:
+        raise Gate(60, "phased_rollout_required")
     if not rollback and any(compat[direction]["status"] != "supported"
                             for direction in ("new_reads_old", "old_client_new_server")):
         raise Gate(10, "forward_compatibility_unverified")
@@ -445,6 +474,8 @@ def switch(plan, staged, approval, keyfile, *, rollback=False):
     candidate = work / "candidate"
     with _control(owner), ExitStack() as locks:
         active = _read(pointer)
+        if rollback and active.get("mode") in ("canary", "writable"):
+            raise Gate(70, "active_writer_export_rollback_required")
         for operation in ("promote", "rollback"):
             pending = work / (operation + ".json")
             if pending.is_file() and _read(pending)["phase"] == "intent":
@@ -468,10 +499,14 @@ def switch(plan, staged, approval, keyfile, *, rollback=False):
         event = {"action": action, "approval_ref": approval_ref, "before": active, "after": destination,
                  "stage_sha256": _digest(receipt)}
         journal = work / (action + ".json")
-        _atomic(journal, {**event, "phase": "intent"})
-        try:
-            _atomic(pointer, destination)
-            _atomic(journal, {**event, "phase": "committed"})
-        except OSError as exc:
-            raise Gate(60, "switch_commit_unknown") from exc
-        return {"phase": "committed", "active": destination, "action": action}
+        return _commit_pointer(pointer, destination, journal, event)
+
+
+def _commit_pointer(pointer, destination, journal, event):
+    _atomic(journal, {**event, "phase": "intent"})
+    try:
+        _atomic(pointer, destination)
+        _atomic(journal, {**event, "phase": "committed"})
+    except OSError as exc:
+        raise Gate(60, "switch_commit_unknown") from exc
+    return {"phase": "committed", "active": destination, "action": event["action"]}

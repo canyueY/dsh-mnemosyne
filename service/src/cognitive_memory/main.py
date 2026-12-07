@@ -11,7 +11,7 @@ import threading
 import uvicorn
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, managed_release=None) -> int:
     parser = argparse.ArgumentParser(description="DSH Cognitive Memory Service")
     parser.add_argument("--host", default=os.environ.get("DSH_MEMORY_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("DSH_MEMORY_PORT", "0")))
@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
         port=args.port,
         token=args.token or None,
         startup_read_only=startup_read_only,
+        managed_release=managed_release,
     )
     # 把 token 写回环境，方便同进程 MCP / 子工具
     os.environ["DSH_MEMORY_TOKEN"] = ctx.access_token

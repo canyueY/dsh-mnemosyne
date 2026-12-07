@@ -5,15 +5,17 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
-from cognitive_memory.release import delivery
+from cognitive_memory.release import delivery, rollout
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("preflight", "build", "stage", "status", "reconcile", "promote", "rollback", "restore"))
+    parser.add_argument("operation", choices=("preflight", "build", "stage", "status", "reconcile", "promote", "rollback", "restore", "export", "record-check", *rollout.ACTIONS))
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--stage", type=Path)
     parser.add_argument("--restore-to", type=Path)
+    parser.add_argument("--check", type=Path)
+    parser.add_argument("--tier", choices=("mirror", "canary"))
     parser.add_argument("--approval", type=Path)
     parser.add_argument("--approval-key", type=Path)
     args = parser.parse_args(argv)
@@ -23,6 +25,12 @@ def main(argv=None):
             result = getattr(delivery, args.operation)(plan)
         elif args.stage is None:
             raise delivery.Gate(40, "stage_required")
+        elif args.operation == "record-check":
+            if args.check is None or args.tier is None:
+                raise delivery.Gate(40, "check_report_and_tier_required")
+            result = rollout.record_check(plan, args.stage, args.tier, delivery._read(args.check))
+        elif args.operation == "export":
+            result = rollout.export(plan, args.stage)
         elif args.operation == "restore":
             if args.restore_to is None:
                 raise delivery.Gate(40, "restore_destination_required")
@@ -32,7 +40,10 @@ def main(argv=None):
         else:
             if args.approval is None or args.approval_key is None:
                 raise delivery.Gate(20, "signed_approval_required")
-            result = delivery.switch(plan, args.stage, args.approval, args.approval_key,
+            if args.operation in rollout.ACTIONS:
+                result = rollout.advance(plan, args.stage, args.operation, args.approval, args.approval_key)
+            else:
+                result = delivery.switch(plan, args.stage, args.approval, args.approval_key,
                                      rollback=args.operation == "rollback")
     except delivery.Gate as exc:
         print(json.dumps({"phase": args.operation, "status": "refused", "reason": str(exc), "exit_code": exc.code}))

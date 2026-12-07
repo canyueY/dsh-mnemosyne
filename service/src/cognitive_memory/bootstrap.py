@@ -49,6 +49,7 @@ def build_context(
     port: int = 0,
     token: str | None = None,
     startup_read_only: bool = False,
+    managed_release: dict | None = None,
 ) -> AppContext:
     read_only = bool(startup_read_only)
     root = Path(data_dir).resolve() if data_dir else None
@@ -111,7 +112,8 @@ def build_context(
         idle_dream_config=None if read_only else IdleDreamConfig.from_environment(),
     )
     access_token = token or _resolve_token()
-    app = create_app(service, access_token=access_token, startup_read_only=read_only)
+    app = create_app(service, access_token=access_token, startup_read_only=read_only,
+                     managed_release=managed_release)
     app.state.runtime = runtime
     return AppContext(
         paths=paths,

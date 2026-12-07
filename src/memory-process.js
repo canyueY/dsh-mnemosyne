@@ -123,13 +123,13 @@ function pythonBin() {
 
 export function readReleasePointer(filename) {
   const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
-  if (data.format !== 'wp11.pointer.v1' || data.mode !== 'read_only'
+  if (data.format !== 'wp11.pointer.v1' || !['read_only', 'mirror', 'canary', 'writable'].includes(data.mode)
       || !path.isAbsolute(data.bank_root ?? '') || !path.isAbsolute(data.python ?? '')
       || !fs.statSync(data.python).isFile()
       || !fs.statSync(path.join(data.bank_root, 'data', 'memory.db')).isFile()) {
-    throw new Error('Invalid WP11 read-only release pointer');
+    throw new Error('Invalid WP11 release pointer');
   }
-  return { dataDir: data.bank_root, python: data.python };
+  return { dataDir: data.bank_root, python: data.python, mode: data.mode };
 }
 
 async function verifyReleaseSchema(pointer) {
@@ -189,15 +189,18 @@ export class MemoryProcessHost {
     if (!this.token) {
       this.token = Buffer.from(cryptoGetRandom()).toString('base64url');
     }
+    this.baseUrl = '';
     const pointer = this.releasePointer ? readReleasePointer(this.releasePointer) : null;
     if (pointer) {
       await verifyReleaseSchema(pointer);
       this.dataDir = pointer.dataDir;
     }
+    const managedWriter = pointer && pointer.mode !== 'read_only';
     const command = pointer ? {
       serviceRoot: '',
       python: pointer.python,
-      args: ['-Im', 'cognitive_memory.main', '--host', '127.0.0.1', '--port', '0',
+      args: managedWriter ? ['-Im', 'cognitive_memory.release.managed_host',
+        path.resolve(this.releasePointer), pointer.mode, this.token] : ['-Im', 'cognitive_memory.main', '--host', '127.0.0.1', '--port', '0',
         '--data-dir', pointer.dataDir, '--token', this.token, '--startup-read-only', '--no-dispatcher'],
     } : buildServiceCommand({
       serviceRoot: this._serviceRootOpt,
@@ -207,9 +210,11 @@ export class MemoryProcessHost {
       startupReadOnly: this.startupReadOnly,
     });
     this.serviceRoot = command.serviceRoot;
-    fs.mkdirSync(path.join(this.dataDir, 'runtime'), { recursive: true });
-    // A previous DSH process may leave service.json pointing at a dead port.
-    try { fs.rmSync(this.serviceJsonPath(), { force: true }); } catch { /* ignore */ }
+    if (!managedWriter) {
+      fs.mkdirSync(path.join(this.dataDir, 'runtime'), { recursive: true });
+      // A previous DSH process may leave service.json pointing at a dead port.
+      try { fs.rmSync(this.serviceJsonPath(), { force: true }); } catch { /* ignore */ }
+    }
 
     const env = {
       ...process.env,
@@ -248,11 +253,11 @@ export class MemoryProcessHost {
 
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
-      if (this.ready && this.baseUrl) break;
+      if ((this.ready && this.baseUrl) || !this.child) break;
       // also poll service.json
       try {
         const sj = this.serviceJsonPath();
-        if (fs.existsSync(sj)) {
+        if (!managedWriter && fs.existsSync(sj)) {
           const meta = JSON.parse(fs.readFileSync(sj, 'utf8'));
           if (meta.port) {
             this.baseUrl = `http://${meta.host || '127.0.0.1'}:${meta.port}`;

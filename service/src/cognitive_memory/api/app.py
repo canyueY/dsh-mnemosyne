@@ -97,12 +97,18 @@ def create_app(
     startup_read_only: bool = False,
     u3_observability: bool | None = None,
     wp07_operations: bool | None = None,
+    managed_release: dict | None = None,
 ) -> FastAPI:
     app = FastAPI(title="DSH Cognitive Memory", version="0.1.0")
     app.state.service = service
     app.state.access_token = access_token
     app.state.startup_read_only = bool(startup_read_only)
     telemetry = None
+    if managed_release is not None:
+        u3_observability = wp07_operations = False
+    canary = frozenset(managed_release["canary_grants"]) if (
+        managed_release and managed_release["mode"] == "canary"
+    ) else None
     if u3_observability is None:
         u3_observability = os.environ.get("MNEMOSYNE_U3_OBSERVABILITY") == "1"
     if u3_observability and not (startup_read_only or service.db.startup_read_only):
@@ -128,6 +134,23 @@ def create_app(
 
     @app.middleware("http")
     async def add_request_id(request: Request, call_next: Callable):
+        if canary is not None:
+            read_routes = {("GET", "/healthz"), ("GET", f"{pref}/health"),
+                           ("POST", f"{pref}/memories/search")}
+            action = (request.method, request.url.path)
+            if action not in read_routes:
+                if action != ("POST", f"{pref}/events/peer"):
+                    return JSONResponse(status_code=403, content={"code": "release_canary_scope"})
+                try:
+                    from starlette.concurrency import run_in_threadpool
+
+                    access = await run_in_threadpool(resolve_access, request, permission="memory.write",
+                                                     resource="release.canary", allow_node=False)
+                except HTTPException:
+                    return JSONResponse(status_code=403, content={"code": "release_canary_scope"})
+                if access.grant_id not in canary:
+                    return JSONResponse(status_code=403, content={"code": "release_canary_scope"})
+                request.state.release_canary_grants = canary
         if getattr(app.state, "startup_read_only", False):
             reason = rejection_for_request(request.method, request.url.path, request.query_params)
             if reason:
