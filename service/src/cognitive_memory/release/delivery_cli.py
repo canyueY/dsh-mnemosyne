@@ -10,9 +10,10 @@ from cognitive_memory.release import delivery
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("preflight", "build", "stage", "status", "reconcile", "promote", "rollback"))
+    parser.add_argument("operation", choices=("preflight", "build", "stage", "status", "reconcile", "promote", "rollback", "restore"))
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--stage", type=Path)
+    parser.add_argument("--restore-to", type=Path)
     parser.add_argument("--approval", type=Path)
     parser.add_argument("--approval-key", type=Path)
     args = parser.parse_args(argv)
@@ -22,6 +23,10 @@ def main(argv=None):
             result = getattr(delivery, args.operation)(plan)
         elif args.stage is None:
             raise delivery.Gate(40, "stage_required")
+        elif args.operation == "restore":
+            if args.restore_to is None:
+                raise delivery.Gate(40, "restore_destination_required")
+            result = delivery.restore(plan, args.stage, args.restore_to)
         elif args.operation in {"status", "reconcile"}:
             result = getattr(delivery, args.operation)(plan, args.stage)
         else:

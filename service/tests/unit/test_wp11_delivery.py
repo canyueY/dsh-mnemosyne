@@ -82,6 +82,13 @@ def test_isolated_stage_rollback_preserves_original_bytes_and_index(sandbox, mon
     approval, key = approve(plan, work, "promote", sandbox)
     with pytest.raises(delivery.Gate, match="rolled_back_stage_requires_new_stage"):
         delivery.switch(plan, work, approval, key)
+    db.parents[1].rename(sandbox / "unavailable-bank")
+    restored = sandbox / "restored-bank"
+    receipt = delivery.restore(plan, work, restored)
+    assert receipt["phase"] == "restored" and receipt["files"] == staged["backup"]
+    assert delivery.inspect_bank(restored) == staged["source"]
+    with pytest.raises(delivery.Gate, match="restore_requires_new_directory"):
+        delivery.restore(plan, work, restored)
 
 
 def test_wal_snapshot_and_rollback_conflict(sandbox, monkeypatch):

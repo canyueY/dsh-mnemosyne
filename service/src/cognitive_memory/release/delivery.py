@@ -350,6 +350,32 @@ def _staged(plan, staged):
     return source, owner, pointer, work, receipt
 
 
+def restore(plan, staged, destination):
+    """Recover the sealed Bank to a new directory without requiring the original Bank."""
+    owner = Path(plan["workspace"]).resolve(strict=True)
+    work = Path(staged).resolve(strict=True)
+    target = Path(destination).absolute()
+    if work.parent != owner or target != target.resolve() or target.exists():
+        raise Gate(40, "restore_requires_new_directory")
+    _distinct(Path(plan["source"]).resolve(), owner, target)
+    backup = work / "backup"
+    with _control(owner):
+        receipt = _read(work / "stage.json")
+        if receipt["manifest_sha256"] != _digest(plan):
+            raise Gate(10, "stage_manifest_changed")
+        if _files(backup) != receipt["backup"] or inspect_bank(backup) != receipt["source"]:
+            raise Gate(30, "backup_hash_mismatch")
+        target.mkdir(mode=0o700)
+        for relative in _tree(backup):
+            copy = target / relative
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(backup / relative, copy)
+        files = _files(target)
+        if files != receipt["backup"] or inspect_bank(target) != receipt["source"]:
+            raise Gate(30, "restored_bank_hash_mismatch")
+        return {"phase": "restored", "root": str(target), "files": files, "source": receipt["source"]}
+
+
 def _binding(action, source, pointer, work, receipt):
     return {"action": action, "source": str(source), "pointer": str(pointer), "stage": str(work),
             "stage_sha256": _digest(receipt), "release": receipt["manifest_sha256"]}
