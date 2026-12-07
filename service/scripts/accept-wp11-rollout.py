@@ -64,6 +64,9 @@ def populate(source, count, agents, media_mib):
                 """INSERT INTO memories_fts(memory_id,content,type,status) VALUES(?,?,'episodic','candidate')""",
                 [(ref, content) for ref, _, _, content in rows],
             )
+        conn.execute("""INSERT INTO memory_versions(memory_id,version,snapshot_json,created_at)
+                        SELECT id,version,json_object('id',id,'version',version,'content',content),created_at
+                        FROM memories WHERE id='fixture-1'""")
     media = source / "data/media"
     media.mkdir()
     for i in range(media_mib):
@@ -184,6 +187,11 @@ def main():
               "queries": [{"query": f"wp11row{i}", "banks": [BANKS[i % len(BANKS)]], "limit": 3}
                           for i in query_indexes]}
     baseline_probe = probe("baseline", pointer, config)
+    restored_pointer = root / "restored.json"
+    delivery._atomic(restored_pointer, {**baseline, "bank_root": str(root / "baseline-restored")})
+    recovered, restored_host_ms = measure(probe, "baseline", restored_pointer, config)
+    assert recovered["results"] == baseline_probe["results"]
+    assert restore_ms + restored_host_ms <= approved_budgets["restore_ms"]
     mirror_path = Path(mirror["mirror_pointer"])
     mirror_probe = probe("mirror", mirror_path, config)
     matches = sum(a == b for a, b in zip(baseline_probe["results"], mirror_probe["results"]))
@@ -201,12 +209,16 @@ def main():
     old_approval = approve("export_rollback")
     late = probe("late", pointer, config)
     stale_gate = expect_gate(70, rollout.advance, plan, work, "export_rollback", old_approval, key)
+    rollback_started = perf_counter()
     exported = rollout.export(plan, work)
     assert exported["package"] != first_export["package"]
     _, rollback_ms = advance("export_rollback")
     assert delivery._sha(db) == db_hash
     assert delivery._read(pointer) == baseline
-    assert probe("baseline", pointer, config)["results"] == baseline_probe["results"]
+    reverted = probe("baseline", pointer, config)
+    rollback_observed_ms = round((perf_counter() - rollback_started) * 1000, 3)
+    assert reverted["results"] == baseline_probe["results"]
+    assert rollback_observed_ms <= approved_budgets["restore_ms"]
     package = work / exported["package"]
     candidate = work / "candidate"
     preserved = verify_ledger(package / "data/memory.db", arguments.rows, canary["event_id"])
@@ -214,7 +226,8 @@ def main():
     counts, new, revised, event, versions = preserved
     assert new == {cutover["memory_id"]: "wp11new words", late["memory_id"]: "wp11late words"}
     assert revised == (2, "wp11amended revision") and old_version[0] == 1
-    assert event == 1 and any(version == 1 for version, _ in versions)
+    previous_content = [(version, json.loads(snapshot)["content"]) for version, snapshot in versions]
+    assert event == 1 and previous_content == [(1, old_version[1]), (2, "wp11amended revision")]
     assert verify_ledger(db, arguments.rows)[0] == old_counts
     receipt = {
         "build": built, "source_rows": old_counts, "export_rows": counts, "media_mib": arguments.media_mib,
@@ -228,11 +241,14 @@ def main():
         "refusals": {"skipped_tiers": skip_gate, "direct_rollback": direct_gate, "stale_export": stale_gate},
         "timing_ms": {
             "populate": populate_ms, "build": build_ms, "stage_total": stage_ms, **staged["timing_ms"],
-            "restore_package": restore_ms, "mirror_pointer_and_validation": mirror_ms,
+            "restore_package": restore_ms, "restored_package_host_and_probe": restored_host_ms,
+            "restore_to_validated_service": round(restore_ms + restored_host_ms, 3),
+            "mirror_pointer_and_validation": mirror_ms,
             "baseline_ready": baseline_probe["ready_ms"], "mirror_ready": mirror_probe["ready_ms"],
             "canary_switch_and_validation": canary_ms, "canary_ready": canary["ready_ms"],
             "cutover_and_validation": cutover_ms, "cutover_ready": cutover["ready_ms"],
             "export": exported["elapsed_ms"], "export_rollback_and_validation": rollback_ms,
+            "export_to_validated_baseline_service": rollback_observed_ms,
         },
     }
     delivery._atomic(root / "acceptance.json", receipt)

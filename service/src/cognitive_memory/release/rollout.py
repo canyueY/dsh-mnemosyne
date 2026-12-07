@@ -1,6 +1,6 @@
 """Operator-approved rollout and lossless export before a post-write rollback."""
 from contextlib import ExitStack, closing
-from pathlib import Path
+from datetime import datetime, timezone
 from time import perf_counter
 from uuid import uuid4
 
@@ -55,9 +55,13 @@ def pending(work):
 def confirm_baseline(source, work, stage):
     if release._files(work / "backup") != stage["backup"]:
         raise release.Gate(30, "backup_hash_mismatch")
-    files = {name: digest for name, digest in release._files(source).items() if name != "data/memory.db"}
+    files = _attachments(source)
     if release.inspect_bank(source) != stage["source"] or files != stage["source_files"]:
         raise release.Gate(70, "baseline_changed_explicit_reconciliation_required")
+
+
+def _attachments(root):
+    return {key: value for key, value in release._files(root).items() if key != "data/memory.db"}
 
 
 def _candidate_matches(candidate, stage):
@@ -106,7 +110,8 @@ def record_check(plan, staged, tier, report):
             summary = {key: report.get(key) for key in ("event_id", "denied", "second_writer_refused")}
         if not passed:
             raise release.Gate(30, "rollout_check_not_passed")
-        doc = {"phase": "checked", "tier": tier, "checks": summary, "candidate": release.inspect_bank(candidate)}
+        doc = {"phase": "checked", "tier": tier, "checks": summary, "candidate": release.inspect_bank(candidate),
+               "candidate_attachments": _attachments(candidate)}
         release._atomic(work / (tier + "-check.json"), doc)
         return doc
 
@@ -132,12 +137,13 @@ def export(plan, staged):
         candidate_state = release.inspect_bank(package)
         files = release._files(package)
         sidecars = {k: v for k, v in files.items() if k != "data/memory.db"}
-        if sidecars != {k: v for k, v in release._files(candidate).items() if k != "data/memory.db"}:
+        if sidecars != _attachments(candidate):
             raise release.Gate(30, "compensation_attachment_mismatch")
         receipt = {
             "format": "wp11.compensation.v1", "phase": "sealed", "package": package.name,
             "active": active, "source": stage["source"], "candidate": candidate_state, "files": files,
             "candidate_attachments": sidecars, "stage_sha256": release._digest(stage),
+            "sealed_at": datetime.now(timezone.utc).isoformat(),
             "elapsed_ms": round((perf_counter() - started) * 1000, 3),
             "replay": "review_required", "auto_replay": False,
         }
@@ -199,13 +205,14 @@ def advance(plan, staged, operation, approval, keyfile):
             canary_check = release._read(work / "canary-check.json")
             observed = release.inspect_bank(candidate)
             if (active != canary or observed["schema"] != plan["target_schema"]
-                    or observed != canary_check["candidate"]):
+                    or observed != canary_check["candidate"]
+                    or _attachments(candidate) != canary_check["candidate_attachments"]):
                 raise release.Gate(60, "canary_not_active_or_schema_changed")
             destination = writable(promoted, policy, "writable")
         else:
             exported = release._read(work / "export.json")
             _export_matches(work, exported)
-            attachments = {key: value for key, value in release._files(candidate).items() if key != "data/memory.db"}
+            attachments = _attachments(candidate)
             if (active != exported["active"] or release.inspect_bank(candidate) != exported["candidate"]
                     or attachments != exported["candidate_attachments"]):
                 raise release.Gate(70, "candidate_changed_after_export")
