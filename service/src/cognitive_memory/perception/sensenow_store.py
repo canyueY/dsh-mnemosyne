@@ -1,5 +1,6 @@
 """Bank-backed Sense Now captures, review holds, and scoped media excerpts."""
 import base64
+from datetime import datetime, timezone
 from decimal import Decimal
 import hashlib
 import io
@@ -13,6 +14,11 @@ from cognitive_memory.domain.models import ObservationIn, SourceKind
 from cognitive_memory.ingestion import ingest_observation
 from cognitive_memory.identity.grants import read_grant_on_connection
 from cognitive_memory.perception.sensenow_artifacts import crop_box, digest, fail, validate
+from cognitive_memory.perception.sensenow_conflict import (
+    ConflictFunnelConfig,
+    evaluate_non_numeric_conflict,
+    rank_topk_candidates,
+)
 from cognitive_memory.retrieval.mcre_sources import require_grant, scenario_scope
 
 _NUMERIC = re.compile(r"([^\W\d_][\w -]{0,39})\s*[:=]\s*(-?\d{1,12}(?:\.\d{1,6})?)(?:\s*([^\W\d_]+|[%°]))?", re.UNICODE)
@@ -46,8 +52,52 @@ def authorize(db, caller, bank, scope_id, permission):
     return grant, scenario, ctx
 
 
-def _review(conn, episode_id, bank, items, scenario, ctx):
+def _record_conflict_governance_case(conn, episode_id, claim_row, conflict_item):
+    """Best-effort write of a ConflictGovernance pending_review case without mutating the Claim."""
+    exists = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='conflict_cases'"
+    ).fetchone()
+    if not exists:
+        return
+    cid = claim_row["id"]
+    case_id = f"cf_sn_{hashlib.sha256(f'{episode_id}:{cid}'.encode()).hexdigest()[:12]}"
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    kind = str(conflict_item.get("governance_kind") or conflict_item.get("conflict_type") or "semantic")
+    priority = "high" if kind in {"polarity", "semantic", "nli_contradiction"} else "normal"
+    snapshot = {
+        "source": "sense-now",
+        "episode_id": episode_id,
+        "claim_id": claim_row["id"],
+        "claim_version": claim_row["version"],
+        "previous_surface": claim_row["surface"],
+        "conflict": conflict_item,
+        "origin_verified": False,
+        "claim_confidence_delta": 0,
+    }
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO conflict_cases(
+          id, relation_id, from_id, to_id, kind, status, priority,
+          snapshot_json, created_at, updated_at
+        ) VALUES (?, 0, ?, ?, ?, 'pending_review', ?, ?, ?, ?)
+        """,
+        (
+            case_id,
+            episode_id,
+            claim_row["id"],
+            kind,
+            priority,
+            json.dumps(snapshot, ensure_ascii=False),
+            now,
+            now,
+        ),
+    )
+
+
+def _review(conn, episode_id, bank, items, scenario, ctx, *, conflict_config: ConflictFunnelConfig | None = None):
     observed = {}
+    non_numeric_screen: list[tuple[str, str]] = []
+    non_numeric_audio: list[tuple[str, str]] = []
     for item in items:
         modality = item["kind"]
         if modality == "asr":
@@ -57,12 +107,20 @@ def _review(conn, episode_id, bank, items, scenario, ctx):
         else:
             continue
         for text in texts:
-            value = numeric_field(text)
+            clean = text.strip()
+            if not clean:
+                continue
+            value = numeric_field(clean)
             if value:
                 key, number = value
                 observed.setdefault(key, {}).setdefault("audio" if modality == "asr" else "screen", set()).add(
                     (number, item["id"])
                 )
+            elif modality == "asr":
+                non_numeric_audio.append((clean, item["id"]))
+            else:
+                non_numeric_screen.append((clean, item["id"]))
+
     conflicts = []
     for (field, unit), modalities in observed.items():
         screen, audio = modalities.get("screen", ()), modalities.get("audio", ())
@@ -70,6 +128,7 @@ def _review(conn, episode_id, bank, items, scenario, ctx):
             for rhs, audio_id in sorted(audio):
                 if lhs != rhs:
                     conflicts.append({"kind": "audio_screen", "status": "NeedsReview", "verified": False,
+                        "origin_verified": False, "claim_confidence_delta": 0, "detection_tier": "numeric",
                         "field": field, "unit": unit, "screen": str(lhs), "audio": str(rhs),
                         "screen_id": screen_id, "audio_id": audio_id})
                 if len(conflicts) >= 64:
@@ -78,7 +137,34 @@ def _review(conn, episode_id, bank, items, scenario, ctx):
                 break
         if len(conflicts) >= 64:
             break
-    if not observed:
+
+    cfg = conflict_config or ConflictFunnelConfig()
+    # Non-numeric cross-modal (audio vs screen) conflict check via 3-tier funnel
+    for screen_text, screen_id in non_numeric_screen:
+        if len(conflicts) >= 64:
+            break
+        for audio_text, audio_id in non_numeric_audio:
+            verdict = evaluate_non_numeric_conflict(screen_text, audio_text, config=cfg)
+            if verdict["conflict"]:
+                conflicts.append({
+                    "kind": "audio_screen",
+                    "status": "NeedsReview",
+                    "verified": False,
+                    "origin_verified": False,
+                    "claim_confidence_delta": 0,
+                    "detection_tier": verdict["tier"],
+                    "conflict_type": verdict.get("conflict_type", "semantic"),
+                    "governance_kind": verdict.get("governance_kind", "semantic"),
+                    "screen": screen_text,
+                    "audio": audio_text,
+                    "screen_id": screen_id,
+                    "audio_id": audio_id,
+                    "elapsed_ms": verdict["elapsed_ms"],
+                })
+                if len(conflicts) >= 64:
+                    break
+
+    if not observed and not non_numeric_screen and not non_numeric_audio:
         return conflicts
 
     # Explicitly time-bounded historical Claims cannot be compared to a media-relative timestamp.
@@ -88,25 +174,89 @@ def _review(conn, episode_id, bank, items, scenario, ctx):
         WHERE bank_id=? AND lifecycle='verified' AND redirects_to IS NULL
           AND validity_from IS NULL AND validity_to IS NULL
         ORDER BY id
-    """, (bank,))
-    for row in rows:
-        value = numeric_field(row["surface"])
-        if not value or value[0] not in observed or not scenario.object_in_scope(ctx, row["id"])[0]:
-            continue
-        key, previous = value
-        modalities = observed[key]
-        changed = {kind: sorted((str(number), eid) for number, eid in samples if number != previous)
-                   for kind, samples in modalities.items()}
-        changed = {kind: samples for kind, samples in changed.items() if samples}
-        if not changed:
-            continue
-        item = {"kind": "historical_claim", "status": "NeedsReview", "verified": False,
-                "claim_id": row["id"], "claim_version": row["version"], "field": key[0], "unit": key[1],
-                "previous": str(previous), "reported": changed}
-        conn.execute("INSERT INTO sn_review_holds VALUES(?,?,?,?)",
-                     (episode_id, row["id"], row["version"], json.dumps(item, ensure_ascii=False)))
-        if len(conflicts) < 128:
-            conflicts.append(item)
+    """, (bank,)).fetchall()
+    scoped_rows = [row for row in rows if scenario.object_in_scope(ctx, row["id"])[0]]
+    held_claims: set[str] = set()
+
+    # 1. Numeric historical claim conflicts
+    if observed:
+        for row in scoped_rows:
+            value = numeric_field(row["surface"])
+            if not value or value[0] not in observed:
+                continue
+            key, previous = value
+            modalities = observed[key]
+            changed = {kind: sorted((str(number), eid) for number, eid in samples if number != previous)
+                       for kind, samples in modalities.items()}
+            changed = {kind: samples for kind, samples in changed.items() if samples}
+            if not changed:
+                continue
+            item = {"kind": "historical_claim", "status": "NeedsReview", "verified": False,
+                    "origin_verified": False, "claim_confidence_delta": 0, "detection_tier": "numeric",
+                    "claim_id": row["id"], "claim_version": row["version"], "field": key[0], "unit": key[1],
+                    "previous": str(previous), "reported": changed}
+            conn.execute("INSERT INTO sn_review_holds VALUES(?,?,?,?)",
+                         (episode_id, row["id"], row["version"], json.dumps(item, ensure_ascii=False)))
+            _record_conflict_governance_case(conn, episode_id, row, item)
+            held_claims.add(row["id"])
+            if len(conflicts) < 128:
+                conflicts.append(item)
+
+    # 2. Non-numeric historical claim conflicts via 3-tier funnel (Top-K lexical prefilter)
+    non_numeric_obs = [("screen", t, eid) for t, eid in non_numeric_screen] + [
+        ("audio", t, eid) for t, eid in non_numeric_audio
+    ]
+    if non_numeric_obs and scoped_rows:
+        candidate_claims = [
+            {"id": r["id"], "version": r["version"], "surface": r["surface"], "_row": r}
+            for r in scoped_rows
+            if r["id"] not in held_claims and numeric_field(r["surface"]) is None
+        ]
+        by_claim: dict[str, dict] = {}
+        for mod, obs_text, obs_id in non_numeric_obs:
+            for cand in rank_topk_candidates(obs_text, candidate_claims, top_k=max(1, cfg.nli_top_k)):
+                verdict = evaluate_non_numeric_conflict(cand["surface"], obs_text, config=cfg)
+                if not verdict["conflict"]:
+                    continue
+                entry = by_claim.setdefault(
+                    cand["id"],
+                    {
+                        "row": cand["_row"],
+                        "verdict": verdict,
+                        "reported": {},
+                    },
+                )
+                entry["reported"].setdefault(mod, []).append([obs_text, obs_id])
+
+        for claim_id, pack in by_claim.items():
+            row = pack["row"]
+            verdict = pack["verdict"]
+            item = {
+                "kind": "historical_claim",
+                "status": "NeedsReview",
+                "verified": False,
+                "origin_verified": False,
+                "claim_confidence_delta": 0,
+                "detection_tier": verdict["tier"],
+                "conflict_type": verdict.get("conflict_type", "semantic"),
+                "governance_kind": verdict.get("governance_kind", "semantic"),
+                "claim_id": row["id"],
+                "claim_version": row["version"],
+                "previous": row["surface"],
+                "reported": pack["reported"],
+                "elapsed_ms": verdict["elapsed_ms"],
+            }
+            if "nli_scores" in verdict:
+                item["nli_scores"] = verdict["nli_scores"]
+            conn.execute(
+                "INSERT INTO sn_review_holds VALUES(?,?,?,?)",
+                (episode_id, row["id"], row["version"], json.dumps(item, ensure_ascii=False)),
+            )
+            _record_conflict_governance_case(conn, episode_id, row, item)
+            held_claims.add(claim_id)
+            if len(conflicts) < 128:
+                conflicts.append(item)
+
     return conflicts
 
 
