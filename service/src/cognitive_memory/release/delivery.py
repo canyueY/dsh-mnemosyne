@@ -243,7 +243,7 @@ def _candidate_python(plan, work):
 
 
 def stage(plan, *, install=_candidate_python):
-    source, owner, pointer = _config(plan)
+    source, owner, _ = _config(plan)
     before = preflight(plan)
     work = Path(tempfile.mkdtemp(prefix="wp11-", dir=owner))
     backup, candidate = work / "backup", work / "candidate"
@@ -376,6 +376,30 @@ def status(plan, staged):
             "rollback_binding": _binding("rollback", source, pointer, work, receipt)}
 
 
+def reconcile(plan, staged):
+    _, owner, pointer, work, _ = _staged(plan, staged)
+    with _control(owner):
+        result = status(plan, staged)
+        if result["phase"] == "unknown":
+            raise Gate(60, "pointer_changed_reconcile_first")
+        current = _read(pointer)
+        for action in ("promote", "rollback"):
+            journal = work / (action + ".json")
+            if not journal.is_file():
+                continue
+            entry = _read(journal)
+            if entry["phase"] != "intent":
+                continue
+            if current == entry["after"]:
+                final = "committed"
+            elif current == entry["before"]:
+                final = "not_committed"
+            else:
+                raise Gate(60, "cannot_reconcile_pointer")
+            _atomic(journal, {**entry, "phase": final, "reconciled": True})
+        return status(plan, staged)
+
+
 def _promoted(work, receipt):
     return {"format": "wp11.pointer.v1", "bank_root": str(work / "candidate"),
             "python": receipt["python"], "mode": "read_only",
@@ -395,6 +419,13 @@ def switch(plan, staged, approval, keyfile, *, rollback=False):
     candidate = work / "candidate"
     with _control(owner), ExitStack() as locks:
         active = _read(pointer)
+        for operation in ("promote", "rollback"):
+            pending = work / (operation + ".json")
+            if pending.is_file() and _read(pending)["phase"] == "intent":
+                raise Gate(60, "reconcile_required_before_retry")
+        completed_rollback = work / "rollback.json"
+        if not rollback and completed_rollback.is_file() and _read(completed_rollback)["phase"] == "committed":
+            raise Gate(60, "rolled_back_stage_requires_new_stage")
         if active == destination:
             return {"phase": "already_applied", "active": active}
         if active != expected or previous.get("bank_root") != str(source):

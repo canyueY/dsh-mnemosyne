@@ -40,11 +40,36 @@ def make_bank(source, edition):
             migrations.apply_migrations(conn)
             conn.execute("""INSERT INTO memories(id,type,status,content,created_at,updated_at)
                             VALUES('sample','episodic','candidate','isolated mnemonic','2020-01-01','2020-01-02')""")
+            conn.execute("""INSERT INTO observations(id,source_kind,content,occurred_at,created_at)
+                            VALUES('observed','synthetic','fixture','2019-12-31','2020-01-01')""")
+            conn.execute("""INSERT INTO memory_evidence(memory_id,observation_id,relation,created_at)
+                            VALUES('sample','observed','supports','2020-01-03')""")
+            conn.execute("""INSERT INTO agent_grants(id,agent_id,token_hash,permissions_json,banks_json,created_at,updated_at)
+                            VALUES('fixture','synthetic-agent','fixture-hash','["memory.read"]','["personal"]',
+                                   '2020-01-01','2020-01-02')""")
+            conn.execute("""INSERT INTO memories_fts(memory_id,content,type,status)
+                            VALUES('sample','isolated mnemonic','episodic','candidate')""")
             conn.commit()
     finally:
         migrations.MIGRATIONS = all_migrations
     (source / "node-config.json").write_text('{"fixture":true}', encoding="utf-8")
     return db_path
+
+
+def authority_receipt(db_path):
+    queries = {
+        "objects_and_time": """SELECT id,content,status,created_at,updated_at FROM memories WHERE id='sample'""",
+        "references": """SELECT e.memory_id,o.id,o.occurred_at,e.relation FROM memory_evidence e JOIN observations o
+                         ON o.id=e.observation_id WHERE e.memory_id='sample'""",
+        "permissions": """SELECT agent_id,permissions_json,banks_json,expires_at,revoked_at FROM agent_grants
+                          WHERE id='fixture'""",
+        "search_index": """SELECT memory_id FROM memories_fts WHERE memories_fts MATCH 'mnemonic'""",
+    }
+    with closing(delivery._ro(db_path)) as conn:
+        results = {name: conn.execute(query).fetchall() for name, query in queries.items()}
+    if any(not rows for rows in results.values()):
+        raise RuntimeError("missing authority or index fixture")
+    return results
 
 
 def launch_host(repo, pointer):
@@ -83,6 +108,7 @@ def exercise(repo, root, bundle, lock, wheelhouse, commit, edition):
     workspace.mkdir()
     db = make_bank(source, edition)
     original_hash = delivery._sha(db)
+    original_authority = authority_receipt(db)
     pointer = workspace / "current.json"
     baseline = {"format": "wp11.pointer.v1", "bank_root": str(source), "mode": "read_only",
                 "python": sys.executable}
@@ -112,15 +138,19 @@ def exercise(repo, root, bundle, lock, wheelhouse, commit, edition):
     key.write_bytes(secrets.token_bytes(32))
     approval = grant(plan, work, "promote", root, key)
     assert delivery.switch(plan, work, approval, key)["phase"] == "committed"
+    active_db = Path(delivery._read(pointer)["bank_root"]) / "data" / "memory.db"
+    assert authority_receipt(active_db) == original_authority
     managed = launch_host(repo, pointer)
     approval = grant(plan, work, "rollback", root, key)
     assert delivery.switch(plan, work, approval, key, rollback=True)["phase"] == "committed"
     assert delivery._read(pointer) == baseline
     assert delivery._sha(db) == original_hash
     assert delivery.inspect_bank(source) == staged["source"]
+    assert authority_receipt(db) == original_authority
     return {
         "edition": edition, "migration": staged["installed_receipt"]["applied"], "bank_sha256": original_hash,
         "stage_unchanged": True, "managed_host": managed, "rollback_bytes_and_logical_equal": True,
+        "preserved_authority_checks": sorted(original_authority),
         "journal": delivery.status(plan, work)["journal"], "compatibility": plan["compatibility"],
         "stage_receipt": str(Path(work) / "stage.json"),
     }

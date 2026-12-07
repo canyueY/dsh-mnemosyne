@@ -8,6 +8,24 @@ export type MnemosyneClientOptions = {
   fetchImpl?: typeof fetch;
 };
 
+export type PeerVersion = 1 | 2;
+export type PeerCapability = "notice" | "ack" | "review_status";
+export type PeerNotice = {
+  bank_id: string;
+  recipient: string;
+  delivery_key: string;
+} & (
+  { schema_version: 1; code: "candidate" } |
+  { schema_version: 2; code: "candidate" | "needs_review" | "deferred"; correlation_id?: string }
+);
+export type PeerContract = {
+  schema_version: PeerVersion;
+  capabilities: PeerCapability[];
+  delivery: "at_least_once_until_ack";
+  effect: "notification_only";
+};
+export type PeerReceipt = { event_id: string; duplicate: boolean; state: "accepted" | "acknowledged" };
+
 export type WritePermitGrant = { agentId: string; grantId: string; agentToken: string };
 export type WritePermit = WritePermitGrant & { permitId: string; permitToken: string };
 
@@ -79,6 +97,27 @@ export class MnemosyneClient {
       throw new MnemosyneClientError(detail || res.statusText, res.status, data);
     }
     return data as T;
+  }
+
+  negotiatePeerEvents(versions: PeerVersion[] = [2, 1], required: PeerCapability[] = ["notice", "ack"]) {
+    const query = new URLSearchParams({ versions: versions.join(","), require: required.join(",") });
+    return this.request<PeerContract>("GET", "/api/v1/events/peer/contract?" + query);
+  }
+
+  publishPeerEvent(notice: PeerNotice) {
+    return this.request<PeerReceipt>("POST", "/api/v1/events/peer", notice);
+  }
+
+  pollPeerEvents(bankId: string, version: PeerVersion, limit = 32) {
+    const query = new URLSearchParams({ bank_id: bankId, version: String(version), limit: String(limit) });
+    return this.request<{ schema_version: PeerVersion; events: unknown[] }>(
+      "GET", "/api/v1/events/peer?" + query);
+  }
+
+  ackPeerEvent(bankId: string, eventId: string) {
+    const query = new URLSearchParams({ bank_id: bankId });
+    return this.request<PeerReceipt>("POST",
+      "/api/v1/events/peer/" + encodeURIComponent(eventId) + "/ack?" + query);
   }
 
   issueWritePermit(grant: WritePermitGrant, operation: string, targetId: string,

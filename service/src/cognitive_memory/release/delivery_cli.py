@@ -23,7 +23,7 @@ def main(argv=None):
         elif args.stage is None:
             raise delivery.Gate(40, "stage_required")
         elif args.operation in {"status", "reconcile"}:
-            result = delivery.status(plan, args.stage)
+            result = getattr(delivery, args.operation)(plan, args.stage)
         else:
             if args.approval is None or args.approval_key is None:
                 raise delivery.Gate(20, "signed_approval_required")

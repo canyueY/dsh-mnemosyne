@@ -79,6 +79,9 @@ def test_isolated_stage_rollback_preserves_original_bytes_and_index(sandbox, mon
     assert db.read_bytes() == original
     assert delivery.inspect_bank(db.parents[1]) == staged["source"]
     assert delivery.status(plan, work)["journal"]["rollback"] == "committed_by_pointer"
+    approval, key = approve(plan, work, "promote", sandbox)
+    with pytest.raises(delivery.Gate, match="rolled_back_stage_requires_new_stage"):
+        delivery.switch(plan, work, approval, key)
 
 
 def test_wal_snapshot_and_rollback_conflict(sandbox, monkeypatch):
@@ -132,4 +135,7 @@ def test_atomic_switch_unknown_commit_reconcile(sandbox, monkeypatch):
             delivery.switch(plan, work, approval, key)
     assert error.value.code == 60
     assert delivery.status(plan, work)["journal"]["promote"] == "committed_by_pointer"
+    with pytest.raises(delivery.Gate, match="reconcile_required"):
+        delivery.switch(plan, work, approval, key)
+    assert delivery.reconcile(plan, work)["journal"]["promote"] == "committed_by_pointer"
     assert delivery.switch(plan, work, approval, key)["phase"] == "already_applied"
