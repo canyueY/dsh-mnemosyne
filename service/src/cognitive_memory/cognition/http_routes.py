@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 
 from cognitive_memory.cognition.cache import CognitionCache
 from cognitive_memory.cognition.ccp_http import register_ccp_routes
+from cognitive_memory.cognition.n1_http import register_n1_routes
 from cognitive_memory.cognition.policy import load_cognition_policy
 from cognitive_memory.core.service import MemoryService
 from cognitive_memory.demonstration.social import choose_exemplar, prepare_reproduction
@@ -35,6 +36,7 @@ def _idempotency_key(access: AccessContext, operation: str, client_key: Any) -> 
 def register_cognition_http_routes(app: FastAPI, service: MemoryService, pref: str) -> None:
     from cognitive_memory.perception.sensenow import register_sensenow_routes
     register_ccp_routes(app, service, pref)
+    register_n1_routes(app, service, pref)
     register_sensenow_routes(app, service, pref)
     write = make_access_dep(permission="memory.write", resource="cognition.http")
     read = make_access_dep(permission="memory.read", resource="cognition.http")

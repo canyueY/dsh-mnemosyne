@@ -321,6 +321,29 @@ assert.equal(view.approved_coverage, null);
 assert.deepEqual((await client.filterExpression({ ...work, refs: [first.ref] }, opts)).items, []);
 assert.equal((await client.routeCognition({ ...work, source: personal, operation: 'write', kind: 'skip_permit' },
                                          opts)).gate.allowed, false);
+const advice = await client.projectNeedUrgency({ ...personal, needs: [{
+  need: 'rest', state_gap: 0.9, context_urgency: 1, long_term_goal_weight: 0, satisfaction_trend: 0,
+}] }, opts);
+assert.equal(advice.priorities[0].need, 'rest');
+assert.equal(advice.execution_allowed, false);
+const toolQuery = { action: 'hold', outcome: 'support-items' };
+for (const [i, event] of ['observed-1', 'observed-2'].entries()) {
+  const origin = await client.recordPreference({ ...personal, event_id: event,
+    topic: 'tool-in-context', value: 'Used a stool to support items' }, opts);
+  await client.recordExpression({ ...personal, event_id: `use-${i}`, text: 'Observed use',
+    dependencies: [origin.ref], observed_use: {
+      ...toolQuery, evidence_ref: origin.ref, object_id: 'stool', supports: true,
+    } }, opts);
+}
+const affordances = await client.projectAffordances({ ...personal, ...toolQuery }, opts);
+assert.equal(affordances.affordances[0].object_id, 'stool');
+assert.equal(affordances.affordances[0].origin_verified, false);
+assert.deepEqual((await client.projectAffordances({ ...work, ...toolQuery }, opts)).affordances, []);
+const dispatch = await client.routeDualSystem({ ...work, operation: 'deployment', risk: 'high' }, opts);
+assert.equal(dispatch.route, 'Slow');
+assert.equal(dispatch.evidence_path, 'MCRE/ECR');
+assert(dispatch.salient_checkpoints.some(check => check.code === 'confirm_risk_and_permit' && check.required));
+assert.equal(dispatch.execution_allowed, false);
 """
         try:
             result = subprocess.run(

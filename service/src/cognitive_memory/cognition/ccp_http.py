@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from cognitive_memory.cognition.capability_trajectory import Attempt, TaskConditions, conditional_trajectory
 from cognitive_memory.cognition.ccp_store import LIMIT, ProjectionScope, ProjectionSnapshot, record_projection
@@ -96,9 +96,19 @@ class PreferenceIn(RecordIn):
     valid_until: AwareDatetime | None = None
 
 
+class ObservedUse(CCPBody):
+    """Structured annotation of what occurred, anchored to an existing scoped observation."""
+    evidence_ref: ID
+    object_id: ID
+    action: ID
+    outcome: ID
+    supports: StrictBool
+
+
 class ExpressionIn(RecordIn):
     text: Text
     dependencies: list[ID] = Field(min_length=1, max_length=8)
+    observed_use: ObservedUse | None = None
 
 
 class FilterIn(Routed):
@@ -287,12 +297,19 @@ def register_ccp_routes(app: FastAPI, service, pref: str) -> None:
         access = _access(request, scope, _WRITE)
         conditions = _task(body, scope) if kind in {"attempt", "handoff"} else None
         _gate(scope, operation="write", kind=kind, conditions=conditions)
-        payload = body.model_dump(mode="json", exclude={"scope", "scene", "intent", "event_id", "dependencies"})
+        excluded = {"scope", "scene", "intent", "event_id", "dependencies"}
+        if isinstance(body, ExpressionIn) and body.observed_use is None:
+            excluded.add("observed_use")  # Preserve replay identity for historical records.
+        payload = body.model_dump(mode="json", exclude=excluded)
         deps = tuple(dict.fromkeys(body.dependencies))
         with db.transaction() as conn:
             grant = _grant(conn, request, access, scope, _WRITE)
             snapshot = _scoped_snapshot(conn, scope)
             now = _now()
+            if isinstance(body, ExpressionIn) and body.observed_use and (
+                body.observed_use.evidence_ref not in deps or scope.domain not in {"WCD", "PCD"}
+            ):
+                raise _reject("observed_use_dependency_required", 422)
             if kind == "preference":
                 predecessor = snapshot.rows.get(body.replaces)
                 if body.replaces and (

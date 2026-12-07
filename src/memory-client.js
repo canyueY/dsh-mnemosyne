@@ -256,6 +256,18 @@ export class MemoryClient {
     return this.request('POST', '/api/v1/cognition/narrative/project', body, opts);
   }
 
+  projectNeedUrgency(body, opts) {
+    return this.request('POST', '/api/v1/cognition/n1/need-urgency', body, opts);
+  }
+
+  projectAffordances(body, opts) {
+    return this.request('POST', '/api/v1/cognition/n1/affordances/project', body, opts);
+  }
+
+  routeDualSystem(body, opts) {
+    return this.request('POST', '/api/v1/cognition/n1/dual-system/route', body, opts);
+  }
+
   registerPrediction(body, opts) {
     return this.request('POST', '/api/v1/cognition/predictions', body, opts);
   }
