@@ -23,6 +23,11 @@ from cognitive_memory.evidence.object_store import EvidenceObjectStore
 from cognitive_memory.governance.access import make_access_dep, resolve_access
 from cognitive_memory.ingestion import ingest_observation
 from cognitive_memory.perception.run import perceive
+from cognitive_memory.perception.sensenow_conflict import (
+    ConflictFunnelConfig,
+    evaluate_non_numeric_conflict,
+    rank_topk_candidates,
+)
 
 PROTOCOL = "sensenow.capture.v1"
 
