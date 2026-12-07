@@ -3,13 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const execFileAsync = promisify(execFile);
 
 function isServiceRoot(root) {
   return Boolean(root)
@@ -130,6 +132,29 @@ export function readReleasePointer(filename) {
   return { dataDir: data.bank_root, python: data.python };
 }
 
+async function verifyReleaseSchema(pointer) {
+  const probe = [
+    'from contextlib import closing',
+    'from pathlib import Path',
+    'import sqlite3, sys',
+    'from cognitive_memory.storage.migrations import MIGRATIONS',
+    'uri = Path(sys.argv[1]).as_uri() + "?mode=ro"',
+    'with closing(sqlite3.connect(uri, uri=True, timeout=2)) as connection:',
+    '    applied = [row[0] for row in connection.execute("SELECT id FROM schema_migrations ORDER BY id")]',
+    'print("match" if applied == sorted(key for key, _ in MIGRATIONS) else "mismatch")',
+  ].join('\n');
+  const db = path.join(pointer.dataDir, 'data', 'memory.db');
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync(pointer.python, ['-IBc', probe, db], {
+      timeout: 10000, windowsHide: true,
+    }));
+  } catch {
+    throw new Error('WP11 release schema probe failed');
+  }
+  if (stdout.trim() !== 'match') throw new Error('WP11 release schema mismatch');
+}
+
 export class MemoryProcessHost {
   /**
    * @param {{ serviceRoot?: string, dataDir?: string, python?: string, token?: string }} [opts]
@@ -165,7 +190,10 @@ export class MemoryProcessHost {
       this.token = Buffer.from(cryptoGetRandom()).toString('base64url');
     }
     const pointer = this.releasePointer ? readReleasePointer(this.releasePointer) : null;
-    if (pointer) this.dataDir = pointer.dataDir;
+    if (pointer) {
+      await verifyReleaseSchema(pointer);
+      this.dataDir = pointer.dataDir;
+    }
     const command = pointer ? {
       serviceRoot: '',
       python: pointer.python,
