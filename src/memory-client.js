@@ -67,6 +67,25 @@ export class MemoryClient {
     }
   }
 
+  negotiatePeerEvents(versions, required, opts) {
+    const query = new URLSearchParams({ versions: versions.join(','), require: required.join(',') });
+    return this.request('GET', '/api/v1/events/peer/contract?' + query, undefined, opts);
+  }
+
+  publishPeerEvent(body, opts) {
+    return this.request('POST', '/api/v1/events/peer', body, opts);
+  }
+
+  pollPeerEvents(bankId, version, opts) {
+    const query = new URLSearchParams({ bank_id: bankId, version });
+    return this.request('GET', '/api/v1/events/peer?' + query, undefined, opts);
+  }
+
+  ackPeerEvent(bankId, eventId, opts) {
+    const query = new URLSearchParams({ bank_id: bankId });
+    return this.request('POST', '/api/v1/events/peer/' + encodeURIComponent(eventId) + '/ack?' + query, undefined, opts);
+  }
+
   compilePolicy(body, opts) {
     return this.request('POST', '/api/v1/cognition/wp07/compile', body, opts);
   }

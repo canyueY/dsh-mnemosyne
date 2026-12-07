@@ -20,6 +20,9 @@ COMMANDS = {
 
 
 def main() -> None:
+    if len(sys.argv) >= 2 and sys.argv[1] == "delivery":
+        from cognitive_memory.release.delivery_cli import main as delivery_main
+        raise SystemExit(delivery_main(sys.argv[2:]))
     if len(sys.argv) != 3 or sys.argv[1] not in COMMANDS:
         raise SystemExit("usage: reconstruction_release.py <preflight|build|stage|promote|rollback> target.json")
     target = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))

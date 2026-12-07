@@ -119,6 +119,17 @@ function pythonBin() {
     || (process.platform === 'win32' ? 'python' : 'python3');
 }
 
+export function readReleasePointer(filename) {
+  const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
+  if (data.format !== 'wp11.pointer.v1' || data.mode !== 'read_only'
+      || !path.isAbsolute(data.bank_root ?? '') || !path.isAbsolute(data.python ?? '')
+      || !fs.statSync(data.python).isFile()
+      || !fs.statSync(path.join(data.bank_root, 'data', 'memory.db')).isFile()) {
+    throw new Error('Invalid WP11 read-only release pointer');
+  }
+  return { dataDir: data.bank_root, python: data.python };
+}
+
 export class MemoryProcessHost {
   /**
    * @param {{ serviceRoot?: string, dataDir?: string, python?: string, token?: string }} [opts]
@@ -133,6 +144,7 @@ export class MemoryProcessHost {
     this.python = opts.python || pythonBin();
     this.token = opts.token || process.env.DSH_MEMORY_TOKEN || '';
     this.startupReadOnly = opts.startupReadOnly === true;
+    this.releasePointer = opts.releasePointer || process.env.MNEMOSYNE_RELEASE_POINTER || '';
     this.child = null;
     this.baseUrl = '';
     this.ready = false;
@@ -152,7 +164,14 @@ export class MemoryProcessHost {
     if (!this.token) {
       this.token = Buffer.from(cryptoGetRandom()).toString('base64url');
     }
-    const command = buildServiceCommand({
+    const pointer = this.releasePointer ? readReleasePointer(this.releasePointer) : null;
+    if (pointer) this.dataDir = pointer.dataDir;
+    const command = pointer ? {
+      serviceRoot: '',
+      python: pointer.python,
+      args: ['-Im', 'cognitive_memory.main', '--host', '127.0.0.1', '--port', '0',
+        '--data-dir', pointer.dataDir, '--token', this.token, '--startup-read-only', '--no-dispatcher'],
+    } : buildServiceCommand({
       serviceRoot: this._serviceRootOpt,
       dataDir: this.dataDir,
       token: this.token,

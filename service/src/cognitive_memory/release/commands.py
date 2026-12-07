@@ -33,7 +33,6 @@ def _sha(path: Path) -> str:
 def preflight(target: dict) -> dict:
     bank = Path(target["bank_root"])
     _refuse_live(bank)
-    bank.mkdir(parents=True, exist_ok=True)
     wheel = Path(target["wheel"])
     if not wheel.is_file():
         raise SystemExit("wheel missing")

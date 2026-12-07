@@ -7,6 +7,8 @@ import threading
 from collections import defaultdict
 from typing import Any, Callable
 
+from cognitive_memory.events.contract import PEER_EVENT_TYPE
+
 Handler = Callable[[dict[str, Any]], None]
 
 
@@ -22,6 +24,9 @@ class EventBus:
 
     def publish_local(self, envelope: dict[str, Any]) -> None:
         et = str(envelope.get("event_type") or "")
+        # Directed delivery goes through the authorized persistent mailbox only.
+        if et == PEER_EVENT_TYPE:
+            return
         with self._lock:
             handlers = list(self._subs.get(et, [])) + list(self._subs.get("*", []))
         # 去重同一 handler 被 * 与具体类型各注册一次的情况

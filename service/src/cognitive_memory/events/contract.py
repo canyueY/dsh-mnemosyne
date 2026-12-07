@@ -6,6 +6,11 @@ from __future__ import annotations
 from typing import Any
 
 EVENT_CONTRACT_VERSION = 1
+PEER_EVENT_TYPE = "agent.notice"
+PEER_CAPABILITIES = {
+    1: ("notice", "ack"),
+    2: ("notice", "ack", "review_status"),
+}
 
 # 稳定对外事件类型（生产方可订阅/审计）
 PUBLIC_EVENT_TYPES: dict[str, dict[str, Any]] = {

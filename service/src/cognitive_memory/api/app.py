@@ -2631,7 +2631,7 @@ def create_app(
             with service.db.exclusive() as conn:
                 if after:
                     cursor = conn.execute(
-                        "SELECT recorded_at FROM events WHERE event_id=?",
+                        "SELECT recorded_at FROM events WHERE event_id=? AND event_type != 'agent.notice'",
                         (after,),
                     ).fetchone()
                     if cursor is None:
@@ -2644,8 +2644,8 @@ def create_app(
                         """
                         SELECT event_id, event_type, payload_json, occurred_at, recorded_at
                         FROM events
-                        WHERE recorded_at > ?
-                           OR (recorded_at = ? AND event_id > ?)
+                        WHERE event_type != 'agent.notice' AND (recorded_at > ?
+                           OR (recorded_at = ? AND event_id > ?))
                         ORDER BY recorded_at ASC, event_id ASC
                         LIMIT ?
                         """,
@@ -2656,6 +2656,7 @@ def create_app(
                         """
                         SELECT event_id, event_type, payload_json, occurred_at, recorded_at
                         FROM events
+                        WHERE event_type != 'agent.notice'
                         ORDER BY recorded_at ASC, event_id ASC
                         LIMIT ?
                         """,
@@ -3067,6 +3068,8 @@ def create_app(
     from cognitive_memory.cognition.http_routes import register_cognition_http_routes
 
     register_cognition_http_routes(app, service, pref)
+    from cognitive_memory.events.peer import register_peer_routes
+    register_peer_routes(app, service.db, pref)
     from cognitive_memory.cognition.u3_http import register_u3_routes
     register_u3_routes(app, service, pref, telemetry)
     from cognitive_memory.strategy.policy_http import register_policy_routes
