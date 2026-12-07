@@ -227,3 +227,7 @@ def register_cognition_http_routes(app: FastAPI, service: MemoryService, pref: s
         if not result["ok"]:
             raise HTTPException(status_code=403, detail={"code": result["detail"], "executed": False})
         return result
+
+    from cognitive_memory.cognition.n3_http import register_n3_routes
+
+    register_n3_routes(app, service, pref)
