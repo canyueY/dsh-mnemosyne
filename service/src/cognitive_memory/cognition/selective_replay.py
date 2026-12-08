@@ -64,12 +64,25 @@ class ReplayResult:
     # Completion resets scheduling priority for this input revision only.
 
 
+def bucket_by_tag_priority(jobs: Iterable[ReplayJob], policy: ReplayPolicy) -> list[ReplayJob]:
+    """Partition jobs into descending ReplayTag-weight buckets to prevent tail conflict starvation."""
+    buckets: dict[float, list[ReplayJob]] = defaultdict(list)
+    for job in jobs:
+        top_w = max((policy.weights.get(tag, 0.0) for tag in job.tags), default=0.0)
+        buckets[top_w].append(job)
+    ordered: list[ReplayJob] = []
+    for w in sorted(buckets.keys(), reverse=True):
+        ordered.extend(buckets[w])
+    return ordered
+
+
 def replay(jobs: Iterable[ReplayJob], policy: ReplayPolicy, *,
            visible: Callable[[ReplayJob], bool], lease_current: Callable[[], bool],
            executor: Callable[[ReplayJob], ReplayDraft],
            completed: frozenset[tuple[str, int, str]] = frozenset(),
            cancelled: Callable[[], bool] = lambda: False,
-           clock: Callable[[], float] = monotonic) -> ReplayResult:
+           clock: Callable[[], float] = monotonic,
+           tag_bucketed: bool = False) -> ReplayResult:
     """Single-threaded, cooperative timeout. A callback must be pure and bounded.
 
     The lease callback may use the existing worker fence. This function never
@@ -102,7 +115,8 @@ def replay(jobs: Iterable[ReplayJob], policy: ReplayPolicy, *,
 
     ranked = []
     definitions = {}
-    for index, job in enumerate(jobs, 1):
+    scan_source = bucket_by_tag_priority(jobs, policy)[:policy.max_scan] if tag_bucketed else jobs
+    for index, job in enumerate(scan_source, 1):
         reason = stop()
         if reason:
             return result(reason)

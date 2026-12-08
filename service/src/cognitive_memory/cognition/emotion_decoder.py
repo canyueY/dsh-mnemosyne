@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import hashlib
 import re
-from typing import Any
+from typing import Any, Callable, Mapping
 
 from cognitive_memory.cognition.emotion_assess import assess_emotion_behavior
 from cognitive_memory.cognition.emotion_extract import extract_emotion_from_text
@@ -45,10 +45,13 @@ _NEED_ALARM_MAP: dict[str, dict[str, str]] = {
 # Supplementary mixed/colloquial emotion cues (for ambiguous expressions like 委屈/烦躁/纠结/无力).
 _EXTRA_MIXED_CUES: tuple[tuple[str, list[tuple[str, float]]], ...] = (
     (r"(委屈|不被理解|白费)", [("sadness", 0.62), ("anger", 0.44), ("loneliness", 0.38)]),
-    (r"(烦躁|心烦|好烦|烦死了)", [("anger", 0.56), ("anxiety", 0.52)]),
-    (r"(纠结|不知道怎么办|拿不定主意)", [("anxiety", 0.60), ("curiosity", 0.32)]),
-    (r"(好累|疲惫|无力|撑不住)", [("sadness", 0.55), ("anxiety", 0.45), ("disappointment", 0.40)]),
-    (r"(怅然|说不上来|有点空)", [("sadness", 0.48), ("loneliness", 0.42)]),
+    (r"(烦躁|心烦|好烦|烦死了|生气|愤怒)", [("anger", 0.56), ("anxiety", 0.52)]),
+    (r"(纠结|不知道怎么办|拿不定主意|压力太大|焦虑|紧张|担心)", [("anxiety", 0.60), ("curiosity", 0.32)]),
+    (r"(好累|疲惫|无力|撑不住|难受|失落|难过)", [("sadness", 0.55), ("anxiety", 0.45), ("disappointment", 0.40)]),
+    (r"(怅然|说不上来|有点空|孤单|寂寞|空空的|麻木)", [("sadness", 0.48), ("loneliness", 0.52)]),
+    (r"\b(sad|lonely|isolated|disconnected|discouraged|drained|exhausted|numb)\b", [("sadness", 0.54), ("loneliness", 0.46)]),
+    (r"\b(anxious|stressed|worried|overwhelmed|tense|uneasy)\b", [("anxiety", 0.58), ("fear", 0.34)]),
+    (r"\b(angry|frustrated|annoyed|upset)\b", [("anger", 0.56), ("disappointment", 0.40)]),
 )
 
 
@@ -75,6 +78,7 @@ def decode_emotion_message(
     user_correction: dict[str, Any] | None = None,
     previous_hypothesis_id: str | None = None,
     requested_detail: bool = False,
+    semantic_classifier: Callable[[str], Mapping[str, float] | None] | None = None,
 ) -> dict[str, Any]:
     """Decode mixed/ambiguous emotional expression into quantified non-unique hypotheses.
 
@@ -92,10 +96,32 @@ def decode_emotion_message(
     conf: dict[str, float] = dict(extracted.get("confidence_vector") or {})
 
     for pat, pairs in _EXTRA_MIXED_CUES:
-        if re.search(pat, raw_text):
+        if re.search(pat, raw_text, flags=re.IGNORECASE):
             for emo, score in pairs:
                 vec[emo] = max(vec.get(emo, 0.0), score)
                 conf[emo] = max(conf.get(emo, 0.0), 0.55)
+
+    # 1b. Optional sandboxed neural/semantic classifier (PCD-only, strict non-clinical allowlist).
+    # Any clinical term or non-allowlisted key emitted by the classifier is dropped before entering state.
+    if semantic_classifier is not None and norm_domain == "PCD" and raw_text:
+        try:
+            raw_sem = semantic_classifier(raw_text)
+        except Exception:
+            raw_sem = None
+        if isinstance(raw_sem, Mapping):
+            allowed_keys = set(_NEED_ALARM_MAP.keys())
+            for k, val in raw_sem.items():
+                key_l = str(k or "").strip().lower()
+                if key_l not in allowed_keys or _contains_clinical_term(key_l):
+                    continue
+                try:
+                    sc = float(val)
+                except (TypeError, ValueError):
+                    continue
+                if sc > 0.0:
+                    clamped = min(0.95, max(0.05, sc))
+                    vec[key_l] = max(vec.get(key_l, 0.0), clamped)
+                    conf[key_l] = max(conf.get(key_l, 0.0), 0.60)
 
     emotion_state = {
         **extracted,
