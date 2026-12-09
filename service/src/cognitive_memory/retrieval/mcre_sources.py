@@ -15,6 +15,12 @@ class GroundedSource:
     root_id: str
     revision: str
     source_locator: dict | None = None
+    has_turn_position: bool = True
+    source_speaker: str | None = None
+
+    @property
+    def speaker(self) -> str:
+        return self.source_speaker or self.observation.role
 
 
 def require_grant(db, agent_id, token, bank, permission, *, audit=True):
@@ -104,6 +110,9 @@ def sources_for_bank(conn, bank, *, scope=None):
         session = str(meta.get("session_id") or oid)
         turn = meta.get("turn_index")
         role = meta.get("role")
+        speaker = meta.get("speaker")
+        if not isinstance(speaker, str) or not speaker:
+            speaker = role if isinstance(role, str) and role else None
         locator = None
         if row["episode_id"]:
             if not scope:
@@ -119,6 +128,7 @@ def sources_for_bank(conn, bank, *, scope=None):
             role if role in ("user", "assistant") else "recorded", frozenset({bank}), min_quote_length=5 if locator else 22,
         )
         result[oid] = GroundedSource(
-            source, mid, root, digest(f"{source.version()}:{mid}:{row['version']}:{root}"), locator
+            source, mid, root, digest(f"{source.version()}:{mid}:{row['version']}:{root}"), locator,
+            has_turn_position=type(turn) is int and turn >= 0, source_speaker=speaker,
         )
     return result
